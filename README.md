@@ -1,18 +1,18 @@
 ![Muse Health · 循证健康助手，症状问询、用药核对与就诊准备](docs/cover.svg)
 
-**直接说哪里不舒服。** Muse 会分别判断现在能不能等、哪种解释最吻合、已有证据是否够确认。你也可以问「什么情况会让你改变判断？」或「这项检查会改变下一步吗？」
+**直接说哪里不舒服。** 这是一份给 Muse 用的中文问诊 Skill。启用后，先看现在能不能等，再问最影响判断的问题。想知道理由，接着问「什么情况会让你改变判断？」或「这项检查会改变下一步吗？」
 
-[打开 Muse](https://muse.ai/) · [查看技能原文](skills/muse-health/SKILL.md) · [用成对病例检查判断](CHECKS.md)
+[打开 Muse](https://muse.ai/) · [查看单文件 Skill](skills/muse-health/SKILL.md) · [查看问诊示例与验证范围](CHECKS.md)
 
 ## 安装或更新
 
-把下面整段发给 Muse，或先看[安装说明](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/SETUP.md)。
+只安装一份 `SKILL.md`，不需要下载整个仓库、运行程序、填写病史或安装测试材料。把下面这段发给 Muse，或先看[安装说明](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/SETUP.md)。
 
 ```text
-请按仓库里的 SETUP.md 安装或更新
-https://github.com/qiuqiu-cao/muse-health
-允许替换同名旧版。问健康问题时自动使用，
-默认查阅指南和文献。装好后做健康助手自检。
+请按这个说明安装或更新 muse-health，允许替换同名旧版。
+https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/SETUP.md
+只安装这个 Skill，问健康问题时自动使用。完成后回读并做健康助手自检。
+如果只能在本对话使用，或无法联网查原文，请告诉我。
 ```
 
 <details>
@@ -34,6 +34,14 @@ https://github.com/qiuqiu-cao/muse-health
 本项目采用 [Agent Skills 格式](https://agentskills.io/specification)，目录位置参考 [Muse 社区安装方法](https://museskills.dev/guides/install-a-muse-skill/)。[Meta 官方说明](https://www.meta.com/en-gb/help/superintelligence/2797651547267109/)介绍了内置技能，未承诺所有账号支持第三方导入。安装后不会自动更新，需要新版时再发一次安装指令。
 
 </details>
+
+## 平时直接这样说
+
+- 「昨晚开始不舒服。」先说你最在意的事，不用填病历表。
+- 「刚才那个是我爸的药，我自己没吃。」更正后重新核对归属和用量。
+- 「这篇论文真的能证明吗？」核对原文中的人群、方法、结局和局限。
+- 「昨天说的情况变了。」有前文时对比变化，没有前文时只补必要信息。紧急情况先求助，不等查文献。
+- 「帮我和妈妈各整理一张健康卡。」按人分开，可自行保存，下次只发本人的那张。卡片不会被自动提交到 GitHub，也不保证跨对话记忆。
 
 ## 一次问诊可以怎样继续
 
@@ -114,4 +122,4 @@ Muse 会整理好本次对话中已知的情况，把还没发生的事留白。
 
 发照片前遮住姓名、证件号、就诊号和条码。技能不主动建档或向 GitHub 上传资料，Muse 平台仍可能保存聊天、文件和记忆。参阅 [Meta 数据管理说明](https://www.meta.com/help/superintelligence/2225571704857152/)。
 
-示例资料核对日期为 2026 年 12 月 12 日。更多[虚构案例和核查方法](CHECKS.md)可用于检查安装效果。
+上述血糖及作息示例的资料核对于 2026 年 12 月 12 日。[虚构案例和核查记录](CHECKS.md)说明了已试用的范围与局限。
