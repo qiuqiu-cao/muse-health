@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="286" viewBox="0 0 1120 286" role="img" aria-labelledby="title desc">
+  <title id="title">Muse Health 循证健康助手</title>
+  <desc id="desc">症状问询、用药核对、就诊准备。插图中一本翻开的医学指南，书页上有书签、心电线和带勾的对话气泡。</desc>
+  <defs>
+    <clipPath id="crop"><rect width="1120" height="286" rx="20"/></clipPath>
+    <pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse">
+      <path d="M23 0H0V23" stroke="#72a999" stroke-width="1" fill="none" opacity=".3"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#crop)">
+    <rect width="1120" height="286" fill="#f6f6ee"/>
+    <circle cx="961" cy="123" r="337" fill="#d8ece2"/>
+    <circle cx="961" cy="123" r="337" fill="url(#grid)"/>
+    <circle cx="961" cy="123" r="315" stroke="#90bdae" fill="none" stroke-width="1.6" stroke-dasharray="2 8"/>
+    <g fill="#123f3b">
+      <g transform="translate(59 43)" stroke="#167768" stroke-width="4.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 26V6q0-5 5-1l11 13L28 5q5-4 5 1v20"/>
+        <path d="M12 26h10" stroke="#d38647"/>
+      </g>
+      <text x="110" y="68" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="24" letter-spacing="5.4" fill="#196859">MUSE HEALTH</text>
+      <g font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+        <text x="55" y="164" font-weight="bold" font-size="69" letter-spacing="4">循证健康助手</text>
+        <g font-size="26" fill="#33645c" letter-spacing="2">
+          <text x="59" y="232">症状问询</text>
+          <text x="219" y="232">用药核对</text>
+          <text x="379" y="232">就诊准备</text>
+        </g>
+      </g>
+      <g fill="#ca8045"><circle cx="193" cy="222" r="4"/><circle cx="353" cy="222" r="4"/></g>
+    </g>
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M559 148h48l12-24 15 45 20-84 18 63h64" fill="none" stroke="#2c8475" stroke-width="4"/>
+      <g transform="translate(709 45) rotate(-6 156 110)">
+        <ellipse cx="164" cy="179" rx="175" ry="22" fill="#96c6b7" opacity=".54"/>
+        <g stroke="#164c44" stroke-width="3.4">
+          <path d="M-13 37Q68 16 152 58Q228 21 319 37V179Q233 161 170 194Q152 210 134 194Q56 163-13 179Z" fill="#13685f"/>
+          <path d="M-6 28Q62 9 152 50Q227 8 311 28V168Q235 151 152 187Q77 154-6 168Z" fill="#9dcbbf"/>
+          <path d="M4 20Q89 7 152 46Q229 3 301 20V157Q225 145 152 184Q90 149 4 157Z" fill="#fbf5e3"/>
+          <path d="M17 8Q87 1 152 46V184Q97 139 17 144Z" fill="#fffdf6"/>
+          <path d="M152 46Q217 5 288 8V144Q212 139 152 184Z" fill="#f9f7ea"/>
+        </g>
+        <path d="M135 46Q129 112 135 165M170 45Q177 104 169 163" stroke="#d6e7dc" stroke-width="5" fill="none"/>
+        <path d="M49 10L49 61L62 54L74 67V16Q62 12 49 10Z" fill="#eba95c" stroke="#995a31" stroke-width="2"/>
+        <g fill="none" stroke="#79aa99" stroke-width="4.5">
+          <path d="M87 46l28 13M87 60l28 13M44 85q38 3 71 21M44 102q38 3 71 21M44 119q28 1 52 13"/>
+          <path d="M192 102q37-18 73-18M192 120q37-18 73-18M192 138q25-12 45-14"/>
+        </g>
+        <path d="M192 80Q221 63 258 63" stroke="#18806b" stroke-width="7" fill="none"/>
+      </g>
+      <g transform="translate(935 21) rotate(6 58 43)">
+        <path d="M25 0h68q24 0 24 24v35q0 22-24 22H61l-31 21V81h-5Q0 81 0 59V24Q0 0 25 0Z" fill="#176e61" stroke="#154f46" stroke-width="3"/>
+        <path d="M35 41l15 15 31-32" stroke="#fff9e8" stroke-width="8.5" fill="none"/>
+      </g>
+      <path d="M1064 143v26m-13-13h26M700 39v18m-9-9h18" stroke="#bc773f" stroke-width="4"/>
+      <circle cx="665" cy="217" r="5" fill="#26967e"/>
+    </g>
+  </g>
+</svg>
