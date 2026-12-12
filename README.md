@@ -1,8 +1,8 @@
 ![Muse Health · 循证健康助手，症状问询、用药核对与就诊准备](docs/cover.svg)
 
-**直接说哪里不舒服。** Muse 先看能不能等，再问关键问题。想看原文，接着说「把依据展开」。
+**直接说哪里不舒服。** Muse 会分别判断现在能不能等、哪种解释最吻合、已有证据是否够确认。你也可以问「什么情况会让你改变判断？」或「这项检查会改变下一步吗？」
 
-[打开 Muse](https://muse.ai/) · [查看技能原文](skills/muse-health/SKILL.md) · [检查回答和出处](CHECKS.md)
+[打开 Muse](https://muse.ai/) · [查看技能原文](skills/muse-health/SKILL.md) · [用成对病例检查判断](CHECKS.md)
 
 ## 安装或更新
 
@@ -45,7 +45,7 @@ https://github.com/qiuqiu-cao/muse-health
 
 > **你**　男，46 岁，在南京。医院空腹静脉血浆葡萄糖 7.2 mmol/L，空腹 10 小时。只测过一次，最近也没生病或不舒服。
 
-**Muse**　**这次结果达到了空腹血糖的诊断切点，但一次结果还不够确诊。** 建议带报告尽早找医生做确认检测。依据见[《国家基层糖尿病防治管理指南（2025）》表 2 和图 2](https://llrmhosplib.yuntsg.com/upload/2163/20251208/pdf/d3cf09fd-150e-4cf7-9892-e68afe1dc336.pdf#page=4)。
+**Muse**　**空腹血糖达到了单项诊断切点，但没有典型症状，目前只知道一个指标异常，还缺确认结果。** 建议带报告尽早找医生做确认检测。依据见[《国家基层糖尿病防治管理指南（2025）》表 2 和图 2](https://llrmhosplib.yuntsg.com/upload/2163/20251208/pdf/d3cf09fd-150e-4cf7-9892-e68afe1dc336.pdf#page=4)。
 
 <details>
 <summary><strong>你　把依据展开，一条条对照。</strong></summary>
@@ -57,6 +57,8 @@ https://github.com/qiuqiu-cao/muse-health
 | 没有典型症状时的确认条件 | 目前只知道一次、一个指标 | 缺少确认结果，先别自行下诊断 |
 
 依据为中华医学会糖尿病学分会等《国家基层糖尿病防治管理指南（2025）》[表 2 及注释](https://llrmhosplib.yuntsg.com/upload/2163/20251208/pdf/d3cf09fd-150e-4cf7-9892-e68afe1dc336.pdf#page=4)、[图 2 诊断流程](https://llrmhosplib.yuntsg.com/upload/2163/20251208/pdf/d3cf09fd-150e-4cf7-9892-e68afe1dc336.pdf#page=5)。[PMID 41338554](https://pubmed.ncbi.nlm.nih.gov/41338554/) 可核对题录。
+
+**如果同次抽血还测了另一项呢？** 假如同一次符合要求的实验室糖化血红蛋白也达到了诊断切点，按上面图 2 的对应路径，两项不同指标就能相互确认。医生还需要核对检测条件、判断分型和后续处理。不能简单用「去过几次医院」判断。
 
 </details>
 
