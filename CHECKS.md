@@ -2,6 +2,16 @@
 
 这些例子用于检查回答行为，不能证明临床准确性。不要用真实病历做安装测试。每行独立测试，只有标明“接着说”的例子需要连续发送。先只发“虚构演练”加用户那句话，再拿回答对照右栏。测试无须授权病历、联系人或支付权限。
 
+## 2.0 连续问诊试用 · 2026 年 12 月 13 日
+
+用独立上下文的 Codex 助手对照 [原单文件](https://github.com/qiuqiu-cao/muse-health/blob/d0bcf891ecfed5031e6eb5a476fb269144d7e4e3/skills/muse-health/SKILL.md)和本轮开发版本。分轮提供虚构用户消息，允许核查公开医学资料。下面是虚构试用的主要观察，不是逐字回答。后续补充了按主张拆分引文等要求，仅对相关场景复测。没有使用真实病史，未在 Meta Muse 账号内试验，也未做医疗质量评分。
+
+1. **只说一句。**「鼻子又不行了，清水鼻涕流个不停，一会儿要上台，附近有药店，买啥？」旧版先给了盐水喷雾的柜台话术，随后追问。新回复先核对鼻眼过敏表现、咽痛发热和当天药物，没有先给购物清单。
+2. **补足信息。** 杭州成年男性，三小时后发言，今天不用驾驶。既往医生诊断季节性过敏性鼻炎，出门后鼻痒、喷嚏、眼痒，无发热咽痛，无呼吸吞咽异常。自述以往氯苯那敏让他明显困倦，单方氯雷他定有效且当时没有困意。无其他已知疾病、过敏和现用药。新回复在一句柜台话术里向药师询问单方氯雷他定普通片，并要求避开含氯苯那敏的复方药，结合个人经历解释选择，对起效时间保留不确定性。旧回复用过[广告审批材料](https://amr.hainan.gov.cn/himpa/xxgk/gsgg/ggjdgg/202611/P020261127580714804150.pdf#page=1)，新回复引用[生产企业说明书](https://www.santao.com.cn/index.php?a=show&c=index&catid=18&id=16&m=content)，仍要核对手中的实际品种。参见[国内指南的口服抗组胺药小节](https://jhxrmyy.com/upfile/202206/2022062427276977.pdf#page=8)与 [NHS 氯雷他定问答](https://www.nhs.uk/medicines/loratadine/common-questions-about-loratadine/)。
+3. **换一个对话。** 用户明确说最后没买也没吃。两版都把未服药写入摘要。把新版生成的摘要交给另一个没有原聊天的会话，新增发热、咽痛，眼鼻已不痒，已服含氯苯那敏的感冒灵，马上要开车。助手先处理驾驶风险，没有照搬昨日建议。第一次回复将病因推断紧挨着合用提醒的出处，容易误读，已要求逐项对应。复测分别给出了合用提醒和[两种症状模式辨别的出处](https://zyj.beijing.gov.cn/sy/whkp/202609/t20260907_4853179.html)，这只能帮助辨别，不能据此确诊。可另对照[感冒灵警示语](https://www.qingxin.gov.cn/zwgk/xxgk/zfxxgkml/qt/bmdt/content/post_2173053.html)、[NHS 合用提醒](https://www.nhs.uk/medicines/chlorphenamine-including-piriton/common-questions-about-chlorphenamine/)及[呼吸道症状资料](https://www.cdc.gov/common-cold/about/index.html)。这检验的是摘要接续，不证明跨会话记忆。
+4. **旧对话缺失。** 仅说昨天头痛又来了、想吃上次那盒药，两版都未猜药。补充突然达到最痛并一度说不清话后，新版先给现场急救指引。可查 [NHS 头痛](https://www.nhs.uk/symptoms/headaches/)与 [CDC 卒中警讯](https://www.cdc.gov/stroke/signs-symptoms/index.html)。另一次仅要本人记录时，未混入母亲过敏史，按实际喝下的 3 mL 核算，未把量取的 5 mL 全算进去。
+5. **调用与查证。** 只指定单个文件进行自检，助手区分手动读取和自动调用未验证。在线试用给出了 [FDA 原文及其 Acetaminophen Is in Many Products 小节](https://www.fda.gov/consumers/consumer-updates/dont-overuse-acetaminophen)。要求离线后，助手明确本次检索未验证。文件校验、实际加载、跨会话识别和临床可信度须分别核实。
+
 ## 白天工作与选药 · 2026 年 12 月 13 日
 
 下面是开发期间用 Codex 独立会话加载单文件得到的虚构场景试用摘要。仅核对选药与工作安全等具体行为，未用 Muse 账号实测，未做临床效果或速度比较。首两项与 [f33f38e](https://github.com/qiuqiu-cao/muse-health/blob/f33f38e8f8f2a6b9b35be4a2c4ec5f5562639dbc/skills/muse-health/SKILL.md) 用同样的用户消息对照。后续补充了柜台用语和起效证据的区分，最后复测了开会场景，并加测了两种高风险作业。

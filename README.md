@@ -4,35 +4,29 @@
 
 [打开 Muse](https://muse.ai/) · [查看单文件 Skill](skills/muse-health/SKILL.md) · [查看问诊示例与验证范围](CHECKS.md)
 
-## 安装或更新
+## 用一句话启用
 
-只安装一份 `SKILL.md`，不需要下载整个仓库、运行程序、填写病史或安装测试材料。把下面这段发给 Muse，或先看[安装说明](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/SETUP.md)。
+把这段发给 Muse。只装一个文件，支持安装时更新同名旧版，否则就在当前对话使用。
 
 ```text
-请按这个说明安装或更新 muse-health，允许替换同名旧版。
+请按这份说明启用 muse-health，允许替换同名旧版。
 https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/SETUP.md
-只安装这个 Skill，问健康问题时自动使用。完成后回读并做健康助手自检。
-如果只能在本对话使用，或无法联网查原文，请告诉我。
+不能安装就直接在本对话使用。请回读文件，完成健康助手自检。
 ```
 
-<details>
-<summary><strong>怎么知道装好了？</strong></summary>
-
-查看三项结果。文件已保存、能在新对话里调用、能联网读到医学原文，需要分别验证。
-
-1. 看 Muse 是否回读了 `muse-health/SKILL.md`，并说明具体位置。
-2. 打开新对话发「虚构演练，我刚吃了感冒药，能再加退烧药吗？」再问「你刚才实际读取了哪个技能？」仅凭回答像样，无法判断是否自动调用。
-3. 发「健康助手自检」。打开它给的药品安全链接，看看对应小节能否支持它的提醒。若无权打开原文，它应说明检索未验证。
-
-</details>
+**链接读不到时**　下载 [SKILL.md 单文件](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/skills/muse-health/SKILL.md)，上传到 Muse，发「按附件里的技能回答这个对话的健康问题，先做健康助手自检」。[Meta 官方支持在对话里读 Markdown](https://www.meta.com/help/superintelligence/2074655449783957/)。[官方技能说明](https://www.meta.com/en-gb/help/superintelligence/2797651547267109/)描述的是内置功能，未保证所有账号都能安装第三方技能。工作区目录参考[社区方法](https://museskills.dev/guides/install-a-muse-skill/)，不支持时不必自己建目录。
 
 <details>
-<summary><strong>链接打不开，或者只在这次对话里能用？</strong></summary>
+<summary><strong>怎么知道是不是新版、有没有查到原文？</strong></summary>
 
-上传 [SKILL.md 单文件](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/skills/muse-health/SKILL.md) 或直接粘贴全文，请 Muse 在本次对话按该流程回答。其他文件不用上传。能否长期保存由当前环境决定。
+| 你看到的结果 | 能确认什么 |
+| --- | --- |
+| 自检报出版本和校验词 | 与[文件最后一行](skills/muse-health/SKILL.md)核对。能对上是读取线索，文件完整性看 SHA-256。 |
+| 显示已保存或已注册 | 当前操作有记录。要验证新对话，在空白对话只发「健康助手自检」，不附链接、不透露版本。仍需区分自动调用记录、回忆旧内容和手动读取。没有调用证据就保留“未验证”。 |
+| 有可点原文、具体小节和所支持的判断 | 可以打开原文核实那句话。若要核实本次是否真的浏览，查看平台可用的[浏览活动](https://www.meta.com/help/superintelligence/2124746764949121/)。单凭文字或链接不能证明已经查过。 |
+| 能用技能，但提示无法联网 | 可以继续梳理时间线、排查紧急风险或核对已有实物资料。查不到的诊断及药品信息须标明缺口。 |
 
-本项目采用 [Agent Skills 格式](https://agentskills.io/specification)，目录位置参考 [Muse 社区安装方法](https://museskills.dev/guides/install-a-muse-skill/)。[Meta 官方说明](https://www.meta.com/en-gb/help/superintelligence/2797651547267109/)介绍了内置技能，未承诺所有账号支持第三方导入。安装后不会自动更新，需要新版时再发一次安装指令。
-
+仅本次生效时，可以留在原对话。换新对话时，先发文件再带上自己需要接续的短记录。不要把病史写进公开 Skill。更新时重新发送启用指令，本仓库不自动更新已安装文件。
 </details>
 
 ## 平时直接这样说
@@ -41,7 +35,7 @@ https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/SETUP.md
 - 「下午要开会，去药店买什么能尽快缓解、少影响专注？」告诉它最困扰你的症状和接下来要做的事。
 - 「刚才那个是我爸的药，我自己没吃。」更正后重新核对归属和用量。
 - 「这篇论文真的能证明吗？」核对原文中的人群、方法、结局和局限。
-- 「昨天说的情况变了。」有前文时对比变化，没有前文时只补必要信息。紧急情况先求助，不等查文献。
+- 「昨天说的情况变了。」有前文就接着问变化。要换对话，先说「明天接着聊，给我一小段」。下次贴上那段，补一句今天有什么不同。紧急情况先求助，不等查文献。
 - 「帮我和妈妈各整理一张健康卡。」按人分开，可自行保存，下次只发本人的那张。卡片不会被自动提交到 GitHub，也不保证跨对话记忆。
 
 ## 白天要工作，去药店怎么选
