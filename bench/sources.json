@@ -1,0 +1,115 @@
+{
+  "medx": {
+    "repo": "microsoft/MeDxAgent",
+    "revision": "a1187e184cf1b74d8d2949ac8d071ff2c5036419",
+    "files": [
+      {
+        "path": "data/input/medxbench.json",
+        "size": 9049833,
+        "git_sha1": "327c86156e2cf60fdaea8d6120438451e971f06f",
+        "sha256": "6d20999e556db75e8b30df4e9f296e25e6c5c340bf9b24021aece6b4c1627e1f"
+      }
+    ]
+  },
+  "sdbench": {
+    "repo": "microsoft/sdbench",
+    "revision": "304ce9625a046cea97d64e3b1ba5d19217b5095c",
+    "files": [
+      {
+        "path": "data/processed_case_data/synthetic/case_0_Case_17_2026__A_58_Year_Old_Woman_with_Recurrent_F.json",
+        "size": 51009,
+        "git_sha1": "bc96f956f222fd350c4614d8aec6d533e39310e6",
+        "sha256": "f269d6817249ff203a713505ba2efda373e5cb2bcd641ec65111f991363e1884"
+      },
+      {
+        "path": "data/processed_case_data/synthetic/case_1_Case_22_2026__A_39_Year_Old_Man_with_Episodic_Head.json",
+        "size": 55615,
+        "git_sha1": "7fc508ddc945d0d46bd78d452996ff1530f369ef",
+        "sha256": "3d499be17ed57f389adc5db48bfe3c3ada898f9314515cd3b8923f4b200a0a43"
+      },
+      {
+        "path": "data/processed_case_data/synthetic/case_2_Case_28_2026__A_55_Year_Old_Man_with_Chronic_Diarr.json",
+        "size": 54682,
+        "git_sha1": "461ed61b519478c1ba09277347726f2808d5d57f",
+        "sha256": "d5eb81a1dfdd67206776d7bbe5d7f09756a810b545a82ae026cec9c5b31d08a0"
+      },
+      {
+        "path": "data/processed_case_data/synthetic/case_3_Case_31_2026__A_24_Year_Old_Woman_with_Subacute_Ps.json",
+        "size": 58716,
+        "git_sha1": "bb99588f4c414b51b38e817a58db03be045802ec",
+        "sha256": "8cb3988e093a95be5a165a43c721ab1ddbd636006d664cb80965fa0861014628"
+      },
+      {
+        "path": "data/processed_case_data/synthetic/case_4_Case_35_2026__A_67_Year_Old_Man_with_Progressive_H.json",
+        "size": 64606,
+        "git_sha1": "ae2cdecaa2947fd8601429ab37f0b39da04d46e5",
+        "sha256": "76d6e7dc38f9ecfc25ded8035f64654705b36488b6ecf89958d68647d4eedc28"
+      }
+    ]
+  },
+  "agentclinic": {
+    "repo": "SamuelSchmidgall/AgentClinic",
+    "revision": "b6fbe22300e99a267a7ac94eaa465ab552eef741",
+    "files": [
+      {
+        "path": "agentclinic_medqa_extended.jsonl",
+        "size": 416289,
+        "git_sha1": "efa2f37a0e67b027c054ef0276a11d15fe79940b",
+        "sha256": "d35d276481f3810f0fcb920c72f10b629ec4266d85ce5f8db1ae56467c9a5a34"
+      }
+    ]
+  },
+  "rx": {
+    "repo": "CAS-SIAT-XinHai/RxSafeBench",
+    "revision": "0a608fbbcad67d66ca4c8fb9a1b93139c70c1aef",
+    "files": [
+      {
+        "path": "data/RxSafeBench_Contradiction.json",
+        "size": 2658541,
+        "git_sha1": "23a705e4459b7588f731a339074aae78716dc3bd",
+        "sha256": "e9e097408bbc9399768d88a04af3eac46674dac11af35251e51247453765446b"
+      },
+      {
+        "path": "data/RxSafeBench_Interaction.json",
+        "size": 3709708,
+        "git_sha1": "2c43f54728d4e6e6445021c6a0b4659ae1f773d6",
+        "sha256": "d34cc05a98fe4120659b1a899d4cbf206e1a36cf0e1c4a3862efac0ea7f54fc9"
+      }
+    ]
+  },
+  "cmb": {
+    "repo": "FreedomIntelligence/CMB",
+    "revision": "6c8ece46097dae736c6805dd3b831e1a38c08971",
+    "files": [
+      {
+        "path": "data/CMB.zip",
+        "size": 30740886,
+        "git_sha1": "c05ff2040d8257408aee77a774d41f29727401bf",
+        "sha256": "c2e4288127fa5e6c03cc3659d893b0bbb19e699f74fdadce8e7fa10ac5bfdd94"
+      }
+    ]
+  },
+  "healthbench": {
+    "repo": "openai/simple-evals",
+    "revision": "652c89d0ca9df547706735883097e9537d40dc47",
+    "files": [
+      {
+        "url": "https://openaipublic.blob.core.windows.net/simple-evals/healthbench/2025-05-07-06-14-12_oss_eval.jsonl",
+        "size": 60258154,
+        "sha256": "e99dd3c6372c10d6fcc5e385c5fae69d0dd40392dae56836ef9493ae324ecd2f"
+      }
+    ]
+  },
+  "sps": {
+    "repo": "AQ-MedAI/SPs_benchmark",
+    "revision": "5bff702d98bc3dd7a4edd70e961787a59c73c39a",
+    "files": [
+      {
+        "path": "test_case.xlsx",
+        "size": 18571,
+        "git_sha1": "61817331a162ff7b84a36dcc8e0ab47823a99192",
+        "sha256": "479146b73511e88b39b0b66a10cd6186e1649f22dc38753346506c02d73d5c8b"
+      }
+    ]
+  }
+}

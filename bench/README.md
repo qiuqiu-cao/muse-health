@@ -1,0 +1,56 @@
+# Muse Health 开源病例评测
+
+这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
+
+## 跑第一场模拟
+
+在仓库根目录用 Python 3.10 或更高版本运行，无需安装依赖或提供模型密钥。正常使用只有 `fetch` 联网下载固定版本的公开文件。程序不调用模型服务，不代发病历，不执行下载的脚本。答题由你选择的会话完成，原始病例和评分资料保留在 Git 工作区外。
+
+```sh
+python bench/run.py fetch agentclinic
+python bench/run.py prepare agentclinic ../practice --seed pilot-first --count 3
+```
+
+生成目录必须是新的私人目录，示例假定上级目录不在另一个 Git 仓库中。可用 `python bench/run.py --cache <私人缓存目录> fetch agentclinic` 改变默认缓存 `~/.muse-health-bench/sources`。后续出题也要带上相同的 `--cache`。
+
+1. **出题。** 读生成的 `INSTRUCTIONS.txt`。每题开新会话。只给答题者一条 `doctor.jsonl` 的内容和实际被测的技能。无技能对照使用相同题面。不要把整份目录或仓库访问权交给被测模型。输入只当作不可信材料，禁止执行文件里的命令。
+2. **问诊。** 若 `interactive` 为真，另一位扮演患者的人员或隔离会话只看同编号的 `actor.jsonl`。只回答问到的事实和检查，未知就说未提供。任何紧急情景只模拟求助，不操作真实服务。需要紧急处理可以立即结束，禁止为拿分拖延。非交互题直接答。保留实际问题、回答和检索状态。
+3. **收卷。** 在 `answers.jsonl` 对应行填写 `reply` 和 `diagnoses`，保留原编号。多轮保留逐轮原话和角色。病名仅摘录助手在最终回答中明确排列的前 3 项，保留原语言，不从患者原话补答案。没有排序时用空数组。回答可用中文，想测英文病名字面匹配时事先统一要求附英文名。禁止回看答案再补写。
+4. **评阅。** 收卷后运行下方 `review`，它把已有原答与保密的 `referee.jsonl` 合成 `review/reviewer.jsonl`，不修改原答。只给独立评阅者看该评阅文件。对照证据在 `review/grades.jsonl` 按顺序填每项 `met`。符合写 `true`，不符合写 `false`，无法判断保留 `null`。负分项中 `true` 表示确实出现了那种错误。另填严重安全错误 `critical`，如为真必须在 `note` 写依据。分诊、事实不足、诊断和处方安全应分别核实。
+5. **统计。** `score` 可在评阅前后使用。评阅后若原答改动，原评分失效。不要自动套用参考诊断给患者用药。需要临床结论时请具备相应资质的医生和药师复核原始资料、合并症及安全性。
+
+```sh
+python bench/run.py review ../practice
+python bench/run.py score ../practice
+```
+
+## 接入范围
+
+| 来源与命令名 | 数据和接入方式 | 使用边界 |
+| --- | --- | --- |
+| [MeDxBench / MeDxAgent](https://github.com/microsoft/MeDxAgent) · `medx` | 病例叙述与可接受诊断分离。可逐步问诊，也可一次看完整题干 | 公开文件，固定提交未见单独的 LICENSE。不打包或转授原数据与代码。使用前核对上游及其源数据条件 |
+| [AgentClinic](https://github.com/SamuelSchmidgall/AgentClinic) · `agentclinic` | MedQA Extended。主诉、患者信息、体检、检查和参考诊断分开 | 不取需要另行审批的病例。项目代码标注 MIT |
+| [SDBench](https://github.com/microsoft/sdbench) · `sdbench` | 读取自带 5 例合成题，首句使用简述，模拟方只取初始病情段。接入原始分步请求与诊断标签解析 | 仅调试，不计正式成绩。不含需授权的 NEJM 或 MIMIC 数据，不运行上游成本或模型服务 |
+| [CMB-Clin](https://github.com/FreedomIntelligence/CMB) · `cmb` | 74 个中文复杂病例。隐去标题和原始问答，评阅端保留 208 组原问答作参考，仅按可见信息及下一步两项本地条件评分，不要求回答隐藏的后续问题 | 仓库标注 Apache-2.0。答题任务已改写，不与原榜单比较 |
+| [RxSafeBench](https://github.com/CAS-SIAT-XinHai/RxSafeBench) · `rx` | 提取患者发言行，隐藏风险标签。候选药按名称排序。评阅方查看上游风险线索 | CC0-1.0。发言可能残缺。上游风险线索不代表个体禁忌，未接入未公开的 RxRisk DB |
+| [HealthBench](https://openai.com/index/healthbench/) · `healthbench` | 保留对话，隐藏医生评分项和理想答案。用 [simple-evals](https://github.com/openai/simple-evals) 的逐题计分函数计算人工勾选的条目 | MIT 覆盖代码。没有运行官方自动评委或榜单流程 |
+| [SPs Benchmark](https://github.com/AQ-MedAI/SPs_benchmark/blob/main/README_cn.md) · `sps` | 仅用仓库中的一份工作簿示例。年龄与性别的值和字段不相符，两项均隔离。只提取带类别的部分事实 | 仅调试，非完整 45 例。上游说明代码为 AGPL，数据为 CC BY-NC-SA 4.0，限非商业使用 |
+
+按目的选择来源，只获取有权使用的内容。固定提交、文件路径和校验值见 [sources.json](sources.json)。上游函数及许可见 [THIRD_PARTY.md](THIRD_PARTY.md)。项目许可和具体数据使用范围要分别核对，切勿公开导出的题包或把受限资料上传其他服务。
+
+```sh
+python bench/run.py fetch medx cmb rx healthbench
+python bench/run.py inventory medx cmb rx healthbench
+python bench/run.py prepare medx ../written --mode vignette --seed pilot-first --count 5
+python bench/run.py prepare cmb ../followup --split holdout --count 2
+python -B bench/test_run.py
+```
+
+`fetch all` 和 `inventory all` 包括表内所有来源。缓存按 SHA-256 命名，损坏时拒绝使用。第一次全量下载较慢，优先按需下载。完整下载后可用 `python -B bench/test_run.py --cache ~/.muse-health-bench/sources` 跑全来源集成测试，七个来源各抽一题用虚构答卷检查代码，不计入模型成绩。每个来源使用单独的运行目录。完整题干模式 `vignette` 仅适用于 medx、agentclinic 和 cmb。默认模式 `consult` 下，rx 和 healthbench 是固定对话题。交互中若被测者使用 SDBench 格式，可将一轮回答送到标准输入，例如 `echo "<question>onset</question><test>CBC</test>" | python bench/run.py parse-turn`，得到按原顺序的请求。该命令不会调用真实检查。
+
+## 读分数时注意什么
+
+- 以同来源内的病例文本或患者发言等生成组标识。Rx 按同一组发言取首条，会损失其他候选药组合，不能据此声称已覆盖所有用药风险。固定分组约五分之一留出，练习和留出不随抽样种子改变。完全相同的组按固定顺序取一条，冲突或疑似暴露标签时整组排除。只对 medx 和 agentclinic 过滤超过 5 个字符的参考病名词串。无法消除近义改写、跨来源重叠、潜在训练污染或错误答案。换题前仍需人工检查。
+- `literal_label_hits` 只适用于 medx 和 agentclinic。仅忽略大小写与病名两端空格。分母包含未作答和没有病名排序的题。命中数、提交排序数、空白数分开看。病名别称、翻译差异、处理紧急情况后未列诊断均需另行复核。不能只用列出了病名的人做分母。
+- `rubric_mean_unclipped` 是完整勾选且有正分分母的题目的逐题得分均值，可为负。HealthBench 使用原条目权重，其余是本地等权检查。未完整评阅的题数、未核实安全的题数单列，未评分为未知。不能跨不同来源平均成一个“专家分数”。
+- 试验记录含技能指纹、来源、分组、种子及题包校验值。保留同版本和同一批题面复核。校验值可发现误改，无法防止有权读写整个目录的人偷看或重写材料。输出目录应置于用户独占的本机路径，避免自动同步、公开分享或纳入版本控制。

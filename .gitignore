@@ -1,0 +1,15 @@
+# Local test inputs, outputs, and caches are never part of a Skill installation.
+__pycache__/
+*.py[cod]
+*.jsonl
+*.xlsx
+*.zip
+.env
+.env.*
+.venv/
+.muse-health-bench/
+sources/
+run.json
+review/
+**/bench/runs/
+**/bench/private/

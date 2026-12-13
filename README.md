@@ -2,7 +2,9 @@
 
 **直接说哪里不舒服，几件事可以一起说。** 这是给 Muse 用的中文全科健康咨询 Skill。4.2 可以带着健康卡接续复诊，回看治疗和实际变化，核对中药、西药与非药物疗法能否配合。只装一个文件，不用先选科或记指令。
 
-[打开 Muse](https://muse.ai/) · [查看单文件 Skill](skills/muse-health/SKILL.md) · [查看 4.2 的试用记录](CHECKS.md) · [查看公开病例对照与局限](tests/evaluation.md)
+[打开 Muse](https://muse.ai/) · [查看单文件 Skill](skills/muse-health/SKILL.md) · [查看 4.2 的试用记录](CHECKS.md) · [运行开源病例评测](bench/README.md) · [查看既往公开病例对照](tests/evaluation.md)
+
+**想测试助手？** [开源评测工具](bench/README.md)可以按固定版本生成分步问诊和完整病例题包，分开保管病例与答案。[查看实际试跑记录](CHECKS.md)。普通问诊不用安装评测工具，不要把个人健康卡放进评测目录。
 
 ## 用一句话启用
 
