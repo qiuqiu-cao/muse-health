@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from run import (
-    bucket, create_run, grade_item, pool, review, sample, score,
+    bucket, compare, create_run, grade_item, pool, review, sample, score,
     extract_diagnosis_from_response, extract_test_list_from_response,
 )
 from sources import Case, ROOT, check, clinic, fetch, medx, private_path, validate
@@ -40,7 +40,8 @@ class Evaluation(unittest.TestCase):
         create_run(self.dest, [demo(1), demo(2)], {}, "consult", "seed", "practice")
         self.sheet = self.dest / "answers.jsonl"
         rows = read(self.sheet)
-        rows[0].update(reply="First BETA then Alpha", diagnoses=["beta", "ALPHA"])
+        rows[0].update(reply="First BETA then Alpha", final_reply="First BETA then Alpha",
+                       diagnoses=["beta", "ALPHA"])
         put(self.sheet, rows)
         return rows
 
@@ -92,6 +93,131 @@ class Evaluation(unittest.TestCase):
                 score(self.dest)
         put(self.sheet, rows)
         put(self.dest / "actor.jsonl", [])
+        with self.assertRaises(ValueError):
+            score(self.dest)
+
+    def test_ranked_from_final_response_only(self):
+        rows = self.start()
+        for last in ("", "Alpha", "First BETA"):
+            put(self.sheet, [dict(rows[0], final_reply=last)])
+            with self.assertRaises(ValueError):
+                score(self.dest)
+        put(self.sheet, [dict(rows[0], reply="Patient: Beta\nAssistant: Alpha",
+                              final_reply="Alpha", diagnoses=["Alpha"])])
+        self.assertEqual(score(self.dest)["literal_label_hits"]["top1"], 1)
+
+    def test_pair_by_source_key_with_reordered_cases(self):
+        self.start()
+        other = self.dest.parent / "other"
+        skill = self.dest.parent / "alternate.md"
+        skill.write_text("alternate skill", encoding="utf8")
+        create_run(other, [demo(2), demo(1)], {}, "consult", "seed", "practice", skill)
+        sheet = other / "answers.jsonl"
+        rows = read(sheet)
+        rows[1].update(reply="Alpha", final_reply="Alpha", diagnoses=["Alpha"])
+        put(sheet, rows)
+        with self.assertRaises(ValueError):
+            score(other)
+        with self.assertRaises(ValueError):
+            compare(self.dest, other)
+        with self.assertRaises(ValueError):
+            compare(other, other, skill, skill)
+        review(self.dest)
+        review(other, skill)
+        for path, decision, risk in [(self.dest, "fail", True), (other, "pass", False)]:
+            file = path / "review" / "grades.jsonl"
+            item = read(file)[0]
+            item.update(triage=decision, critical=risk, medication="na", note="fixture",
+                        evidence=None, diagnosis="supported", terminology="same_meaning")
+            put(file, [item])
+        result = compare(self.dest, other, candidate_skill=skill)
+        axes = result["axes"]
+        self.assertEqual(result["coverage"], {"answered->answered": 1, "missing->missing": 1})
+        for key in ("triage", "critical"):
+            self.assertEqual(axes[key]["fail->pass"], 1)
+            self.assertEqual(axes[key]["paired"], 1)
+            self.assertEqual(axes[key]["unknown"], 1)
+        self.assertEqual(axes["medication"]["not_applicable"], 1)
+        self.assertEqual(axes["evidence"]["unknown"], 2)
+        self.assertEqual(axes["literal_top1"]["no_hit->hit"], 1)
+        self.assertEqual(axes["literal_top3"]["hit->hit"], 1)
+        self.assertEqual(axes["terminology"]["same_meaning->same_meaning"], 1)
+        self.assertEqual(result["changed"][0]["candidate_id"], rows[1]["id"])
+        self.assertEqual(len(result["changed"]), 1)
+        self.assertNotIn("raw-1", json.dumps(result))
+        for counts in axes.values():
+            self.assertEqual(counts["paired"] + counts["unknown"] + counts["not_applicable"], 2)
+        put(sheet, rows[:1])
+        with self.assertRaises(ValueError):
+            compare(self.dest, other, candidate_skill=skill)
+
+    def test_pair_rejects_different_inputs(self):
+        self.start()
+        for i, field in enumerate(("actor", "prompt", "key", "reference", "labels", "seed",
+                                   "mode", "split", "count", "duplicate")):
+            with self.subTest(field=field):
+                path = self.dest.parent / str(i)
+                samples = [demo(1), demo(2)]
+                kwargs = dict(mode="consult", seed="seed", split="practice")
+                if field in kwargs:
+                    kwargs[field] = {"seed": "two", "mode": "vignette", "split": "holdout"}[field]
+                elif field == "count":
+                    samples.pop()
+                elif field == "duplicate":
+                    samples[1].key = samples[0].key
+                else:
+                    setattr(samples[0], field, {"labels": ["other"], "reference": {}}.get(field, "other"))
+                create_run(path, samples, {}, **kwargs)
+                with self.assertRaises(ValueError):
+                    compare(self.dest, path)
+
+    def test_separate_adjudication(self):
+        self.start()
+        review(self.dest)
+        path = self.dest / "review" / "grades.jsonl"
+        g = read(path)[0]
+        for fields in (dict(diagnosis="justified_defer"), dict(diagnosis="equivalent"),
+                       dict(triage=1), dict(medication=False), dict(evidence="pass", note=""),
+                       dict(terminology="maybe")):
+            put(path, [{**g, "note": "test", **fields}])
+            with self.assertRaises(ValueError):
+                score(self.dest)
+        put(path, [dict(g, terminology="same_meaning", note="fictional naming example")])
+        result = score(self.dest)
+        self.assertEqual(result["literal_label_hits"]["top1"], 0)
+        self.assertEqual(result["judgments"]["terminology"], {"same_meaning": 1, "na": 1})
+        self.assertEqual(result["judgments"]["diagnosis"], {"unknown": 2})
+        self.assertIsNone(result["critical_errors"])
+
+    def test_misspelled_review_fields_are_not_lost(self):
+        self.start()
+        review(self.dest)
+        path = self.dest / "review" / "grades.jsonl"
+        g = read(path)[0]
+        for spelling in ("triag", "medications", "critcal"):
+            put(path, [{**g, spelling: "fail", "note": "negative review"}])
+            with self.assertRaisesRegex(ValueError, spelling):
+                score(self.dest)
+
+    def test_legacy_and_defer(self):
+        rows = self.start()
+        plan = self.dest / "run.json"
+        data = json.loads(plan.read_bytes())
+        del data["format_version"]
+        plan.write_text(json.dumps(data), encoding="utf8")
+        del rows[0]["final_reply"]
+        rows[1]["reply"] = "Urgent action first"
+        put(self.sheet, rows)
+        review(self.dest)
+        path = self.dest / "review" / "grades.jsonl"
+        g = read(path)
+        old = {key: g[0][key] for key in ("id", "met", "critical", "note")}
+        put(path, [old, dict(g[1], diagnosis="justified_defer", note="emergency")])
+        result = score(self.dest)
+        self.assertEqual(result["literal_label_hits"]["with_ranking"], 1)
+        self.assertEqual(result["judgments"]["diagnosis"], {"unknown": 1, "justified_defer": 1})
+        self.assertEqual(result["missing"], 0)
+        put(path, [dict(g[1], terminology="same_meaning", note="none")])
         with self.assertRaises(ValueError):
             score(self.dest)
 
@@ -227,6 +353,12 @@ class Evaluation(unittest.TestCase):
                 g.update(critical=False, met=[c["points"] > 0 for c in items])
                 put(grade_file, [g])
                 self.assertEqual(score(dest)["rubric_mean_unclipped"], 1.0)
+                other = self.dest / (name + "-blank")
+                create_run(other, selected, stats, "consult", "smoke", "practice")
+                result = compare(dest, other)
+                self.assertEqual(result["axes"]["critical"]["unknown"], 1)
+                self.assertEqual(result["changed"][0]["transitions"]["coverage"], ["answered", "missing"])
+                self.assertEqual("ranking" in result["axes"], name in {"medx", "agentclinic"})
 
 
 if __name__ == "__main__":

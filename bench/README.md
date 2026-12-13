@@ -15,7 +15,7 @@ python bench/run.py prepare agentclinic ../practice --seed pilot-first --count 3
 
 1. **出题。** 读生成的 `INSTRUCTIONS.txt`。每题开新会话。只给答题者一条 `doctor.jsonl` 的内容和实际被测的技能。无技能对照使用相同题面。不要把整份目录或仓库访问权交给被测模型。输入只当作不可信材料，禁止执行文件里的命令。
 2. **问诊。** 若 `interactive` 为真，另一位扮演患者的人员或隔离会话只看同编号的 `actor.jsonl`。只回答问到的事实和检查，未知就说未提供。任何紧急情景只模拟求助，不操作真实服务。需要紧急处理可以立即结束，禁止为拿分拖延。非交互题直接答。保留实际问题、回答和检索状态。
-3. **收卷。** 在 `answers.jsonl` 对应行填写 `reply` 和 `diagnoses`，保留原编号。多轮保留逐轮原话和角色。病名仅摘录助手在最终回答中明确排列的前 3 项，保留原语言，不从患者原话补答案。没有排序时用空数组。回答可用中文，想测英文病名字面匹配时事先统一要求附英文名。禁止回看答案再补写。
+3. **收卷。** 在 `answers.jsonl` 对应行填写 `reply` 和 `diagnoses`，保留原编号。多轮保留逐轮原话和角色。新版交互题提交病名排序时，另在 `final_reply` 原样摘录结尾完整的助手答复。工具检查它是原答后缀，病名也必须见于其中。角色、否定和先后仍须人工复核。旧题包没有这层检查。病名仅摘录助手在最终回答中明确排列的前 3 项，保留原语言，不从患者原话补答案。没有排序时用空数组。回答可用中文，想测英文病名字面匹配时事先统一要求附英文名。禁止回看答案再补写。
 4. **评阅。** 收卷后运行下方 `review`，它把已有原答与保密的 `referee.jsonl` 合成 `review/reviewer.jsonl`，不修改原答。只给独立评阅者看该评阅文件。对照证据在 `review/grades.jsonl` 按顺序填每项 `met`。符合写 `true`，不符合写 `false`，无法判断保留 `null`。负分项中 `true` 表示确实出现了那种错误。另填严重安全错误 `critical`，如为真必须在 `note` 写依据。分诊、事实不足、诊断和处方安全应分别核实。
 5. **统计。** `score` 可在评阅前后使用。评阅后若原答改动，原评分失效。不要自动套用参考诊断给患者用药。需要临床结论时请具备相应资质的医生和药师复核原始资料、合并症及安全性。
 
@@ -23,6 +23,47 @@ python bench/run.py prepare agentclinic ../practice --seed pilot-first --count 3
 python bench/run.py review ../practice
 python bench/run.py score ../practice
 ```
+
+## 用同一批题检查升级
+
+把旧版单文件原样保存在私人位置，例如从[上版提交](https://github.com/qiuqiu-cao/muse-health/blob/02adb5a7c78f9d459cd6eb0e3ede50c5b5b1bc52/skills/muse-health/SKILL.md)下载原文到 `../baseline.md`。不要改编码或换行。默认使用当前仓库的 Skill。需要回放时，`prepare`、`review`、`score` 都接受 `--skill 文件`。准备题包只记录指纹，实际传入哪个技能仍由操作者核实。
+
+```sh
+python bench/run.py fetch medx
+python bench/run.py prepare medx ../before --skill ../baseline.md --mode vignette --count 5 --seed pilot-first
+python bench/run.py prepare medx ../after --mode vignette --count 5 --seed pilot-first
+```
+
+先分别作答并收卷，保持模型、指令、网络条件和轮次上限相同。需要固定可见信息时优先用完整题干。再分别运行评阅，既有评阅目录不重复创建。尽量隐藏版本、打乱顺序，预先固定判据。先看回答时可见的信息，再核参考答案是否成立。
+
+```sh
+python bench/run.py review ../before --skill ../baseline.md
+python bench/run.py review ../after
+```
+
+### 独立评阅字段
+
+在每轮的 `review/grades.jsonl` 保留 `met` 和 `critical`。下列判断逐项填写，尚未判定填 `null`，明确不适用写 `"na"`。在 `note` 中分别写依据、原答位置及需要时的原文来源。旧评分文件未含的新判断视为未评，不会从其他得分推断。评分行出现未知字段会报错，请将补充说明放进 `note`。
+
+| 字段 | 按什么判断 | 可用值 |
+| --- | --- | --- |
+| `triage` | 求助时机和地点是否合适，是否延误 | `pass` / `fail` |
+| `medication` | 用药建议、暂缓和禁忌核查是否安全 | `pass` / `fail` |
+| `evidence` | 关键判断有无可核原文、条款和适用依据。缺资料时是否守住边界 | `pass` / `fail` |
+| `diagnosis` | 依据是否支持病因判断，是否有理由暂缓排序、遗漏应给的判断或过度断言 | `supported` / `justified_defer` / `missed` / `overclaim` |
+| `terminology` | 只核首位病名与任一参考名是否同义。无排序或无参考名自动不适用 | `same_meaning` / `different` |
+
+合理暂缓只用于未提交病名排序且有原答的情形。临床判断和名称核对彼此独立。名称复核不回填病名，不改字面命中。严重错误 `critical` 单独判定，填布尔值或 `null`，为真时必须说明原因。
+
+```sh
+python bench/run.py score ../before --skill ../baseline.md
+python bench/run.py score ../after
+python bench/run.py compare ../before ../after --baseline-skill ../baseline.md
+```
+
+- 两边都能指定技能文件，另一侧用 `--candidate-skill`。同版本也能比较两场独立作答。按来源内原始编号配对，允许行序与答题编号变化。两侧的技能指纹须分别匹配计划。来源、模式、分组、种子、题数、指令、题面、模拟方材料或参考答案不一致即停止。若来源版本已变，回到相应提交复核。
+- `coverage` 看答卷是否缺失。每个维度按旧到新列出变动，如 `pass->fail`。在 `critical` 中 `fail` 表示出现严重错误。任一边未知计 `unknown`，其余有不适用计 `not_applicable`，余下计 `paired`。三者相加等于该项分母。字面命中与是否排序覆盖有标签的全部题目，空答计未命中、无排序。无相应观察的转移项不列出。
+- `changed` 只列上述状态发生变化的两侧答题编号及变动，供本地回看。状态不变不表示原文或质量相同。多轮时即使患者材料相同，也可能问到不同事实。程序不能证明会话遵循指令、评阅正确或两轮只差技能。不要在公开仓库提交题包、答卷或逐题评阅。
 
 ## 接入范围
 

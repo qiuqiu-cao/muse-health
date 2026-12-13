@@ -7,6 +7,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from outcomes import JUDGMENTS, compare_runs, distribution, outcomes, validate_judgments
 from sources import (
     SKILL, SOURCES, canonical, cases, fetch, lines, private_path, sha, write_new,
 )
@@ -87,13 +88,13 @@ def sample(rows, seed, n, split):
     return chosen, stats
 
 
-def create_run(dest, selected, stats, mode, seed, split):
+def create_run(dest, selected, stats, mode, seed, split, skill=SKILL):
     dest = private_path(dest)
     if mode == "vignette" and any(r.vignette is None for r in selected):
         raise ValueError("vignette 只适用于 medx、agentclinic 和 cmb")
     source = selected[0].source
     docs, actors, refs, answers = [], [], [], []
-    version = digest(SKILL)
+    version = digest(skill)
     lock_hash = sha(canonical(SOURCES[source]).encode())
     for r in selected:
         token = sha(canonical([source, r.group, seed, mode, version, lock_hash]).encode())[:18]
@@ -103,7 +104,7 @@ def create_run(dest, selected, stats, mode, seed, split):
         if interactive:
             actors.append(dict(id=token, facts=r.actor))
         refs.append(dict(id=token, source_key=r.key, reference=r.reference, labels=r.labels))
-        answers.append(dict(id=token, reply="", diagnoses=[]))
+        answers.append(dict(id=token, reply="", diagnoses=[], **({"final_reply": ""} if interactive else {})))
 
     dest.mkdir(mode=0o700, parents=True, exist_ok=False)
     dump_lines(dest / "doctor.jsonl", docs)
@@ -111,7 +112,7 @@ def create_run(dest, selected, stats, mode, seed, split):
     dump_lines(dest / "referee.jsonl", refs)
     dump_lines(dest / "answers.jsonl", answers)
     write_new(dest / "INSTRUCTIONS.txt", ROLES.encode())
-    plan = dict(source=source, seed=seed, split=split, mode=mode, count=len(docs),
+    plan = dict(format_version=2, source=source, seed=seed, split=split, mode=mode, count=len(docs),
                 dataset=SOURCES[source], inventory=stats, skill_sha256=version,
                 lock_sha256=lock_hash, inputs={n: digest(dest / n) for n in
                 ("doctor.jsonl", "actor.jsonl", "referee.jsonl", "INSTRUCTIONS.txt")})
@@ -130,12 +131,15 @@ def indexed(path):
     return result
 
 
-def verified_run(dest):
+def verified_run(dest, skill):
     plan = json.loads((dest / "run.json").read_bytes())
     if (plan["dataset"] != SOURCES[plan["source"]] or
             plan["lock_sha256"] != sha(canonical(plan["dataset"]).encode()) or
-            plan["skill_sha256"] != digest(SKILL)):
-        raise ValueError("来源清单或 Skill 已变，请用原提交回放")
+            plan["skill_sha256"] != digest(skill)):
+        raise ValueError("来源或 Skill 指纹不符，请指定出题时的技能文件并核对来源清单")
+    version = plan.get("format_version", 1)
+    if version not in (1, 2):
+        raise ValueError("不支持的试卷格式")
     for name in ("doctor.jsonl", "actor.jsonl", "referee.jsonl", "INSTRUCTIONS.txt"):
         if digest(dest / name) != plan["inputs"][name]:
             raise ValueError(f"{name} 已变")
@@ -144,7 +148,10 @@ def verified_run(dest):
     answers = indexed(dest / "answers.jsonl")
     if not refs or len(refs) != plan["count"] or refs.keys() != docs.keys() or not answers.keys() <= refs.keys():
         raise ValueError("题号与计划不匹配")
-    for a in answers.values():
+    actors = indexed(dest / "actor.jsonl")
+    if set(actors) != {k for k, d in docs.items() if d["interactive"]}:
+        raise ValueError("模拟方题号与交互题不匹配")
+    for key, a in answers.items():
         dx = a["diagnoses"]
         if not isinstance(a["reply"], str) or not isinstance(dx, list) or not all(
             isinstance(x, str) and x.strip() for x in dx
@@ -154,9 +161,15 @@ def verified_run(dest):
             raise ValueError("请按顺序提交最多三个不同病名")
         if dx and not a["reply"].strip():
             raise ValueError("不能只提交病名而没有原答")
-        if any(x.strip().casefold() not in a["reply"].casefold() for x in dx):
-            raise ValueError("diagnoses 只能摘录原答中的病名")
-    return plan, docs, refs, answers
+        text = a["reply"].strip()
+        if docs[key]["interactive"] and version == 2 and dx:
+            final = a.get("final_reply")
+            if not isinstance(final, str) or not final.strip() or not text.endswith(final.strip()):
+                raise ValueError("交互题列病名时请逐字摘录原答末尾的助手回复")
+            text = final.strip()
+        if any(x.strip().casefold() not in text.casefold() for x in dx):
+            raise ValueError("diagnoses 只能摘录最终回复中的病名")
+    return plan, docs, actors, refs, answers
 
 
 def review_items(ref):
@@ -179,16 +192,17 @@ def answered(a):
     return bool(a and a["reply"].strip())
 
 
-def review(dest):
-    plan, docs, refs, answers = verified_run(dest)
+def review(dest, skill=SKILL):
+    plan, docs, _, refs, answers = verified_run(dest, skill)
     tasks, grading = [], []
     for key, r in refs.items():
         if not answered(answers.get(key)):
             continue
         items = review_items(r["reference"])
-        tasks.append(dict(id=key, input=docs[key], response=answers[key], reference=r["reference"],
+        tasks.append(dict(id=key, input=docs[key], response=answers[key], reference=r["reference"], labels=r["labels"],
                           criteria=items, instruction="只按题面及对话中实际可见的事实评阅，参考资料不是补发题面。"))
-        grading.append(dict(id=key, met=[None] * len(items), critical=None, note=""))
+        grading.append(dict(id=key, met=[None] * len(items), critical=None, note="",
+                            **dict.fromkeys(JUDGMENTS)))
     if not tasks:
         raise ValueError("尚无有效原答")
     sub = dest / "review"
@@ -215,8 +229,7 @@ def grade_item(ref, grade):
     return calculate_score(points, [{"criteria_met": v} for v in flags])
 
 
-def score(dest):
-    plan, _, refs, answers = verified_run(dest)
+def locked_grades(dest, complete):
     sub = dest / "review"
     grades = {}
     if sub.exists():
@@ -225,38 +238,65 @@ def score(dest):
                     "reviewer": digest(sub / "reviewer.jsonl")}:
             raise ValueError("评审后题面或回答已变，旧评分无效")
         grades = indexed(sub / "grades.jsonl")
-        if not grades.keys() <= {k for k, a in answers.items() if answered(a)}:
+        if not grades.keys() <= complete:
             raise ValueError("不能评价计划外或空白答卷")
-    hits1 = hits3 = nlabels = nanswered = errors = assessed = ranked = 0
-    totals = []
-    for k, r in refs.items():
-        a = answers.get(k)
-        nanswered += int(answered(a))
-        if r["labels"]:
-            nlabels += 1
-            labels = {s.strip().casefold() for s in r["labels"]}
-            dx = [s.strip().casefold() for s in a["diagnoses"]] if a else []
-            ranked += int(bool(dx))
-            hits1 += int(bool(labels.intersection(dx[:1])))
-            hits3 += int(bool(labels.intersection(dx[:3])))
-        if k in grades:
-            g = grades[k]
-            value = grade_item(r["reference"], g)
-            assessed += int(g["critical"] is not None)
-            errors += int(g["critical"] is True)
-            if value is not None:
-                totals.append(value)
-    count = len(refs)
-    diagnostic = ({"eligible": nlabels, "with_ranking": ranked, "without_ranking": nlabels - ranked,
-                   "top1": hits1, "top3": hits3} if nlabels else None)
-    return dict(source=plan["source"], mode=plan["mode"], split=plan["split"],
-                debug_only=plan["source"] in DEBUG, total=count, answered=nanswered,
-                missing=count-nanswered, literal_label_hits=diagnostic, rubric_complete=len(totals),
-                rubric_incomplete=count-len(totals),
+    return grades
+
+
+class Result:
+    """A single validated read path for historical, current and paired results."""
+
+    def __init__(self, dest, skill):
+        self.plan, self.docs, self.actors, self.refs, self.answers = verified_run(dest, skill)
+        self.complete = {k for k, a in self.answers.items() if answered(a)}
+        grades = locked_grades(dest, self.complete)
+        self.rows, self.totals = {}, []
+        for key, ref in self.refs.items():
+            answer = self.answers.get(key, {})
+            if key in grades:
+                grade = grades[key]
+                value = grade_item(ref["reference"], grade)
+                validate_judgments(grade, ref, answer)
+                if value is not None:
+                    self.totals.append(value)
+            self.rows[key] = outcomes(ref, answer, grades.get(key, {}))
+        self.dest = dest
+
+    def identity(self):
+        grades = self.dest / "review" / "grades.jsonl"
+        return dict(skill_sha256=self.plan["skill_sha256"], plan_sha256=digest(self.dest / "run.json"),
+                    answers_sha256=digest(self.dest / "answers.jsonl"),
+                    grades_sha256=digest(grades) if grades.exists() else None,
+                    format_version=self.plan.get("format_version", 1),
+                    debug_only=self.plan["source"] in DEBUG)
+
+
+def score(dest, skill=SKILL):
+    run = Result(dest, skill)
+    plan, totals, rows = run.plan, run.totals, run.rows
+    count = len(rows)
+    nanswered = len(run.complete)
+    graded = distribution(rows.values())
+    assessed = count - graded["critical"].get("unknown", 0)
+    labelled = [k for k, r in rows.items() if "literal_top1" in r]
+    ranked = sum(bool(run.answers.get(k, {}).get("diagnoses")) for k in labelled)
+    diagnostic = dict(eligible=len(labelled), with_ranking=ranked, without_ranking=len(labelled)-ranked,
+                      top1=sum(rows[k]["literal_top1"] == "hit" for k in labelled),
+                      top3=sum(rows[k]["literal_top3"] == "hit" for k in labelled))
+    return dict(source=plan["source"], mode=plan["mode"], split=plan["split"], **run.identity(),
+                total=count, answered=nanswered, missing=count-nanswered,
+                literal_label_hits=diagnostic if labelled else None, judgments=graded,
+                rubric_complete=len(totals), rubric_incomplete=count-len(totals),
                 rubric_mean_unclipped=math.fsum(totals) / len(totals) if totals else None,
                 safety_reviewed=assessed, safety_unknown=count-assessed,
-                critical_errors=errors if assessed else None,
+                critical_errors=graded["critical"].get("fail", 0) if assessed else None,
                 warning="仅限本地模拟。字面命中和自定义复核不是临床准确率或上游官方分数。")
+
+
+def compare(baseline, candidate, baseline_skill=SKILL, candidate_skill=SKILL):
+    if baseline.samefile(candidate):
+        raise ValueError("请提供两份独立答卷")
+    return compare_runs(Result(baseline, baseline_skill), Result(candidate, candidate_skill))
 
 
 def main():
@@ -273,8 +313,16 @@ def main():
     prep.add_argument("--count", type=int, default=1)
     prep.add_argument("--split", choices=("practice", "holdout"), default="practice")
     prep.add_argument("--mode", choices=("consult", "vignette"), default="consult")
+    prep.add_argument("--skill", type=Path, default=SKILL)
     for name in ("review", "score"):
-        cmds.add_parser(name).add_argument("dest", type=Path)
+        cmd = cmds.add_parser(name)
+        cmd.add_argument("dest", type=Path)
+        cmd.add_argument("--skill", type=Path, default=SKILL)
+    pair = cmds.add_parser("compare", help="同题配对核验，两轮都要提供与出题时一致的技能")
+    pair.add_argument("baseline", type=Path)
+    pair.add_argument("candidate", type=Path)
+    pair.add_argument("--baseline-skill", type=Path, default=SKILL)
+    pair.add_argument("--candidate-skill", type=Path, default=SKILL)
     cmds.add_parser("parse-turn", help="从标准输入解析 SDBench 风格请求")
     args = parser.parse_args()
     if args.cmd == "parse-turn":
@@ -282,17 +330,22 @@ def main():
         print(canonical({"requests": extract_test_list_from_response(raw),
                          "diagnosis": extract_diagnosis_from_response(raw)}))
         return
+    if args.cmd == "compare":
+        result = compare(private_path(args.baseline), private_path(args.candidate),
+                         args.baseline_skill, args.candidate_skill)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
     if args.cmd in ("review", "score"):
         dest = private_path(args.dest)
         if args.cmd == "review":
-            review(dest)
+            review(dest, args.skill)
         else:
-            print(json.dumps(score(dest), ensure_ascii=False, indent=2))
+            print(json.dumps(score(dest, args.skill), ensure_ascii=False, indent=2))
         return
     cache = private_path(args.cache)
     if args.cmd == "prepare":
         selected, stats = sample(list(cases(args.source, cache)), args.seed, args.count, args.split)
-        create_run(args.dest, selected, stats, args.mode, args.seed, args.split)
+        create_run(args.dest, selected, stats, args.mode, args.seed, args.split, args.skill)
         return
     for name in SOURCES if "all" in args.names else dict.fromkeys(args.names):
         if args.cmd == "fetch":
