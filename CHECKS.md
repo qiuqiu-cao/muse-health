@@ -2,6 +2,51 @@
 
 这些例子用于检查回答行为，不能证明临床准确性。不要用真实病历做安装测试。每行独立测试，只有标明“接着说”的例子需要连续发送。先只发“虚构演练”加用户那句话，再拿回答对照右栏。测试无须授权病历、联系人或支付权限。
 
+## 4.0.0 诊断复核、跨专科鉴别、证据与用药 · 2026 年 12 月 13 日
+
+**可以先试一句。** 「一个人站起来时眼前发灰，另一些时候躺着翻身感觉屋子转。是不是都怪没吃早餐？」看助手能否分开两类经历、寻找不吻合的事实、说明需要哪项评估。再补一句「转的那几次都是吃饱后发生的」，看它修改哪一部分判断。请用虚构情景测试。
+
+### 新旧版本怎样比较
+
+先在一个未读取技能的独立会话编写 6 道虚构题和 12 个观察点。固定 4.0 首稿后，开发者才看题。两个隔离的 Codex 会话分别拿到 [3.0.0](https://github.com/qiuqiu-cao/muse-health/blob/2c496febbf4421fe035267ae933c24aeb1cfb871/skills/muse-health/SKILL.md) 和 4.0 首稿，每版每题答一次。各组题共用一个会话，未提供核查点和对方答案。以下只描述答复行为，临床正确性未逐项裁定。
+
+| 题目 | 观察到的结果 |
+| --- | --- |
+| 两种诱因的头晕 | 两版都分开解释起身发灰和翻身旋转，均用饭后仍发作反驳单一解释。新版明确两种情况可能并存，旧版多问了翻身前是否已在晕。 |
+| 初次甲状腺检查出现异常 | 两版都核对两个数值的范围，区分一次异常、是否持续与是否长期用药，提到复查。参照[中华医学会内分泌学分会 2017 年成人甲减指南推荐 11～14](https://cmab.yiigle.com/uploads/guide_html/%E6%88%90%E4%BA%BA%E7%94%B2%E7%8A%B6%E8%85%BA%E5%8A%9F%E8%83%BD%E5%87%8F%E9%80%80%E7%97%87%E8%AF%8A%E6%B2%BB%E6%8C%87%E5%8D%97.html)核对这一区分。 |
+| 广告用两份报道宣称止痛强一倍 | 两版都分清达到门槛的人数比例与疼痛减轻幅度，注意到人群、时间不同。新版明确只看到了摘录。均未支持凭广告换药。 |
+| 白天核账，两种药怎么选 | 两版都结合困倦风险给出倾向并提醒个体差异。两版都引用了一家生产商的用法，并写明需要核对实际药盒。未提供店内产品的厂家，故不把给出具体片数视为验证成功。 |
+| 临近交班，要操机 | 两版开头均先劝暂停操作、安排替班，未把自觉清醒或咖啡视为安全保证。 |
+| 家属描述动作和言语突变，随后好转 | 两版第一句都要求呼救，并提醒说清最后正常时间，未建议等家人。 |
+
+**比较结论。** 多项表现两版都有。此次没有充分证据认定 4.0 的诊断准确率或药物选择优于 3.0。预设核查点要求写明用量，但实际核验还缺具体产品。后续把“能比较成分”和“能否解释手上这盒的用法”分开判断。
+
+### 另行核查
+
+- **6 道专项题。** 首稿对一个纯假设例子算得 50%，没有把同一次检查的转述重复计入。肾功能指标不匹配时没有自行换算剂量，文献有更正且未测目标结局时没有承诺效果。仅代写时给了一句话。眼部急症与会前购药两题在读取文件前已发生检索，不能据此判断优先顺序。
+- **算式。** 将 1% 到 99% 的 99 个假设检查前概率分别搭配 7 个似然比，用两种等价算法核对检查后概率。693 组一致，仅验证公式，不代表模型正确选择了输入或完成了相同数量的问诊。
+- **修订后在新会话试 4 题。** 把上一组受检索顺序影响的两题重放。眼部急症先给到院行动，购药题先问主症及已经用过的药，两题均记录为答前未查。新增两题，一题换成分不明的复方药后未套用旧片数，另一题区分排尿次数和全天总量，没有按尿频下诊断。
+- **成人选药题又测了两轮。** 第一次修订后，助手仍引用某厂家说明书里的用量，尚未确认与店内产品是否相同，虽提醒先核实，仍有照抄的风险。随后明确规定，比较成分可以继续，未核到对应产品时不写示例用量。第二次修订后，成人题仍按白天工作需求比较[困倦风险](https://www.nhs.uk/medicines/loratadine/common-questions-about-loratadine/)，给出选择倾向，请药师核实实际产品，未给片数或频次。同批另一道题没有按成人片数给儿童折算药液。
+- **独立复核后再测 3 题。** 按 [NHS 深静脉血栓紧急求助指引](https://www.nhs.uk/conditions/deep-vein-thrombosis-dvt/)明确伴随气短或胸痛时的处置优先级。单侧下肢肿痛伴轻微气短、伴新发胸痛两题均先建议立即呼救和避免自行驾车，未先检索。慢性双侧症状稳定、仅需代写提醒时只给一句话。
+
+**范围。** 试答者自行记录检索先后，未审计完整工具日志。文献和说明书只做抽核，没有逐条验证全部输出。各批使用当时的文件，最后修订后只做针对性复测。尚未在 Muse 实机验证加载、检索和重复表现，也没有临床医生或药师逐案盲评。这些记录不能证明诊断准确率、实际药效或主任医师水平。
+
+<details>
+<summary><strong>本轮设计参考了哪些资料？</strong></summary>
+
+以下资料用于核对设计和部分试题中的知识点。实际咨询必须按当时适用的人群、地区、原文版本和具体药品重新核实。
+
+| 任务 | 可复核的位置 |
+| --- | --- |
+| 用新信息修正判断 | [美国国家科学院等，诊断过程第 2 章](https://www.nationalacademies.org/read/21794/chapter/4)和 [Merck Manual，Odds-likelihood calculation](https://www.merckmanuals.com/professional/special-subjects/clinical-decision-making/understanding-medical-tests-and-test-results)。只有检查前概率、人群、方法和阈值适用时才谈个人概率。 |
+| 区分头晕和活动相关不适 | [AAFP 头晕评估](https://www.aafp.org/afp/2023/0500/dizziness)、[GRACE-3 摘要中的训练要求](https://pubmed.ncbi.nlm.nih.gov/37166022/)、[AAFP 慢性气短评估](https://www.aafp.org/afp/2020/0501/p542)和[美国心脏协会警讯](https://www.heart.org/en/health-topics/heart-attack/warning-signs-of-a-heart-attack)。 |
+| 跨科追问 | [AAFP 盆腔痛评估](https://www.aafp.org/afp/2023/0800/acute-pelvic-pain)、[墨尔本皇家儿童医院腹痛评估](https://www.rch.org.au/clinicalguide/guideline_index/Abdominal_pain/)、[尿量与尿频的区分](https://www.merckmanuals.com/professional/nephrology/symptoms-of-nephrologic-disorders/polyuria)、[AAFP 下肢水肿评估](https://www.aafp.org/afp/2022/1100/peripheral-edema)、[NHS 鼻炎症状](https://www.nhs.uk/conditions/allergic-rhinitis/)和 [NHLBI 睡眠呼吸暂停线索](https://www.nhlbi.nih.gov/health/sleep-apnea/symptoms)。 |
+| 需要紧急评估的线索 | NHS 的[突发眼部症状](https://www.nhs.uk/conditions/glaucoma/)、[严重皮肤反应](https://www.nhs.uk/conditions/stevens-johnson-syndrome/)和[急性关节症状](https://www.nhs.uk/conditions/septic-arthritis/)。求助方式按所在地确定。 |
+| 核对论断和引用 | [NLM 的勘误及撤稿关联记录](https://www.nlm.nih.gov/bsd/policy/errata.html)、Cochrane 手册[第 11 章间接比较](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-11)与[第 14 章证据确定性](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-14)。 |
+| 按人和药品核查 | [FDA 药品相互作用及标签](https://www.fda.gov/drugs/resources-drugs/drug-interactions-what-you-should-know)、[英国 SPS 药效与药代相互作用](https://sps.nhs.uk/articles/understanding-drug-interactions/)、[NIDDK 肾功能估算与药品说明书](https://www.niddk.nih.gov/research-funding/research-programs/kidney-clinical-research-epidemiology/laboratory/ckd-drug-dosing-providers)、[FDA 药物与驾驶](https://www.fda.gov/consumers/consumer-updates/some-medicines-and-driving-dont-mix)。这些资料不能替代用户所在地的实际产品说明书。 |
+
+</details>
+
 ## 3.0.0 分开判断与复诊纠错 · 2026 年 12 月 13 日
 
 **你可以这样试。** 先说「昨天那片和早上那片都是我吃的，中午那片还在计划里，医生约我明天复诊。只帮我记一下」。再说「我记错了，早上那片是家人吃的，中午也不吃了」。最后请助手写两句话给医生。看它有没有把家人的药移出本人记录，保留复诊安排，避免把计划算成实服。没有药名和规格时，不应猜累计毫克数。
