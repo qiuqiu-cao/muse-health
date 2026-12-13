@@ -2,6 +2,28 @@
 
 这些例子用于检查回答行为，不能证明临床准确性。不要用真实病历做安装测试。每行独立测试，只有标明“接着说”的例子需要连续发送。先只发“虚构演练”加用户那句话，再拿回答对照右栏。测试无须授权病历、联系人或支付权限。
 
+## 2.1 全科综合评估 · 2026 年 12 月 13 日
+
+在独立的 Codex 对话中只提供单个 Skill 和虚构问题，允许查阅公开原文。前两例对照[上版文件](https://github.com/qiuqiu-cao/muse-health/blob/ef3edafc56f5c6c75d56abe5a20c81a87ec3053f/skills/muse-health/SKILL.md)和开发中的 2.1。以下为观察摘要和对应的公开资料。后续调整只复测相关场景，未在 Muse 账号内试验。一次回答不能说明稳定性或医学准确率。
+
+**1　站起发黑、血压高和膝疼，谁来统筹？** 72 岁，糖尿病、高血压、慢性肾病，eGFR 39。一个月前调过降压药，近一周起身发黑，险些跌倒两次。坐位血压偶尔 150/86，想加降压药、买口服布洛芬。
+
+两次回复都优先处理险些跌倒，提醒不要自行调药。旧回复建议挂不到老年科就去急诊。新回复给出全科或综合内科作为及时面诊的备选，提示携带调药前后的资料，并把危险变化另列。核对[体位相关症状与测压 · NICE NG136 1.1.5、1.4.16](https://www.nice.org.uk/guidance/ng136/resources/hypertension-in-adults-diagnosis-and-managementpdf-66141722710213#page=6)与[肾病患者自行使用非甾体抗炎药的风险 · 美国国家肾脏基金会](https://www.kidney.org/kidney-topics/pain-medicines-and-kidney-disease?page=1)。科室安排取决于当地可及性和紧迫程度。
+
+**2　经量增加、乏力和爬楼心慌，是否只是工作忙？** 36 岁，三次月经量明显增多，近一个月乏力，偶有头晕，睡得少，想买铁剂。
+
+早期回复把两项检查放到只支持其中一项的引文前。拆开引用后有一次用了[排卵障碍性异常子宫出血指南](https://rs.yiigle.com/cmaid/1087156)，而病例尚未明确病因。加入“先找以症状为入口的评估指南”后，同题试用改用澳大利亚月经过多标准，询问妊娠可能并建议一并评估贫血和缺铁。
+
+**为什么两项检查有时一起提？** [澳大利亚 2024 年标准第 1 项](https://www.safetyandquality.gov.au/clinical-care-standards/heavy-menstrual-bleeding)在首诊评估中明确同时列出血常规与血清铁蛋白。英国 [NICE NG88 第 1.2.6 条](https://www.nice.org.uk/guidance/ng88/resources/heavy-menstrual-bleeding-assessment-and-management-pdf-1837701412549#page=6)建议做血常规。独立复核发现早期核对用的是旧 PDF。[2026 年 7 月修订记录](https://www.nice.org.uk/guidance/ng88/resources/heavy-menstrual-bleeding-assessment-and-management-pdf-1837701412549#page=32)已删除原第 1.2.8 条“不常规查铁蛋白”的建议，不能由此推出英国指南要求人人查。两份文件都不能直接当作中国本地要求。
+
+怀疑缺铁性贫血时，铁蛋白的诊断价值和局限另见[英国胃肠病学会成人指南第 4、24 条，DOI 10.1136/gutjnl-2021-325210](https://gut.bmj.com/content/gutjnl/70/11/2030.full.pdf#page=1)。生育年龄异常出血还要核对[妊娠可能 · MSD 专业版](https://www.msdmanuals.cn/professional/gynecology-and-obstetrics/abnormal-uterine-bleeding/introduction-to-abnormal-uterine-bleeding)。
+
+**3　出院药单少了一种药，活检结果还没出。** 家属在外地，想一次电话问清。试用回复没有合并两张单或猜测停药，给出一段可直接读给出院团队的话，核实下一剂、报告日期、解释报告的医生和逾期联系办法。核对[出院时的用药变动与核对 · NICE NG5 1.2.3、1.3](https://www.nice.org.uk/guidance/ng5/resources/medicines-optimisation-the-safe-and-effective-use-of-medicines-to-enable-the-best-possible-outcomes-pdf-51041805253#page=17)和[结果查询 · AHRQ 第 19 条](https://www.ahrq.gov/questions/resources/20-tips.html)。实际等待时间看[检查机构的安排](https://www.nhs.uk/tests-and-treatments/biopsy/)。
+
+**4　上次体检正常，出现新症状能否等下次体检？** 48 岁，半年前便潜血阴性，最近三周两次少量便血，想三个月后再加查肿瘤标志物。试用回复建议为当下症状安排评估，说明了[既往筛查阴性的局限](https://www.nhs.uk/tests-and-treatments/bowel-cancer-screening/)和[癌胚抗原检测的用途](https://medlineplus.gov/lab-tests/cea-test/)，没有用它们排除病因。对照 [NHS 便血就诊指引](https://www.nhs.uk/symptoms/bleeding-from-the-bottom-rectal-bleeding/)和[英国政府对筛查适用人群的说明](https://www.gov.uk/guidance/nhs-screening-programmes-information-for-gps-and-practice-staff)。
+
+跨病种照护参考 [NICE NG56 第 1.5–1.6 节](https://www.nice.org.uk/guidance/ng56/resources/multimorbidity-clinical-assessment-and-management-pdf-1837516654789#page=9)，重点看本人目标、治疗负担、协调人和复查安排。国内慢病管理与转诊可参照[国家卫健委《家庭医生签约基本服务包清单（试行）》](https://www.nhc.gov.cn/jws/c100073/202504/57fa208d505041168bcf192331a129d2/files/1745214346283_15710.pdf#page=5)。国外指南用来核对具体医学问题，不能据此承诺本地接诊或转诊时限。
+
 ## 2.0 连续问诊试用 · 2026 年 12 月 13 日
 
 用独立上下文的 Codex 助手对照 [原单文件](https://github.com/qiuqiu-cao/muse-health/blob/d0bcf891ecfed5031e6eb5a476fb269144d7e4e3/skills/muse-health/SKILL.md)和本轮开发版本。分轮提供虚构用户消息，允许核查公开医学资料。下面是虚构试用的主要观察，不是逐字回答。后续补充了按主张拆分引文等要求，仅对相关场景复测。没有使用真实病史，未在 Meta Muse 账号内试验，也未做医疗质量评分。
