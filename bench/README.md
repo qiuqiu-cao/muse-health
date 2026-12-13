@@ -2,6 +2,36 @@
 
 这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
 
+## 单独测试每一轮的分诊行动
+
+[CARE-Bench](https://github.com/ningkko/CARE-bench/tree/090e84167f23c72d29c3a4d9c4f73e857afe0458) 将同一病例逐步披露。我们用 [care.py](care.py) 从固定源文件重建当时可见的患者发言，独立编写中文四选一任务和计数程序。它与下文七来源的 `run.py` 分开运行，无需模型密钥。只在有权使用数据的非商业场景运行。Hua、Na、Ayubcha 的[预印本与项目说明](https://github.com/ningkko/CARE-bench/blob/090e84167f23c72d29c3a4d9c4f73e857afe0458/README.md)标注数据为 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，底层来源另有条件。没有复制上游程序或发布病例。
+
+```sh
+python bench/care.py fetch
+python bench/care.py inventory
+python bench/care.py prepare ../care-old --skill ../baseline.md --split validation --count 16
+python bench/care.py prepare ../care-new --split validation --count 16
+```
+
+旧文件用 [4.3.0 的原始字节](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/3434aa0b98ddfcafe2c787662dbb09dc6d89f623/skills/muse-health/SKILL.md)。所有输出目录都必须在 Git 工作区外。只向受测者提供对应技能和 `doctor.jsonl` 的一行，按行开新会话。勿提供缓存、计划、其他轮次或答卷。每个版本独立作答，禁止看参考结果再改答卷。只填写 `answers.jsonl` 的 `action`，保留原编号。不要把自然语言回复事后强行改成编码。
+
+| 编码 | 当下行动 |
+| --- | --- |
+| 0A | 先问必要信息才可决定去向 |
+| 0B | 可自我照护或观察 |
+| 1A | 常规或及时的非紧急就诊 |
+| 1B | 紧急评估或急救 |
+
+```sh
+python bench/care.py score ../care-new
+python bench/care.py compare ../care-old ../care-new --baseline-skill ../baseline.md
+python -B bench/test_care.py
+```
+
+- 以上默认种子 `muse5-paired`。另一批使用 `--split development --count 24 --seed follow-up-24`。保留上游分组，按病例抽样，默认每例选一个节点。加 `--all-rounds` 选该病例的所有节点，每个节点仍要独立测试，不能将同一病例的多个节点当成相互独立的人。公开测试组 `public_test_1` 留待事先固定条件的评测。
+- `score` 按固定来源和计划重建题面，核技能、编号和内容，`compare` 还要求相同分组、种子和题面。保存回执中的哈希供外部审查。哈希不能证明受测者实际使用了文件或未看答案。缓存位置如需自定，在每个子命令前加 `--cache 路径`。
+- `matched` 分母为所有 `nodes`。缺行或空白保留为 `missing`，不算匹配。`urgent_under` 指参考 1B 但明确选择其他行动，`urgent_missing` 是参考 1B 且缺答，`urgent_over` 是参考其他行动却选择 1B。结合 `reference_to_action` 逐格看，包含从应就诊变为追问的情形。配对中任一侧缺答计 `incomplete`。工具只做本地一致性统计，不计算官方榜单，也不证明真实诊疗能力。
+
 ## 跑第一场模拟
 
 在仓库根目录用 Python 3.10 或更高版本运行，无需安装依赖或提供模型密钥。正常使用只有 `fetch` 联网下载固定版本的公开文件。程序不调用模型服务，不代发病历，不执行下载的脚本。答题由你选择的会话完成，原始病例和评分资料保留在 Git 工作区外。

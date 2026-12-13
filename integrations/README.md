@@ -1,0 +1,38 @@
+# 5.0 工具接入与核验
+
+日常只需 [SKILL.md](../skills/muse-health/SKILL.md)。能读 Markdown 不代表能运行命令或启动 MCP。更新 Skill 不会安装这些服务，也不会读取私人档案。未经配置时走网页查证。记录一次具体调用的工具、数据来源和局限，不能把本地探测成功说成 Muse 已接通。
+
+## 问诊、药学与记录各自负责什么
+
+| 参考项目和版本 | 实际使用方式 | 不做什么 |
+| --- | --- | --- |
+| [MeDxAgent](https://github.com/microsoft/MeDxAgent/blob/a1187e184cf1b74d8d2949ac8d071ff2c5036419/src/agents/doctor_q_diff_agent.py) 与 [临床推理 Skill](https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills/blob/b1f9b6e3306f8d870e23b2023057bf730090036f/skills/clinical-diagnostic-reasoning/SKILL.md) | 独立编写单会话流程，找能区分候选解释的一问，核反例，收到新信息后重排。MeDxBench 仍可在评测端使用 | 不运行远程多智能体，不声称多人会诊或已校准的概率 |
+| [LIRICAL](https://github.com/TheJacksonLaboratory/LIRICAL/tree/202a06b966f3db7215a1a5c0f3894a3436633f9e) | 解读用户提供的表型排序报告，重新核对实际表现、阴性和未查项 | 没有内置罕见病引擎，不上传基因文件或按排名确诊 |
+| [BioMCP 0.9.3](https://github.com/genomoncology/biomcp/tree/5641de7d7b79b53872f8599dbb4dba22e611dcaf) | 可选只读 MCP 工具 `search` 和 `get` 查询候选文章和标识符，再核原文 | 题录不能单独证明疗效。核对[各数据源的许可和适用限制](https://github.com/genomoncology/biomcp/blob/561d3fe06d9dff5485f13a82a4108371f6fdfe88/docs/reference/source-licensing.md) |
+| [Pharmacy MCP 1.0.0a1](https://github.com/u9401066/pharmacy-mcp/tree/605a0681a4b938b95fdbcee3e19ac09ab98b15cc) | 可选 `query_pharmacy` 限 RxNorm、DailyMed。看来源、身份和标签索引，再看完整成分和地区 | 预发布工具，没有接通中国大陆说明书库，不根据首条结果推荐购买。未开启病历或库存查询 |
+| [MediWise](https://github.com/JuneYaooo/mediwise-health-suite/blob/3ec5443232d791e5a5116640f63ecbc3132e1119/mediwise-health-tracker/SKILL.md) | 按用户授权接收导出的可读记录，区分开药、提醒、实服、预约、就诊和反馈 | 不直接读写其他程序的 SQLite，不默认持久化 |
+| [CARE-Bench](../bench/README.md) | 下载固定数据到私有缓存，离线拆题、核答、比较版本 | 不在真实问诊时读题库 |
+
+### 可选的本机连接测试
+
+只供有本地 Python 环境的维护者使用。需要 Python 3.11+、可信环境中已安装的 [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)（本次用 1.30.0）和指定的本地服务器。按上表锁定的发布版本或提交安装，BioMCP 采用上游 `biomcp-cli`，Pharmacy 采用上游 `pharmacy-mcp`。两者均可单独测试。程序不下载或安装软件。只传自己已核实的可执行文件路径，参数会启动本地程序。
+
+```sh
+python integrations/check_mcp.py --bio /path/to/biomcp --pharmacy /path/to/pharmacy-mcp
+```
+
+脚本只通过 stdio 在临时工作目录运行。BioMCP 发送固定英文文献主题并独立查一个固定 PMID。Pharmacy 查询固定通用名 acetaminophen。请求只为探测连接，不以两个文献请求间存在关联为前提。只向控制台打印计数、状态及列明的测试标识，服务端可能输出自己的日志。临时目录不构成安全沙箱。勿输入个人病历、凭据或任意程序路径。
+
+通过时只证明返回了可辨认的题录或带来源的候选项。检索不完整、警告及部分返回需单独检查。药学只返回部分来源或有错误时状态为部分成功且进程返回非零。即使两个来源都返回，也不代表核过某盒药的说明书。不要把该协议测试当作临床工具。
+
+### 草药线索核对
+
+[herbal-interaction-data](https://github.com/tapirro/herbal-interaction-data/tree/d0cf7250b71fbf830dad39e893c2b0bab1339e89) 由 tapirro 发布，仓库标注 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。[本地索引工具](../bench/herbs.py) 不分发数据。首次只下载固定版本到本机，之后按完整学名离线筛选，保留原始来源提示及重复行数。若再发布衍生数据，遵守署名、变更说明和相同方式共享等条件。
+
+```sh
+python bench/herbs.py fetch
+python bench/herbs.py inventory
+python bench/herbs.py lookup "Panax ginseng"
+```
+
+不返回上游的严重度、处置建议或推测机制。输出是未核实资料。一个药物类别可包含不同药，同一学名也可能对应不同部位、配方和提取物。只有读过相应原文、能核实具体产品和使用条件后才可判断证据能支持哪一句。可参考 [NCCIH 对草药相互作用证据局限的说明](https://www.nccih.nih.gov/health/providers/digest/herb-drug-interactions)。

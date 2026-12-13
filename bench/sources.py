@@ -61,7 +61,10 @@ def validate(data, spec):
 
 def fetch(name, cache):
     """The only network operation. Fetch raw files, never repositories or scripts."""
-    meta = SOURCES[name]
+    fetch_files(name, SOURCES[name], cache)
+
+
+def fetch_files(name, meta, cache):
     cache = private_path(cache)
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     for spec in meta["files"]:
