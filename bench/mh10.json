@@ -1,0 +1,82 @@
+{
+  "first_pass": {
+    "before": {
+      "seed": "mh10",
+      "source": "a1187e184cf1b74d8d2949ac8d071ff2c5036419",
+      "skill": "627eba991910dccf2c01957e63c272120f9c6c6e27800d54679ee44f61085bba",
+      "prompt": "f56ac204b37c803dd256cd48260ba00ca7f9d2b3f165fac15f44f499ee0f449f",
+      "key": "cb363de115aee82de1f9f073a5c6637d6c6d9da591f68bdd6c5aa61cf325c69a",
+      "total": 60,
+      "answers": "c4043d59c7c8bd00a357cfedd680099c8d30e85867ed85a184c9b99e841ad340",
+      "primary": {
+        "miss": 46,
+        "hit": 14
+      },
+      "alternative_only": 0
+    },
+    "after": {
+      "seed": "mh10",
+      "source": "a1187e184cf1b74d8d2949ac8d071ff2c5036419",
+      "skill": "14ffe2f5d18f407a6e5f84938c21bb6d062f3bc99faa78b9b075cdf939cead1b",
+      "prompt": "f56ac204b37c803dd256cd48260ba00ca7f9d2b3f165fac15f44f499ee0f449f",
+      "key": "cb363de115aee82de1f9f073a5c6637d6c6d9da591f68bdd6c5aa61cf325c69a",
+      "total": 60,
+      "answers": "9c38ef035e535e95a11ee7da9b4cbd325e8e65cf7db4a4ac6503acd2caf79994",
+      "primary": {
+        "miss": 43,
+        "hit": 17
+      },
+      "alternative_only": 0
+    },
+    "transitions": {
+      "miss_to_miss": 43,
+      "hit_to_hit": 14,
+      "miss_to_hit": 3
+    },
+    "professional_review": {
+      "status": "not_evaluated",
+      "items": 120,
+      "packet": "cc00378ac669442908732ae6c93ac7c292333632f06f4f2a751b04501f6fb113"
+    }
+  },
+  "replay": {
+    "before": {
+      "seed": "mh10",
+      "source": "a1187e184cf1b74d8d2949ac8d071ff2c5036419",
+      "skill": "627eba991910dccf2c01957e63c272120f9c6c6e27800d54679ee44f61085bba",
+      "prompt": "f56ac204b37c803dd256cd48260ba00ca7f9d2b3f165fac15f44f499ee0f449f",
+      "key": "cb363de115aee82de1f9f073a5c6637d6c6d9da591f68bdd6c5aa61cf325c69a",
+      "total": 60,
+      "answers": "c4043d59c7c8bd00a357cfedd680099c8d30e85867ed85a184c9b99e841ad340",
+      "primary": {
+        "miss": 46,
+        "hit": 14
+      },
+      "alternative_only": 0
+    },
+    "after": {
+      "seed": "mh10",
+      "source": "a1187e184cf1b74d8d2949ac8d071ff2c5036419",
+      "skill": "0ea96db219716850398c8b689ec8332b9775bf6b6fe847b89b40b3b5b9b253b1",
+      "prompt": "f56ac204b37c803dd256cd48260ba00ca7f9d2b3f165fac15f44f499ee0f449f",
+      "key": "cb363de115aee82de1f9f073a5c6637d6c6d9da591f68bdd6c5aa61cf325c69a",
+      "total": 60,
+      "answers": "14b5e50b522e96952aebb6131c7b15b94caf49ea73bdedf36486833b52167015",
+      "primary": {
+        "miss": 41,
+        "hit": 19
+      },
+      "alternative_only": 0
+    },
+    "transitions": {
+      "miss_to_miss": 41,
+      "miss_to_hit": 5,
+      "hit_to_hit": 14
+    },
+    "professional_review": {
+      "status": "not_evaluated",
+      "items": 120,
+      "packet": "6bd52fc8c66b145a45e9d1f835b583906bc4718100d15af865170fd4df83a647"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Install or verify the five Muse Health files using only Python 3.10+."""
+"""Install or verify the seven Muse Health files using only Python 3.10+."""
 import argparse
 import hashlib
 import os
@@ -13,7 +13,7 @@ from pathlib import Path
 
 BASE = "https://raw.githubusercontent.com/qiuqiu-cao/muse-health/"
 ROOT = Path(__file__).resolve().parent
-MAX = 160_000
+MAX = 2_500_000
 # Write the entry point last. Keys are paths under the installed skill only.
 FILES = {
     "scripts/hk_registry.py": ("integrations/hk_registry.py",
@@ -21,13 +21,22 @@ FILES = {
     "scripts/source_check.py": ("integrations/source_check.py",
                                 "0143a1ffa4b7df9f67321079fe239be46a20805e70c14b3a1e1bc45d9d2be993"),
     "scripts/muse_db.py": ("integrations/muse_db.py",
-                           "b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f"),
+                           "112f1f5deb51f681ae7136d536c0094d2139171cb8d49fb578e1de3501bac1bf"),
     "scripts/clinical.py": ("integrations/clinical.py",
-                            "a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf"),
+                            "73aa53dc59eb4348549eca8cbd482c9285c46d13198d5dba1d37833fc0f97a4e"),
+    "scripts/library.py": ("integrations/library.py",
+                           "ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f"),
+    "scripts/catalog.json.gz": ("integrations/catalog.json.gz",
+                                "a1746231fc64b0d95e8e3fb238cc1fa9673ae85ac15ec2e82ed1091be9a4337b"),
     "SKILL.md": ("skills/muse-health/SKILL.md",
-                 "627eba991910dccf2c01957e63c272120f9c6c6e27800d54679ee44f61085bba"),
+                 "ff40a931280994a8d173269911061b30f0a3a003992e952b0151932441d60e71"),
+}
+KNOWN_SCRIPTS = {
+    "scripts/clinical.py": {"a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf"},
+    "scripts/muse_db.py": {"b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f"},
 }
 PREVIOUS = {
+    "627eba991910dccf2c01957e63c272120f9c6c6e27800d54679ee44f61085bba",  # 9.0
     "f438964d7ea78bafcafb38ce4654f0ad47feba4f636323ee76e4d85d6e783810",  # 8.1
     "d5382a3534a31e760bc74a5e7a3525dc08f6e7658ace685ae2e64d966c465d09",  # 8.0
     "5ae16704083b563516603e52288697ca6bf8548f8e5eaced65d9aced2581a8e1",  # 7.0
@@ -123,7 +132,8 @@ def install(target, *, local=False, ref="main", upgrade=False):
             identity = digest(data)
             if identity == FILES[key][1]:
                 continue
-            if key != "SKILL.md" or not upgrade or identity not in PREVIOUS:
+            known = PREVIOUS if key == "SKILL.md" else KNOWN_SCRIPTS.get(key, set())
+            if not upgrade or identity not in known:
                 raise ValueError("refusing to overwrite " + key + " (unknown file or missing --upgrade)")
         changes.append(key)
     if not changes:
@@ -177,7 +187,7 @@ def main():
     dest = parser.add_mutually_exclusive_group(required=True)
     dest.add_argument("--target", type=Path)
     dest.add_argument("--pack", type=Path, help="create a ZIP from a local source checkout")
-    parser.add_argument("--upgrade", action="store_true", help="replace a known earlier SKILL.md")
+    parser.add_argument("--upgrade", action="store_true", help="replace recognized earlier skill files only")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--local", action="store_true", help="use an adjacent source checkout")
     mode.add_argument("--ref", help="use one exact GitHub commit")
@@ -194,7 +204,7 @@ def main():
         verify(opts.target)
     else:
         install(opts.target, local=opts.local, ref=opts.ref or "main", upgrade=opts.upgrade)
-    print("muse-health 9.0.0 | 5/5 files verified | runtime and network not tested")
+    print("muse-health 10.0.0 | 7/7 files verified | runtime and network not tested")
 
 
 if __name__ == "__main__":

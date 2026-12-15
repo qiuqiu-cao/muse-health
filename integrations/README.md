@@ -1,8 +1,23 @@
 # 工具接入与核验
 
-[完整版安装](../SETUP.md)包括技能正文、三个公开来源查询文件和一个本地复核脚本。只用 Python 3.10+ 标准库。无需 MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的 MCP 和离线快照命令仅供维护者另行选择。
+[完整版安装](../SETUP.md)包括技能正文、三个公开来源查询文件、两个离线脚本和一份压缩索引。只用 Python 3.10+ 标准库。无需 MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的 MCP 和离线快照命令仅供维护者另行选择。
 
-## 9.0 在本机复核诊断条件、药单与调养记录
+## 10.0 离线资料
+
+在已验证的安装目录下，以 `python3 -I -B -X utf8 scripts/library.py` 加一个模式名调用。先运行 `catalog` 看可用词表，其他模式从本地标准输入读一个不超过 8 KiB 的 JSON，见[五个虚构示例](../SETUP.md#验收)。不要向外传输个人特征、家系、药单或完整查询。脚本和数据只读，不发请求。所有输出都是核查入口，实际使用要回到文中来源。失败返回 2 和 unverified。
+
+| 模式 | 内容 | 解释 |
+| --- | --- | --- |
+| `compare` | 心肺、疲劳、头晕、头痛、腹盆腔、尿频、鼻咽、关节及用药后变化，32 行可重复出现同一病种 | 每行有来源及追问。只使用所选 1–3 个主题的词。阳性与否认重叠归冲突。shared 和 separating_gaps 在有吻合线索的行之间比较，没有吻合则对照全部行。recheck_danger 只提醒回看，未列的仍须独立分诊 |
+| `term`、`rare` | 8,758 个 HPO 词条和 116,664 条源关联，4,357 个 ORPHA 编号，包含亚型或分类 | 按英文片段或单个编号核原词。含特殊符号、数字开头或超长的原词需完整输入。2–10 项明确存在表型取交集，另列最多 10 项明确未见的原标注。源标为排除或同一对有矛盾频率时不作阳性命中。按编号仅示前十，无祖先推断或概率模型，不能反推患病率 |
+| `cn` | 国家医保局 [2025 版通知](https://www.nhsa.gov.cn/art/2025/12/7/art_53_18971.html)和 [2026 版通知](https://www.nhsa.gov.cn/art/2026/11/14/art_104_23384.html)，分别自 2026 和 2027 年 1 月 1 日执行 | 用短词哈希交集定位 PDF 物理页，最多十页。可能跨行、匹配备注、误报和遗漏。须从原件复核剂型、限制、当地执行及过渡期，不能当批准文号或说明书 |
+| `food` | 国家卫健委 2023 年[成人高血压食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468193_68545.pdf)（7 证，第 5 页起）、[成人高脂血症食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468018_41219.pdf)（6 型，第 21、24、26、28、30、32 页） | 页数按 PDF 物理页。仅对该人群已有面诊记录、状态稳定、饮食限制已核清者显示复盘示例。示例由本项目编写，不能当作指南处方、个体证候判定或疗效证明 |
+
+**重建与归属**　脚本内核对 `catalog.json.gz` 的 SHA-256 后才解压。用[构建程序](../bench/build_index.py)顶部提供的原始网址和 SHA-256 准备 `orpha.xml`、`nh25.pdf`、`nh26.pdf`。在仓库外单独存放，使用带 UTF-8 支持的 pdftotext 和 Python，从源码根目录执行 `python -B bench/build_index.py ../raw ../catalog-check.gz`。只向新文件写入。国家医保目录仅保留检索定位信息及来源，不附 PDF 正文。原站变更可能无法重获同版；工具版本可能影响结果，须重核页数和匹配点。
+
+Orphanet © 2026 · [Orphadata Product 4](https://sciences.orphadata.com/phenotypes/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。基于 2026-06-23 版，提取 ORPHA 编号、英文名称、分类与表型关联，保留原频率标签，省略其他字段，未获机构背书。This product uses the Human Phenotype Ontology (terms embedded in Orphadata, 2026-06-23). [Human Phenotype Ontology Consortium](https://hpo.jax.org/) · [Gargano 等，2024](https://doi.org/10.1093/nar/gkad1005)。
+
+## 在本机复核诊断条件、药单与调养记录
 
 只用已验证的 [clinical.py](clinical.py)。不读用户文件，不联网，不写缓存。使用前确认宿主能安全传递匿名结构化输入，工具本身不能保证宿主不记录对话或进程。只传最少的条件编码、成分及没有用户标识的相对量。禁止把病例或用药单写入 GitHub、命令行和日志。遇到紧急情况先求助，禁止等计算。安装目录下用 `python3 -I -B -X utf8 scripts/clinical.py 模式名`，从标准输入传单个 UTF-8 JSON，结束输入。源码目录把前缀换成 `integrations/`。只用固定样例测试。
 
@@ -10,7 +25,7 @@
 | --- | --- | --- |
 | `criteria` | 每条路径是必需条件的集合，多条路径为任选其一，冲突单列 | 需先核权威标准与人群，按顺序对回每个条件。无法验证输入有没有漏项，不能确诊 |
 | `lr` | 单次似然比更新，按上下界返回精确分数及百分数，依据[牛津 CEBM](https://www.cebm.ox.ac.uk/resources/ebm-tools/likelihood-ratios) | 仅接受小数形式的正值字符串，非独立证据不连乘。上下界是输入情景，不是统计置信区间 |
-| `rx`、`catalog` | 列出在用、拟用、同盒和跨产品的成分对，提示重复、值得核的组合与未覆盖项。catalog 无需标准输入 | 只含 19 个成分或类别索引、14 个指定组合，另有重复和抗组胺药类规则。覆盖有限。无剂型、剂量、肝肾功能或处方审核能力 |
+| `rx`、`catalog` | 列出在用、拟用、同盒和跨产品的成分对，提示重复、值得核的组合与未覆盖项。catalog 无需标准输入 | 只含 51 个成分、类别或食物索引项及 125 个指定组合，另有重复和抗组胺药类规则。覆盖有限。无剂型、剂量、肝肾功能或处方审核能力 |
 | `exposure` | 按单一已核成分汇总最近 24 小时的已确认输入，恰好在边界与时间不清的另列 | 相同事件只用一次，保留原单位核算。输入必须已核为每单位毫克及实际单位数。不能推算可以补服多少 |
 | `habit` | 统计 1–31 天的执行、达标和不适，分别保留缺失 | 不适先处理。单人前后记录与同期变化不能识别因果效应 |
 
@@ -20,11 +35,15 @@
 {"pre":["0.1","0.2"],"ratio":["2","3"]}
 ```
 
-`lr` 对应范围为 2/11 到 3/7。输出精确分数供独立复算。拒绝倒序、百分数误填、零值、重复字段及意外字段。每次只收一个不超过 16 KiB 的对象，返回码 2 表示未验证。不拆分药单来规避 32 项上限，避免漏掉跨组组合。证据入口截至 2026 年 12 月 15 日，使用时重新核对适用地区、产品和最新原文。程序输出的链接仅供定位，没有自动读取条文。
+`lr` 对应范围为 2/11 到 3/7。输出精确分数供独立复算。拒绝倒序、百分数误填、零值、重复字段及意外字段。每次只收一个不超过 16 KiB 的对象，返回码 2 表示未验证。不拆分药单来规避 32 项上限，避免漏掉跨组组合。本轮新增证据入口核查于 2026 年 12 月 16 日，使用时重新核对适用地区、产品和最新原文。程序输出的链接仅供定位，没有自动读取条文。
 
 用 `python3 -I -B -X utf8 bench/test_clinical.py` 复跑离线测试。测试检查逻辑组合、数值方向、重复与未知项、输入界限、漏记和计分行为。
 
-## 8.1 从技能目录查公开来源
+**多药核对**　`check_together` 将涉及至少两组提示的成分和对应位置列在一起。核对具体制剂、剂量、人群、用药时间与出血等叠加风险。125 对中含类别推得的线索和重复来源，不能按数量当成独立证据、自动禁忌或完整知识库。重点入口有英国 SPS 的[口服抗凝药](https://sps.nhs.uk/articles/managing-interactions-with-direct-oral-anticoagulants-doacs/)、[大环内酯与他汀](https://sps.nhs.uk/articles/managing-interactions-between-macrolides-and-statins/)、[氯吡格雷与抑酸药](https://sps.nhs.uk/articles/using-clopidogrel-with-proton-pump-inhibitors-ppis/)、[甲氨蝶呤](https://www.sps.nhs.uk/articles/managing-interactions-with-methotrexate/)，[NHS 舍曲林](https://www.nhs.uk/medicines/sertraline/)、[SSRI 与 NSAID 系统综述](https://pubmed.ncbi.nlm.nih.gov/36002638/)和 [NCCIH 草药合用资料](https://www.nccih.nih.gov/health/tips/tips-how-herbs-can-interact-with-medicines)。
+
+## 从技能目录查公开来源
+
+`spl` 确认产品后，`section` 依次加 Set ID、版本号和章节键，重新获取同一份 [DailyMed 公开 XML](https://dailymed.nlm.nih.gov/dailymed/webservices-help/v2/spls_setid_api.cfm)。`terms` 列出章节键和 [FDA 分节编码](https://www.fda.gov/industry/structured-product-labeling-resources/section-headings-loinc)。仅取指定 LOINC 章节及子段文字，每节上限 3,500 字符。截断返回 partial，缺节返回 empty，编号、版本或编码体系不符则未核实。表格、图片和其他位置的警示仍须核原页。
 
 以下命令在已核验的安装目录执行。在源码检出目录复跑时，路径前缀 `scripts/` 换成 `integrations/`。返回 JSON，成功退出码为 0，其他情况也要读取每项状态。不要把患者资料、处方、原始聊天或私人编号作为参数。参数可能被本机记录，外部网站可看到请求内容。
 
@@ -44,7 +63,7 @@ python3 -I -B -X utf8 scripts/muse_db.py cn-history H42020607
 - `hk` 在内存读取整份香港登记 XML，按一至两个注册号精确核对。`cn-history` 在内存读取[长岛综合试验区人民医院](https://www.yantai.gov.cn/art/2025/5/27/art_74173_3263943.html)及[莱州市驿道中心卫生院](https://www.yantai.gov.cn/art/2025/3/19/art_84368_3243649.html)的两张历史表，文号由 H、Z、S、B、J 之一加八位数字组成。程序检查传输声明的字节数（若有）、表格闭合、表头与已核历史行数。表格变更时先核实来源，不能把截断当成未命中。两者下载时均不传入待查产品编号，不写磁盘缓存。大陆公示仅提供 2025 年当地的品名、厂家线索，不含全国注册库，不能认定现行批准状态。
 - `probe` 单独测试三种公开编号，逐项核标识并报告。历史表和主题检索另测。`partial` 要报缺口，`empty` 表示本次无匹配，`unverified` 则该项未核到。接口失效可用经许可的官方网页。没有任何一个状态能确认诊断或合用安全。
 
-在源码根目录用 `python3 -I -B -X utf8 bench/test_database.py` 做离线测试。用 `python3 -I -B -X utf8 install.py --pack ../muse-health.zip` 在不存在的目标文件处复建发布包。使用原始字节和 LF 换行。只核五个文件，不带测试、病例、开发工具或私人数据。
+在源码根目录用 `python3 -I -B -X utf8 bench/test_database.py` 做离线测试。用 `python3 -I -B -X utf8 install.py --pack ../muse-health.zip` 在不存在的目标文件处复建发布包。使用原始字节和 LF 换行。只核七个文件，不带测试、病例、开发工具或私人数据。
 
 ## 8.0 逐条核查出处
 

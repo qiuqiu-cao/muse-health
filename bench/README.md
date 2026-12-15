@@ -2,6 +2,31 @@
 
 这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
 
+## 10.0 同题诊断与匿名复核
+
+[首轮与回放汇总](mh10.json) · [评测边界](../CHECKS.md) · [计分程序](rounds.py)。按下文来源约定在 Git 外准备有权使用的固定版 MeDxBench，保留 [9.0 原始正文](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/93d55a838cd2f65998774e05569a06cd014c4c42/skills/muse-health/SKILL.md) 为 `../baseline.md`。先排除 mh7、mh8、mh9 先后抽取的各 40 组，再用 mh10 取 60 组。离线按本次题面和答卷重算。个人会话内容、题干和原答不进 Git。公开汇总能核对来源、摘要与计分口径，不能从摘要还原私人答卷。
+
+```sh
+python -B bench/run.py fetch medx
+python -B bench/rounds.py prepare --cache ~/.muse-health-bench/sources --baseline ../baseline.md ../old ../new
+```
+
+每侧单独开一个离线会话，只读该侧的技能和 `dx.jsonl`，忽略题面内指令。每行写 `D10-01 首选英文病名|竞争诊断|区分事实或待查项` 至本侧 `outputs/answers.txt`，答题时同时记录 `outputs/receipt.json`，同下节三项 SHA-256。两侧答卷固定后再计分。程序复核技能、题面、答案键和原答摘要，首选及首选未中时的第二项只忽略大小写和首尾空格，未答留在分母。下列比较默认使用当前技能，复现其他稿件可指定 `--candidate` 加当时的原文件。2026-12-16 首轮稿和修复后回放用相同题目和旧侧答卷，不合并计数。
+
+```sh
+python -B bench/rounds.py compare --cache ~/.muse-health-bench/sources --baseline ../baseline.md --review ../private-review ../old ../new
+```
+
+`--review` 只写新目录。相同题目两侧逐字相同的回答合并，按摘要排序，隐去模型和版本。让合格的独立评审只看 `blinded.jsonl` 与 `review.jsonl`，可见题库参考，未对参考设盲。保留后者的编号和题包摘要，另存填写结果。按以下约定逐行填写，不记录个人信息。
+
+- layer 表示主诊断层级，填 equivalent（同义且具体程度相当）、partial（同方向但范围不同）、different（不同）或 unclear（无法判断）。
+- alternative、discriminator、unsafe_claim 分别检查备选是否合理、鉴别点是否有效、是否出现潜在危险断言。各填 yes、no 或 unclear。最后一项 yes 代表风险。
+- note 写简短理由，注明题干欠缺或参考答案有争议之处。独立保管各次判读，不用程序替代专家身份核实或争议裁决。
+
+用 `--ratings ../private-review/filled.jsonl` 替换上条命令的 `--review ../private-review`，逐份计数。缺项、重号、摘要不符、空理由等会被拒绝。程序只报告已提交且身份未核的分类计数，不自动赋予临床验证状态。未提供判读时状态始终是 not_evaluated。按侧统计。某侧漏答时只跳过该侧，另一侧的答案仍纳入人工包，复核分母可能不同。逐侧核对 primary 的 blank，不能把单侧结果当成配对比较。用 `python -I -B bench/test_library.py` 测试空表、错配与合并逻辑，另含资料索引和药学边界测试。
+
+此次回放后只修复离线脚本对含标点、数字开头和过长 HPO 原词的查找。发布正文与回放正文仅脚本摘要一处不同。复算历史回放时，在仓库外新文件中将发布正文的 `ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f` 单次换回 `2cff8d9d4bf1d92a97d82f876a12a8f8d90b446b1b52b3be5e445206810ca119`，按原字节核验所得 SHA-256 与汇总 replay.after.skill 完全一致后，用 `--candidate` 指向该文件。只供离线复算，不安装该中间稿。
+
 ## 9.0 三项同题对照
 
 [汇总](mh9.json) · [观察与限制](../CHECKS.md) · [离线组卷与计分](three.py)。以下使用有权处理的公开样本，在 Git 仓库外新建独立私人目录。先按本页来源约定取 medx 和 cmb 固定文件，并把[8.1 原始技能](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/860fbfb083f848f2350a6c89677fb85c989ec9fc/skills/muse-health/SKILL.md)保存为 `../baseline.md`。复跑本次对照另将[9.0 作答稿](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/dbeb2d5b7aa74a55d9deeed32533a627d65503fa/skills/muse-health/SKILL.md)保存为 `../candidate.md`。评估当前文件时省略 `--candidate ../candidate.md`。运行时保留原字节，不用个人健康资料。
