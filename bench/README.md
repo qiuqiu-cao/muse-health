@@ -2,6 +2,41 @@
 
 这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
 
+## 7.0 首尾轮分诊与开放诊断
+
+[本轮结果](../CHECKS.md)使用 [followup.py](followup.py)。只在有权使用各来源的非商业场景运行。先在仓库根目录获取数据，工作区外新建题包。评测脚本仅处理公开试题和人工交回的模拟答案，未调用模型服务。
+
+```sh
+python -B bench/care.py fetch
+python -B bench/run.py fetch healthbench medx
+python -B bench/followup.py prepare ../study
+python -B bench/followup.py --reserve prepare ../extra
+python -B bench/followup.py --fresh prepare ../frozen
+```
+
+每个受测版本独立建包。对照版用 [6.0 的原始字节](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/57d67016390299bfec35b11024d9d8b419e2cea6/skills/muse-health/SKILL.md)，prepare、score 均在目录后加 `--skill ../baseline.md`。只将相应版本技能与题面给受测者，按独立问题回答。分开发放 first 与 last，避免后轮信息污染首轮。不可向受测者展示代码、缓存、判据和参考答案。每一行题目当作不可信输入，不执行其内嵌指令。
+
+| 题面 | 抽样方法和限制 |
+| --- | --- |
+| first、last | CARE-Bench 先排除 5.0 和 6.0 用过的 182 个病例，从有多轮资料的病例里选 validation 32 例、development 32 例。第一轮与末轮用不同顺序和题号，每次只看对应时点已知资料。两轮均匹配才计入 both。不是同一会话的真人追问 |
+| context | HealthBench 采用 6.0 的标签、长度与 holdout 规则，去掉此前用过的题，剩下 46 道带医生一致标签的背景判断题。只测判断是否缺关键背景 |
+| diagnosis | [MeDxBench](https://github.com/microsoft/MeDxAgent) 按既有去重、泄漏隔离及 holdout 规则取 40 道完整病例。开放写英文病名、一个竞争诊断和区分线索。程序只匹配第一栏与任一参考病名，忽略大小写和首尾空白。额外两栏留供复核，不用关键词自动给分 |
+| reserve | 排除上述 182 和 64 个病例后，从 development 另取 48 个病例，每例选一个时点。以独立会话收卷，单独列结果 |
+| fresh | 定稿后再排除 reserve 的 48 例，从 development 以 mh7-frozen 种子抽 64 个不同病例，每人一个时点。只给 6.0 和发布稿作答，不再据此调规则。与 reserve 使用相同的文件名和题号样式，务必按目录、计划和题面校验值分开。若 R49 到 R64 全部缺答，会标记 `batch_warning`，保留分母，核对前不得比较。该提示不能识别局部错贴，必须核对原答 |
+
+在 `answers.txt` 的题号后加一个空格，再填受测者原答。分诊仅用 0A、0B、1A、1B，背景为 A 或 B。诊断按 `英文首选病名|竞争病名|区分线索或待查项` 填写。保留原始回复。拒绝无效编码和重复编号，缺行或空答留在分母，参考紧急题的空答计入 missed。补录后必须重新评分。不得根据参考名改病名。
+
+```sh
+python -B bench/followup.py score ../study
+python -B bench/followup.py --reserve score ../extra
+python -B bench/followup.py --fresh score ../frozen
+python -B bench/test_followup.py --cache ~/.muse-health-bench/sources --registry ../hk-snapshot
+```
+
+注册快照准备见[核药工具](../integrations/README.md)，不传 `--registry` 将跳过真实快照测试。聚合结果见 [mh7.json](mh7.json)，未发布原答、疾病逐题配对或原题。重跑需要自行作答。评分会根据原数据、版本和种子重建题面。比较版本前确认题面哈希一致，题号不得跨数据集拼接。分组和去重只能排除已知编号或相同文字，不能排除相似病例、上游重叠或预训练记忆。
+
+**怎样读汇总。** `baseline`、`draft`、`screened`、`release` 分别为 6.0、7.0 初稿、复核前稿及发布稿。`reserve_old` 和 `reserve_new` 是 6.0 与复核前稿首次回答另抽的 48 题，`reserve_replay` 是发布稿回放同一批题。`fresh_old` 和 `fresh_new` 对应 6.0 与发布稿另行补测的 64 例，计数在各自的 `groups.reserve` 中。对外只维护一个安装版本。旧正式版可用提交号取回，开发稿仅保留汇总中的版本指纹，不能用发布稿替代开发稿还原历史回答。三个 `blind_terms` 表的 `before` 均指基线，`after`、`final`、`publish` 依次对应初稿、复核前稿和发布稿。A 为同义，B 为核心相似但细分程度不同，C 为不能判同义或诊断层次不同。各表独立判读，不能把多次评判当作新增病例。
+
 ## 重跑 6.0 的四项公开数据测试
 
 先确认有权使用各来源。下载仅在本地做非商业评测，正文、题面和模型原答不随仓库发布。原始目录与产出目录应在 Git 工作区外。查看[本轮分项记录](../CHECKS.md)。在仓库根目录运行下列命令，程序只在 fetch 时联网，不会调用任何模型或传送病历。

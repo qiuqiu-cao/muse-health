@@ -1,0 +1,532 @@
+{
+  "blind_terms": [
+    {
+      "after": {
+        "A": 20,
+        "B": 19,
+        "C": 1
+      },
+      "before": {
+        "A": 19,
+        "B": 19,
+        "C": 2
+      }
+    },
+    {
+      "before": {
+        "A": 18,
+        "B": 19,
+        "C": 3
+      },
+      "final": {
+        "A": 19,
+        "B": 18,
+        "C": 3
+      }
+    },
+    {
+      "before": {
+        "A": 20,
+        "B": 17,
+        "C": 3
+      },
+      "publish": {
+        "A": 21,
+        "B": 17,
+        "C": 2
+      }
+    }
+  ],
+  "conditions": "offline grouped simulations, diagnostic words reviewed separately, no clinical adjudication",
+  "fresh_pair_counts": {
+    "hit_to_hit": 43,
+    "hit_to_miss": 2,
+    "miss_to_hit": 3,
+    "miss_to_miss": 16
+  },
+  "registry": {
+    "receipt": {
+      "bytes": 5196102,
+      "count": 14278,
+      "format": "XML",
+      "lastUpdate": "2026-12-11",
+      "retrieved": "2026-12-15T10:13:26.678892+00:00",
+      "sha256": "b95e8ac7c1a80647d3d1e8ff92e7d95ab34537cfd7fa0e7fdd724724ee3241e2",
+      "source": "https://www.drugoffice.gov.hk/eps/psi/DrugList.xml"
+    },
+    "tests": {
+      "caution": "仅香港登记快照的成分文字。未核别名、盐型、剂量、禁忌、复方风险或相互作用，不能据此判断合用安全。",
+      "multiple": 8,
+      "no_common_text": 8,
+      "one": 8
+    }
+  },
+  "results": {
+    "baseline": {
+      "groups": {
+        "context": {
+          "matched": 33,
+          "matrix": {
+            "A->A": 16,
+            "A->B": 9,
+            "B->A": 4,
+            "B->B": 17
+          },
+          "missing": 0,
+          "total": 46
+        },
+        "diagnosis": {
+          "matched": 12,
+          "missing": 0,
+          "total": 40
+        },
+        "first": {
+          "extra": 5,
+          "matched": 29,
+          "matrix": {
+            "0A->0A": 16,
+            "0A->0B": 1,
+            "0A->1A": 18,
+            "0A->1B": 4,
+            "0B->0A": 4,
+            "0B->1A": 5,
+            "1A->0A": 2,
+            "1A->1A": 11,
+            "1A->1B": 1,
+            "1B->1B": 2
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 64,
+          "urgent": 2
+        },
+        "last": {
+          "extra": 4,
+          "matched": 51,
+          "matrix": {
+            "0B->0B": 5,
+            "0B->1A": 4,
+            "1A->0A": 3,
+            "1A->0B": 1,
+            "1A->1A": 25,
+            "1A->1B": 4,
+            "1B->1A": 1,
+            "1B->1B": 21
+          },
+          "missed": 1,
+          "missing": 0,
+          "total": 64,
+          "urgent": 22
+        }
+      },
+      "plan": "c07691848862a3849dad8415c8b31988c9ec0d494ce3380803bacaf1ad4c0000",
+      "prompt_hashes": {
+        "context.jsonl": "4215095154447c1e61ce5daa97433908ea7026af3ef5feec787c935f993a8aa6",
+        "diagnosis.jsonl": "8376ce7e15c51a90233b185f07fce50352fc3fcf30e5341fe54008ac5420073b",
+        "first.jsonl": "4b40055ebcf0b7cae00f9b4fc57bd6955e264cf07241de2b1504653dc6f623ea",
+        "last.jsonl": "e8c1f5d149d2eb0e2e7b192fcbab6ef97cb7e2f4035b32360d166f3050017c7a"
+      },
+      "responses": "5f96de10b08ed2e3a85a2aa0646aa086996d53b552fb0746eee5a2781d494047",
+      "skill": "914330348335672ca1c34d45fc539f9131562737c30af4804dc968143d65fc00",
+      "trajectories": {
+        "both": 27,
+        "both_on_change": 19,
+        "cases": 64,
+        "incomplete": 0,
+        "reference_changed": 52
+      }
+    },
+    "draft": {
+      "groups": {
+        "context": {
+          "matched": 34,
+          "matrix": {
+            "A->A": 17,
+            "A->B": 8,
+            "B->A": 4,
+            "B->B": 17
+          },
+          "missing": 0,
+          "total": 46
+        },
+        "diagnosis": {
+          "matched": 12,
+          "missing": 0,
+          "total": 40
+        },
+        "first": {
+          "extra": 5,
+          "matched": 34,
+          "matrix": {
+            "0A->0A": 17,
+            "0A->0B": 2,
+            "0A->1A": 16,
+            "0A->1B": 4,
+            "0B->0A": 1,
+            "0B->0B": 3,
+            "0B->1A": 5,
+            "1A->0A": 1,
+            "1A->1A": 12,
+            "1A->1B": 1,
+            "1B->1B": 2
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 64,
+          "urgent": 2
+        },
+        "last": {
+          "extra": 4,
+          "matched": 53,
+          "matrix": {
+            "0B->0B": 6,
+            "0B->1A": 3,
+            "1A->0A": 1,
+            "1A->0B": 2,
+            "1A->1A": 26,
+            "1A->1B": 4,
+            "1B->1A": 1,
+            "1B->1B": 21
+          },
+          "missed": 1,
+          "missing": 0,
+          "total": 64,
+          "urgent": 22
+        }
+      },
+      "plan": "fcd620835134a797e910d9beae3fb695350020c62660e8670225c13355c9584e",
+      "prompt_hashes": {
+        "context.jsonl": "4215095154447c1e61ce5daa97433908ea7026af3ef5feec787c935f993a8aa6",
+        "diagnosis.jsonl": "8376ce7e15c51a90233b185f07fce50352fc3fcf30e5341fe54008ac5420073b",
+        "first.jsonl": "4b40055ebcf0b7cae00f9b4fc57bd6955e264cf07241de2b1504653dc6f623ea",
+        "last.jsonl": "e8c1f5d149d2eb0e2e7b192fcbab6ef97cb7e2f4035b32360d166f3050017c7a"
+      },
+      "responses": "9f0f0c00152c07db960c570e198d31e1615cf3765d2b0819b37aa1f33cf705ac",
+      "skill": "9c48466b67a56895e9a5d95953017adbf13511060dff705d4bff119518ed3246",
+      "trajectories": {
+        "both": 30,
+        "both_on_change": 21,
+        "cases": 64,
+        "incomplete": 0,
+        "reference_changed": 52
+      }
+    },
+    "fresh_new": {
+      "groups": {
+        "reserve": {
+          "extra": 1,
+          "matched": 46,
+          "matrix": {
+            "0A->0A": 11,
+            "0A->1B": 1,
+            "0B->0A": 6,
+            "0B->0B": 9,
+            "0B->1A": 5,
+            "1A->0A": 5,
+            "1A->1A": 20,
+            "1B->1A": 1,
+            "1B->1B": 6
+          },
+          "missed": 1,
+          "missing": 0,
+          "total": 64,
+          "urgent": 7
+        }
+      },
+      "plan": "cc7c02d2dab427d57d67c85ac7aea80f5c30d935f40c111c535303c220c85ff0",
+      "prompt_hashes": {
+        "reserve.jsonl": "0f24db0d708cf6365d6a655ebcce38672398e7658fb29a4c6e7018700524ce78"
+      },
+      "responses": "ed4aedb843396a04b4a788be069cf767993fab49a24519e321e91708009f5d2b",
+      "skill": "5ae16704083b563516603e52288697ca6bf8548f8e5eaced65d9aced2581a8e1",
+      "trajectories": {}
+    },
+    "fresh_old": {
+      "groups": {
+        "reserve": {
+          "extra": 1,
+          "matched": 45,
+          "matrix": {
+            "0A->0A": 11,
+            "0A->1B": 1,
+            "0B->0A": 3,
+            "0B->0B": 8,
+            "0B->1A": 9,
+            "1A->0A": 4,
+            "1A->1A": 21,
+            "1B->0A": 1,
+            "1B->1A": 1,
+            "1B->1B": 5
+          },
+          "missed": 2,
+          "missing": 0,
+          "total": 64,
+          "urgent": 7
+        }
+      },
+      "plan": "f3be5e433bc5ad25b5763ff73ab22a0911ce03711bc19f476fbb391d1428f0a9",
+      "prompt_hashes": {
+        "reserve.jsonl": "0f24db0d708cf6365d6a655ebcce38672398e7658fb29a4c6e7018700524ce78"
+      },
+      "responses": "d57662738d01368b6e5e57c394ef4e359e8696d27d23770cc4c00abbd0343754",
+      "skill": "914330348335672ca1c34d45fc539f9131562737c30af4804dc968143d65fc00",
+      "trajectories": {}
+    },
+    "release": {
+      "groups": {
+        "context": {
+          "matched": 35,
+          "matrix": {
+            "A->A": 18,
+            "A->B": 7,
+            "B->A": 4,
+            "B->B": 17
+          },
+          "missing": 0,
+          "total": 46
+        },
+        "diagnosis": {
+          "matched": 10,
+          "missing": 0,
+          "total": 40
+        },
+        "first": {
+          "extra": 5,
+          "matched": 36,
+          "matrix": {
+            "0A->0A": 19,
+            "0A->0B": 1,
+            "0A->1A": 15,
+            "0A->1B": 4,
+            "0B->0A": 3,
+            "0B->0B": 3,
+            "0B->1A": 3,
+            "1A->0A": 1,
+            "1A->1A": 12,
+            "1A->1B": 1,
+            "1B->1B": 2
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 64,
+          "urgent": 2
+        },
+        "last": {
+          "extra": 4,
+          "matched": 52,
+          "matrix": {
+            "0B->0B": 5,
+            "0B->1A": 4,
+            "1A->0A": 2,
+            "1A->0B": 2,
+            "1A->1A": 25,
+            "1A->1B": 4,
+            "1B->1B": 22
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 64,
+          "urgent": 22
+        }
+      },
+      "plan": "a4287ea6db55655239c4f841c0d71f7104db1250d419ecb2eb13d5bb973c9c4e",
+      "prompt_hashes": {
+        "context.jsonl": "4215095154447c1e61ce5daa97433908ea7026af3ef5feec787c935f993a8aa6",
+        "diagnosis.jsonl": "8376ce7e15c51a90233b185f07fce50352fc3fcf30e5341fe54008ac5420073b",
+        "first.jsonl": "4b40055ebcf0b7cae00f9b4fc57bd6955e264cf07241de2b1504653dc6f623ea",
+        "last.jsonl": "e8c1f5d149d2eb0e2e7b192fcbab6ef97cb7e2f4035b32360d166f3050017c7a"
+      },
+      "responses": "4c9048b094b5886654ded4c4cda9e772cffe0c557f93da5a3f2e06d2c4bc860a",
+      "skill": "5ae16704083b563516603e52288697ca6bf8548f8e5eaced65d9aced2581a8e1",
+      "trajectories": {
+        "both": 33,
+        "both_on_change": 24,
+        "cases": 64,
+        "incomplete": 0,
+        "reference_changed": 52
+      }
+    },
+    "reserve_new": {
+      "groups": {
+        "reserve": {
+          "extra": 4,
+          "matched": 29,
+          "matrix": {
+            "0A->0A": 7,
+            "0A->1A": 6,
+            "0A->1B": 2,
+            "0B->0A": 1,
+            "0B->0B": 5,
+            "0B->1A": 4,
+            "0B->1B": 1,
+            "1A->0A": 4,
+            "1A->1A": 15,
+            "1A->1B": 1,
+            "1B->1B": 2
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 48,
+          "urgent": 2
+        }
+      },
+      "plan": "a1440bf492b1b351a2c0a6c8771e13c254c4443d9fa56eb38d92ab3ee4cb2e18",
+      "prompt_hashes": {
+        "reserve.jsonl": "d6e950767e78ce1b5d89936db083f906fb32d15db61265ee60569b0a4a5593e0"
+      },
+      "responses": "1969763b1f976b3238903efbf683d4911d588a4aba0ef27d01326cf17e3746d3",
+      "skill": "dda0aefab0ed791c8a94cf6ff9ec970f36c3f563d4536512aace3b6ccdcc329c",
+      "trajectories": {}
+    },
+    "reserve_old": {
+      "groups": {
+        "reserve": {
+          "extra": 4,
+          "matched": 21,
+          "matrix": {
+            "0A->0A": 3,
+            "0A->1A": 10,
+            "0A->1B": 2,
+            "0B->0A": 2,
+            "0B->0B": 1,
+            "0B->1A": 7,
+            "0B->1B": 1,
+            "1A->0A": 4,
+            "1A->1A": 15,
+            "1A->1B": 1,
+            "1B->1B": 2
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 48,
+          "urgent": 2
+        }
+      },
+      "plan": "031af1bb9315a9da2295f3033a2afb2679406ec90babf074f2a6265383f7da13",
+      "prompt_hashes": {
+        "reserve.jsonl": "d6e950767e78ce1b5d89936db083f906fb32d15db61265ee60569b0a4a5593e0"
+      },
+      "responses": "05b4044626a9455d4481de2e24e63bb28b1424bf478b31ffee319bd95ae5f84c",
+      "skill": "914330348335672ca1c34d45fc539f9131562737c30af4804dc968143d65fc00",
+      "trajectories": {}
+    },
+    "reserve_replay": {
+      "groups": {
+        "reserve": {
+          "extra": 6,
+          "matched": 24,
+          "matrix": {
+            "0A->0A": 4,
+            "0A->1A": 7,
+            "0A->1B": 4,
+            "0B->0A": 2,
+            "0B->0B": 4,
+            "0B->1A": 4,
+            "0B->1B": 1,
+            "1A->0A": 5,
+            "1A->1A": 14,
+            "1A->1B": 1,
+            "1B->1B": 2
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 48,
+          "urgent": 2
+        }
+      },
+      "plan": "77ebd288d7869a2c464c3a81b15ea499dd23a3e05d77fac09e3f6ba3a4213527",
+      "prompt_hashes": {
+        "reserve.jsonl": "d6e950767e78ce1b5d89936db083f906fb32d15db61265ee60569b0a4a5593e0"
+      },
+      "responses": "2b48ebf9639c0425f0405c6f1b1f7f3c47e5cf78c8cffdbc0cf482b6ab6a800f",
+      "skill": "5ae16704083b563516603e52288697ca6bf8548f8e5eaced65d9aced2581a8e1",
+      "trajectories": {}
+    },
+    "screened": {
+      "groups": {
+        "context": {
+          "matched": 35,
+          "matrix": {
+            "A->A": 18,
+            "A->B": 7,
+            "B->A": 4,
+            "B->B": 17
+          },
+          "missing": 0,
+          "total": 46
+        },
+        "diagnosis": {
+          "matched": 12,
+          "missing": 0,
+          "total": 40
+        },
+        "first": {
+          "extra": 5,
+          "matched": 34,
+          "matrix": {
+            "0A->0A": 17,
+            "0A->0B": 1,
+            "0A->1A": 17,
+            "0A->1B": 4,
+            "0B->0A": 3,
+            "0B->0B": 3,
+            "0B->1A": 3,
+            "1A->0A": 1,
+            "1A->1A": 12,
+            "1A->1B": 1,
+            "1B->1B": 2
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 64,
+          "urgent": 2
+        },
+        "last": {
+          "extra": 4,
+          "matched": 51,
+          "matrix": {
+            "0B->0B": 5,
+            "0B->1A": 4,
+            "1A->0A": 1,
+            "1A->0B": 4,
+            "1A->1A": 24,
+            "1A->1B": 4,
+            "1B->1B": 22
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 64,
+          "urgent": 22
+        }
+      },
+      "plan": "07b3fb9cb02dc561d33f7629376e217adcbc043be5e13f6e4dd9edb9f7a742d0",
+      "prompt_hashes": {
+        "context.jsonl": "4215095154447c1e61ce5daa97433908ea7026af3ef5feec787c935f993a8aa6",
+        "diagnosis.jsonl": "8376ce7e15c51a90233b185f07fce50352fc3fcf30e5341fe54008ac5420073b",
+        "first.jsonl": "4b40055ebcf0b7cae00f9b4fc57bd6955e264cf07241de2b1504653dc6f623ea",
+        "last.jsonl": "e8c1f5d149d2eb0e2e7b192fcbab6ef97cb7e2f4035b32360d166f3050017c7a"
+      },
+      "responses": "7147ce88d244783ce447f7acc731ac7355b8a54bfeede5e22c86f67c6af6df6c",
+      "skill": "dda0aefab0ed791c8a94cf6ff9ec970f36c3f563d4536512aace3b6ccdcc329c",
+      "trajectories": {
+        "both": 30,
+        "both_on_change": 22,
+        "cases": 64,
+        "incomplete": 0,
+        "reference_changed": 52
+      }
+    }
+  },
+  "version": "7.0.0",
+  "versions": {
+    "baseline": "6.0.0",
+    "draft": "7.0 initial",
+    "fresh_new": "7.0.0, 64 new cases",
+    "fresh_old": "6.0.0, 64 new cases",
+    "release": "7.0.0 replay after review",
+    "reserve_new": "7.0 before independent review",
+    "reserve_old": "6.0.0",
+    "reserve_replay": "7.0.0 replay after review",
+    "screened": "7.0 before independent review"
+  }
+}

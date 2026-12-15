@@ -1,6 +1,20 @@
-# 5.0 工具接入与核验
+# 工具接入与核验
 
 日常只需 [SKILL.md](../skills/muse-health/SKILL.md)。能读 Markdown 不代表能运行命令或启动 MCP。更新 Skill 不会安装这些服务，也不会读取私人档案。未经配置时走网页查证。记录一次具体调用的工具、数据来源和局限，不能把本地探测成功说成 Muse 已接通。
+
+## 7.0 的可选香港产品登记核对
+
+[香港政府开放数据](https://data.gov.hk/en-data/dataset/hk-dh-dh_do-hk-dh-do-pharmaceutical-product)提供[产品登记 XML](https://www.drugoffice.gov.hk/eps/psi/DrugList.xml)。[hk_registry.py](hk_registry.py) 先下载整份公开文件到仓库之外，记录实际获取时间、来源、大小、更新日期和 SHA-256。之后的查询完全在本机进行。不会把注册号或用药情况发送给外部服务，命令行参数与终端历史可能留在本机。只用公开注册号测试。
+
+```sh
+python -B integrations/hk_registry.py fetch ../hk-snapshot
+python -B integrations/hk_registry.py check ../hk-snapshot HK-58956 HK-59832
+python -B integrations/hk_registry.py audit ../hk-snapshot
+```
+
+示例为两个互不相关的公开登记号，只演示输入格式。变更数据请另取新目录。查单个产品时只填一个注册号。程序核验文件与收据、展示登记名称、持有人与成分。两件产品另列不区分大小写的相同成分文字。未识别的号、重复号或缺失登记字段会中止核对。不能自动识别所有通用名、盐型或同类风险，不能判定合用安全、处方资格、现售状态或购买建议。登记资料与实物不符时请药师核对。
+
+audit 按固定散列顺序从含两至六种成分的产品中选 24 对，三组分别有零个、一个、多个同名成分。用逐项交叉核对的结果与集合交集作比较。这是程序一致性检查，没有评价药物相互作用。源表随时更新，重跑时先比对快照摘要。宿主无脚本权限时只走[公开查询](https://www.drugoffice.gov.hk/eps/do/en/healthcare_providers/search_drug_database.html)。中国大陆另查[国家药监局](https://datasearch.nmpa.gov.cn/)和具体说明书。
 
 ## 问诊、药学与记录各自负责什么
 
