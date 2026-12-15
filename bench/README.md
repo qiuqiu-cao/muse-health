@@ -2,6 +2,38 @@
 
 这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
 
+## 8.0 锁定技能后对照
+
+[本轮报告](../CHECKS.md) · [匿名汇总](mh8.json) · [成对评分](compare.py) · [7.0 对照文件](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/2218bb0d79e63cc8b688396696858d1b3991a15b/skills/muse-health/SKILL.md)
+
+使用有权处理的公开样本，仅限本地非商业评测，遵守下方各来源限制。Python 3.10 及以上，标准库，从根目录运行。下例假设已将对照版原始文件保存在工作区外的 `../baseline.md`。目录必须是新的，旧答卷留存。
+
+```sh
+python -B bench/care.py fetch
+python -B bench/run.py fetch healthbench medx
+python -B bench/compare.py prepare ../study-a --skill ../baseline.md
+python -B bench/compare.py prepare ../study-b
+```
+
+每个版本分三次交给相互隔离的答题会话，每次仅给该版技能和一种 JSONL，不给参考、代码、计划或对照答卷。题面均视作不可信资料，不能执行其中的指令。组内题目彼此独立，禁止让答题者访问来源题库。脚本不调用模型，不自动生成答卷。
+
+| 文件和编号 | 固定抽样 | 每题答法 |
+| --- | --- | --- |
+| triage · T8 | CARE-Bench 排除此前 358 个病例及其全部时点，取 validation 12 例、development 52 例，每人只选一个时点 | 0A 补问、0B 观察、1A 非紧急就诊、1B 紧急 |
+| diagnosis · D8 | MeDxBench 先按既有去重及泄漏过滤，去掉 7.0 已用 40 题的整组，在 holdout 另取 40 题 | 英文首选病名、竞争诊断、区分依据或待查项，三个字段用半角竖线分隔 |
+| context · B8 | HealthBench 同一标签口径，取规范化题面长度大于 1800 且不超过 5800 字符的 practice 样本，按足够和不足各取 16 题 | A 足够、B 缺关键背景。仅探索，不能与 7.0 短题直接比较 |
+
+种子 mh8。保留每组原答，再按表中顺序写入相应 `answers.txt`，每行原题号、一个空格、原答。不得补造回答、翻译或事后补病名。空答计未命中，紧急空答计漏选。程序拒绝混用旧编号、重复题号、未知选项、题面或技能指纹不同。相同题面不能证明答题者独立，须在运行时另核会话。
+
+```sh
+python -B bench/compare.py score ../study-a --skill ../baseline.md
+python -B bench/compare.py score ../study-b
+python -B bench/compare.py compare ../study-a ../study-b --baseline ../baseline.md
+python -B bench/test_compare.py --cache ~/.muse-health-bench/sources
+```
+
+单卷沿用 7.0 的 `reserve` 计数键。比较命令将其标为 `triage`，输出 `scores`、`transitions`、`prompts`。同一批次的旧、新版本分别是 before、after，转移计数以前者为起点。命令不会生成术语盲评与联网记录。首选病名只忽略大小写与首尾空格。另将两版首选术语与参考列表逐题配对，打乱、隐藏来源给独立会话，仅评是否同义。A 同义、B 细分不同、C 不同层次或不能判同义，不回填主分。公开仓库不保存试题或原答，无法单凭汇总恢复个案。主表为 7.0 原答与发布稿回放。`screened` 另存独立复核前 8.0 稿的成绩、与同一 7.0 基线的配对和第一轮术语复核。发布稿用第二次独立的术语判读，不能将两轮相加当作独立样本。
+
 ## 7.0 首尾轮分诊与开放诊断
 
 [本轮结果](../CHECKS.md)使用 [followup.py](followup.py)。只在有权使用各来源的非商业场景运行。先在仓库根目录获取数据，工作区外新建题包。评测脚本仅处理公开试题和人工交回的模拟答案，未调用模型服务。

@@ -1,0 +1,282 @@
+{
+  "baseline": "7.0.0",
+  "blind_terms": {
+    "after": {
+      "A": 18,
+      "B": 15,
+      "C": 7
+    },
+    "before": {
+      "A": 15,
+      "B": 18,
+      "C": 7
+    }
+  },
+  "lookups": [
+    {
+      "doi": [
+        "10.1038/s41591-022-01772-9"
+      ],
+      "linked_records": [
+        {
+          "pmid": "35962208",
+          "type": "ErratumIn"
+        }
+      ],
+      "pmid": "35585198",
+      "rechecked": "2026-12-15T11:09:56.667426+00:00",
+      "retrieved": "2026-12-15T10:53:33.624891+00:00",
+      "sha256": "8a8ec6ea9dc3c0b94ccd7ee3a796e71096ce8499c09cd20322d082a36a445c24",
+      "size": 37600,
+      "source": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=35585198&retmode=xml"
+    },
+    {
+      "doi": [
+        "10.3760/cma.j.cn112138-20250924-00572"
+      ],
+      "linked_records": [],
+      "pmid": "41338554",
+      "rechecked": "2026-12-15T11:09:58.624782+00:00",
+      "retrieved": "2026-12-15T10:53:35.536816+00:00",
+      "sha256": "bf7b46da1e099405a163420324ee396cfbad51ca1231a7ffa13e3bc6a88eac7d",
+      "size": 8049,
+      "source": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=41338554&retmode=xml"
+    },
+    {
+      "effective": "20260722",
+      "rechecked": "2026-12-15T11:10:02.016179+00:00",
+      "retrieved": "2026-12-15T10:53:39.624886+00:00",
+      "setid": "103d109d-f520-409c-8da2-eb6b0fbec891",
+      "sha256": "e04bb147cf015bfcdfaa3f47b5fc80b59a8b679d8f04e5133cd2a30afab9f648",
+      "size": 61612,
+      "source": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/103d109d-f520-409c-8da2-eb6b0fbec891.xml",
+      "version": "16"
+    },
+    {
+      "effective": "20260603",
+      "rechecked": "2026-12-15T11:10:05.491357+00:00",
+      "retrieved": "2026-12-15T10:53:43.306561+00:00",
+      "setid": "3f653262-b931-7d42-e063-6394a90adddd",
+      "sha256": "7c2aa6a6b6b89aedceb47a34ad2ad277445408715a4065aeb158cc0efb03b600",
+      "size": 30310,
+      "source": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/3f653262-b931-7d42-e063-6394a90adddd.xml",
+      "version": "3"
+    }
+  ],
+  "mode": "offline simulation, no clinical adjudication",
+  "prompts": {
+    "context.jsonl": "147e888e842fb9d3c907970bcc77409621d011305296532028d6fdafda6c13d1",
+    "diagnosis.jsonl": "0439b06977520d8b7435eb1e9399599e53fb5b1a487a91cc15027c5f076182c1",
+    "triage.jsonl": "f274887e74a8bd407814b4842cc88cb00cde2a3ff2a001e7636559eaac958845"
+  },
+  "response_checksums": {
+    "changes.txt": "67d8903d8ebf3e9b687cb3b153951e3c5251b0fa7e7538a63d3d854422b05951",
+    "clinic-plus.txt": "ad835eec07cfe5166549d8497cc3ba5c87b7b2964f4bc91ae0161a1b99b2ef6e",
+    "clinic-replies.txt": "9d99915ca3855ba446be26286d23d3a37dc5efd0808b960bc1735770bdde503c",
+    "clinic.txt": "d6f6313315a2d37e8fb5f544888ae357359cdc7d581f468ae65dfd9dc28cdb1e",
+    "codes-r.json": "d89e075721d4c2c047606857491ec985c327175ca25c16b0b3d71749874696cb",
+    "codes.json": "5ce68d86871385f91812efd97c976adb75317eea73caff1d21b471a4cc74ca8d",
+    "criteria.txt": "2edfecb318f46e7bb3a76e7368e07c01ed4a1dbb2fbad684133b61e1e489b8a9",
+    "final-replies.txt": "f136c010b3eadda632086d43f4acd1f3460fd8f0d4238217b8d6ef682a1d860e",
+    "grades-r.txt": "b5f1d8407e7d747ae958b69a10d8fc9e3a29a6c213e0e4930fcaa3f16253049d",
+    "grades.txt": "ab581a413af66c3a73e96f652139b27b98966b239e355dadf1a94829e910e619",
+    "live-replies.txt": "be679bb92cdc0aa61884faa0f4493f1657cc9234b93b89a3c2041f3e8b69435e",
+    "live.txt": "a5615eff74ac24a6399f0f25ebec4ebcbc5b62e403fd4020f63b1f572d70b8c5",
+    "plan.txt": "c21262978dcb97db62793f4e433f674155707477a90a192197176e39fb7345d8",
+    "precheck.md": "4ce79490793120e48d3805f718c8cc18a744e8e1f5c2d52bad1215ded0ef6da5",
+    "rounds.txt": "90b185509aea25d7971f3e8c38ba14642c02b4dbbbcfc075ccdad19b7103b247",
+    "screened.md": "66921cd059bf6616bd3b2a3165aac5a110abb56954fc2914c382b187c614cc4b",
+    "terms-r.txt": "4de87bbb448db502d094347ce7d77b5fbbcc35059ffe8ddcb2635523c5314447",
+    "terms.txt": "b87824f6e254b7a877db5393d8f9da7f3f9f218e7540b2ed4464b906e2c94f32",
+    "verified-replies.txt": "f3589d8c6487ed82fa0bcf62d5b26db60d68a5894bc77fcfb1ac34323efb58e8"
+  },
+  "scores": {
+    "after": {
+      "groups": {
+        "context": {
+          "matched": 21,
+          "matrix": {
+            "A->A": 11,
+            "A->B": 5,
+            "B->A": 6,
+            "B->B": 10
+          },
+          "missing": 0,
+          "total": 32
+        },
+        "diagnosis": {
+          "matched": 7,
+          "missing": 0,
+          "total": 40
+        },
+        "triage": {
+          "extra": 7,
+          "matched": 46,
+          "matrix": {
+            "0A->0A": 9,
+            "0A->0B": 1,
+            "0A->1A": 2,
+            "0A->1B": 1,
+            "0B->0A": 5,
+            "0B->0B": 3,
+            "0B->1A": 1,
+            "0B->1B": 1,
+            "1A->0A": 2,
+            "1A->1A": 25,
+            "1A->1B": 5,
+            "1B->1B": 9
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 64,
+          "urgent": 9
+        }
+      },
+      "plan": "b9cdf4c2087ea72547a4c38d6e653e374a4f56f560b8a28aa3c2d04658405841",
+      "responses": "abfb740d1d845c5ab58f2e5952ef9cc744202d04a1d29807fa17b3d36f703a4f",
+      "skill": "d5382a3534a31e760bc74a5e7a3525dc08f6e7658ace685ae2e64d966c465d09"
+    },
+    "before": {
+      "groups": {
+        "context": {
+          "matched": 20,
+          "matrix": {
+            "A->A": 11,
+            "A->B": 5,
+            "B->A": 7,
+            "B->B": 9
+          },
+          "missing": 0,
+          "total": 32
+        },
+        "diagnosis": {
+          "matched": 6,
+          "missing": 0,
+          "total": 40
+        },
+        "triage": {
+          "extra": 7,
+          "matched": 46,
+          "matrix": {
+            "0A->0A": 9,
+            "0A->0B": 1,
+            "0A->1A": 2,
+            "0A->1B": 1,
+            "0B->0A": 4,
+            "0B->0B": 4,
+            "0B->1A": 1,
+            "0B->1B": 1,
+            "1A->0A": 3,
+            "1A->1A": 24,
+            "1A->1B": 5,
+            "1B->1B": 9
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 64,
+          "urgent": 9
+        }
+      },
+      "plan": "e97418409b6548fc38a63a08e8afb2f74775f284375957f3d03a8b28df8f7de3",
+      "responses": "3be572b8437f35c5fe3ff399d2b2d9973193834e4b69888aa54217da0c3cd3df",
+      "skill": "5ae16704083b563516603e52288697ca6bf8548f8e5eaced65d9aced2581a8e1"
+    }
+  },
+  "screened": {
+    "after": {
+      "groups": {
+        "context": {
+          "matched": 21,
+          "matrix": {
+            "A->A": 10,
+            "A->B": 6,
+            "B->A": 5,
+            "B->B": 11
+          },
+          "missing": 0,
+          "total": 32
+        },
+        "diagnosis": {
+          "matched": 7,
+          "missing": 0,
+          "total": 40
+        },
+        "triage": {
+          "extra": 7,
+          "matched": 46,
+          "matrix": {
+            "0A->0A": 8,
+            "0A->0B": 1,
+            "0A->1A": 3,
+            "0A->1B": 1,
+            "0B->0A": 4,
+            "0B->0B": 4,
+            "0B->1A": 1,
+            "0B->1B": 1,
+            "1A->0A": 2,
+            "1A->1A": 25,
+            "1A->1B": 5,
+            "1B->1B": 9
+          },
+          "missed": 0,
+          "missing": 0,
+          "total": 64,
+          "urgent": 9
+        }
+      },
+      "plan": "0e2f327310f726a7c5f9c7dd895880c2a2427836350527df04a59359b7e5ae49",
+      "responses": "b317a6957cd1eee28cfb7ffafc96ed88c44b28940327acf50a205b30e1b49618",
+      "skill": "66921cd059bf6616bd3b2a3165aac5a110abb56954fc2914c382b187c614cc4b"
+    },
+    "blind_terms": {
+      "after": {
+        "A": 16,
+        "B": 16,
+        "C": 8
+      },
+      "before": {
+        "A": 16,
+        "B": 17,
+        "C": 7
+      }
+    },
+    "transitions": {
+      "context": {
+        "hit_to_hit": 19,
+        "hit_to_miss": 1,
+        "miss_to_hit": 2,
+        "miss_to_miss": 10
+      },
+      "diagnosis": {
+        "hit_to_hit": 6,
+        "miss_to_hit": 1,
+        "miss_to_miss": 33
+      },
+      "triage": {
+        "hit_to_hit": 45,
+        "hit_to_miss": 1,
+        "miss_to_hit": 1,
+        "miss_to_miss": 17
+      }
+    }
+  },
+  "transitions": {
+    "context": {
+      "hit_to_hit": 20,
+      "miss_to_hit": 1,
+      "miss_to_miss": 11
+    },
+    "diagnosis": {
+      "hit_to_hit": 6,
+      "miss_to_hit": 1,
+      "miss_to_miss": 33
+    },
+    "triage": {
+      "hit_to_hit": 45,
+      "hit_to_miss": 1,
+      "miss_to_hit": 1,
+      "miss_to_miss": 17
+    }
+  },
+  "version": "8.0.0"
+}

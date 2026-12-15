@@ -2,6 +2,21 @@
 
 日常只需 [SKILL.md](../skills/muse-health/SKILL.md)。能读 Markdown 不代表能运行命令或启动 MCP。更新 Skill 不会安装这些服务，也不会读取私人档案。未经配置时走网页查证。记录一次具体调用的工具、数据来源和局限，不能把本地探测成功说成 Muse 已接通。
 
+## 8.0 逐条核查出处
+
+在 Muse 中默认用浏览器打开原文。大陆产品可按批准文号访问国家政务服务平台的[国产药品查询](https://app.gjzwfw.gov.cn/jmopen/webapp/html5/datasearchgcyp/index.html)和[进口药品查询](https://app.gjzwfw.gov.cn/jmopen/webapp/html5/datasearchjkyp/index.html)。需要验证码时停在入口，核对包装和完整说明书。说明书标示与可核项目参见[相关管理规定第 11、15、18 条](https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2023/art_b1a64fa4b9314ecabadf3c6662b70c48.html)。草药可从 [MSK 专业版条目](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/dong-quai)追查学名、合用证据类型和原研究。
+
+若维护者需要用同一编号核查来源，可选用 [source_check.py](source_check.py)。每次只向官方站点发送一个公开编号，无需密钥，返回来源地址、请求时间、响应字节数、SHA-256 与元数据，不写文件。切勿用病历号或任何私人标识测试。网络及终端可能留下访问记录。不要批量运行。
+
+```sh
+python -B integrations/source_check.py pmid 35585198
+python -B integrations/source_check.py spl 103d109d-f520-409c-8da2-eb6b0fbec891
+```
+
+- [NCBI EFetch](https://www.ncbi.nlm.nih.gov/books/NBK25499/?report=printable) 读取一条期刊题录并核 PMID。核对题名、DOI、出版类型和 [CommentsCorrections](https://dtd.nlm.nih.gov/ncbi/pubmed/doc/out/250101/el-CommentsCorrections.html)。有关联记录时须读其类型及影响。勘误不能直接判为撤稿，未见标记也不保证从未更正。不开全文、不推断论文支持什么。
+- [DailyMed SPL](https://dailymed.nlm.nih.gov/dailymed/webservices-help/v2/spls_setid_api.cfm) 核对美国标签 Set ID，提取版本、生效字段、整份标签中观察到的结构化活性成分名及章节索引。同名可能有多种产品和包装，必须再读具体产品的标签和警示。不能用于确认大陆药品、个体用法、相互作用或能否驾驶。
+- 输入只接受单个 PMID 或小写 Set ID，目标站点固定。遇到重定向、解析失败或标识不符时停止，转人工核官方原文。安装单文件不会执行此脚本。
+
 ## 7.0 的可选香港产品登记核对
 
 [香港政府开放数据](https://data.gov.hk/en-data/dataset/hk-dh-dh_do-hk-dh-do-pharmaceutical-product)提供[产品登记 XML](https://www.drugoffice.gov.hk/eps/psi/DrugList.xml)。[hk_registry.py](hk_registry.py) 先下载整份公开文件到仓库之外，记录实际获取时间、来源、大小、更新日期和 SHA-256。之后的查询完全在本机进行。不会把注册号或用药情况发送给外部服务，命令行参数与终端历史可能留在本机。只用公开注册号测试。
