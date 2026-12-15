@@ -1,10 +1,32 @@
 # 工具接入与核验
 
-日常只需 [SKILL.md](../skills/muse-health/SKILL.md)。能读 Markdown 不代表能运行命令或启动 MCP。更新 Skill 不会安装这些服务，也不会读取私人档案。未经配置时走网页查证。记录一次具体调用的工具、数据来源和局限，不能把本地探测成功说成 Muse 已接通。
+[完整版安装](../SETUP.md)包括技能正文和三个本地文件。只用 Python 3.10+ 标准库。每次按需访问公开接口，不需要启动 MCP、安装数据库或上传档案。没有脚本权限时保留单文件网页路径。下文的 MCP 和离线快照命令仅供维护者另行选择。
+
+## 8.1 从技能目录查公开来源
+
+以下命令在已核验的安装目录执行。在源码检出目录复跑时，路径前缀 `scripts/` 换成 `integrations/`。返回 JSON，成功退出码为 0，其他情况也要读取每项状态。不要把患者资料、处方、原始聊天或私人编号作为参数。参数可能被本机记录，外部网站可看到请求内容。
+
+```sh
+python3 -I -B -X utf8 scripts/muse_db.py terms
+python3 -I -B -X utf8 scripts/muse_db.py probe
+python3 -I -B -X utf8 scripts/muse_db.py pubmed cetirizine driving
+python3 -I -B -X utf8 scripts/muse_db.py pmid 35585198
+python3 -I -B -X utf8 scripts/muse_db.py drug metformin
+python3 -I -B -X utf8 scripts/muse_db.py spl 103d109d-f520-409c-8da2-eb6b0fbec891
+python3 -I -B -X utf8 scripts/muse_db.py hk HK-46805 HK-69192
+python3 -I -B -X utf8 scripts/muse_db.py cn-history H42020607
+```
+
+- `terms` 离线列出当前可用的通用词。按 [NCBI ESearch](https://www.ncbi.nlm.nih.gov/sites/books/NBK25499/) 以 AND 组合 1–8 个预设词，按相关性取前五个 PMID。两次 NCBI 请求间至少停一秒，单次、低频使用，注意[共享 IP 的请求限制](https://www.ncbi.nlm.nih.gov/books/NBK25497/?report=printable)。候选需逐一用 `pmid` 核实，再看适用原文。
+- [DailyMed SPLs](https://dailymed.nlm.nih.gov/dailymed/webservices-help/v2/spls_api.cfm) 按一个预设通用名搜美国标签，最多返回第一页五条。用 `spl` 核具体 Set ID，不根据首位、相似名称或标签数量推荐产品。搜不到预设词或目标产品可再查官网。
+- `hk` 在内存读取整份香港登记 XML，按一至两个注册号精确核对。`cn-history` 在内存读取[长岛综合试验区人民医院](https://www.yantai.gov.cn/art/2025/5/27/art_74173_3263943.html)及[莱州市驿道中心卫生院](https://www.yantai.gov.cn/art/2025/3/19/art_84368_3243649.html)的两张历史表，文号由 H、Z、S、B、J 之一加八位数字组成。程序检查传输声明的字节数（若有）、表格闭合、表头与已核历史行数。表格变更时先核实来源，不能把截断当成未命中。两者下载时均不传入待查产品编号，不写磁盘缓存。大陆公示仅提供 2025 年当地的品名、厂家线索，不含全国注册库，不能认定现行批准状态。
+- `probe` 单独测试三种公开编号，逐项核标识并报告。历史表和主题检索另测。`partial` 要报缺口，`empty` 表示本次无匹配，`unverified` 则该项未核到。接口失效可用经许可的官方网页。没有任何一个状态能确认诊断或合用安全。
+
+在源码根目录用 `python3 -I -B -X utf8 bench/test_database.py` 做离线测试。用 `python3 -I -B -X utf8 install.py --pack ../muse-health.zip` 在不存在的目标文件处复建发布包。使用原始字节和 LF 换行。只核四个文件，不带测试、病例、开发工具或私人数据。
 
 ## 8.0 逐条核查出处
 
-在 Muse 中默认用浏览器打开原文。大陆产品可按批准文号访问国家政务服务平台的[国产药品查询](https://app.gjzwfw.gov.cn/jmopen/webapp/html5/datasearchgcyp/index.html)和[进口药品查询](https://app.gjzwfw.gov.cn/jmopen/webapp/html5/datasearchjkyp/index.html)。需要验证码时停在入口，核对包装和完整说明书。说明书标示与可核项目参见[相关管理规定第 11、15、18 条](https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2023/art_b1a64fa4b9314ecabadf3c6662b70c48.html)。草药可从 [MSK 专业版条目](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/dong-quai)追查学名、合用证据类型和原研究。
+查到候选后，再用浏览器打开原文。大陆产品可按批准文号访问国家政务服务平台的[国产药品查询](https://app.gjzwfw.gov.cn/jmopen/webapp/html5/datasearchgcyp/index.html)和[进口药品查询](https://app.gjzwfw.gov.cn/jmopen/webapp/html5/datasearchjkyp/index.html)。需要验证码时停在入口，核对包装和完整说明书。说明书标示与可核项目参见[相关管理规定第 11、15、18 条](https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2023/art_b1a64fa4b9314ecabadf3c6662b70c48.html)。草药可从 [MSK 专业版条目](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/dong-quai)追查学名、合用证据类型和原研究。
 
 若维护者需要用同一编号核查来源，可选用 [source_check.py](source_check.py)。每次只向官方站点发送一个公开编号，无需密钥，返回来源地址、请求时间、响应字节数、SHA-256 与元数据，不写文件。切勿用病历号或任何私人标识测试。网络及终端可能留下访问记录。不要批量运行。
 

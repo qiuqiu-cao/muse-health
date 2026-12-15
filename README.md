@@ -1,8 +1,8 @@
 ![Muse Health · 循证健康助手，症状问询、用药核对与就诊准备](docs/cover.svg)
 
-**不舒服时先说最困扰你的那件事，补充变化就能接着聊。** Muse Health 8.0 是一份可在 Muse 中使用的中文全科健康咨询 Skill。它协助判断是否需要尽快求助、比较可能原因、核对药品及准备复诊。不能用来排除急症、替代面诊或开处方。
+**不舒服时先说最困扰你的那件事，补充变化就能接着聊。** Muse Health 8.1 是一份可在 Muse 中使用的中文全科健康咨询 Skill。它协助判断是否需要尽快求助、比较可能原因、核对药品及准备复诊。不能用来排除急症、替代面诊或开处方。
 
-[打开 Muse](https://muse.ai/) · [查看单文件](skills/muse-health/SKILL.md) · [查看结果及局限](CHECKS.md) · [复跑评测](bench/README.md) · [核查工具](integrations/README.md)
+[打开 Muse](https://muse.ai/) · [安装完整版](SETUP.md) · [查看单文件](skills/muse-health/SKILL.md) · [查看结果及局限](CHECKS.md) · [复跑评测](bench/README.md) · [核查工具](integrations/README.md)
 
 ### 你会看到什么
 
@@ -14,18 +14,18 @@
 | “想按中医的思路调一调。” | 按作息给一个能坚持的办法。涉及方药、药茶或浓缩制剂时，另查具体成分、证据和合用风险 |
 | “报告出了，复查就算结束了吗？” | 区分报告已出、本人已知、临床复核、后续处理。按授权整理下一步和负责复核的人 |
 
-**查证范围**　普通网页能用时直接查原文。涉及药品要把登记信息和手中说明书对上。网页受限或未查到原文时说明缺口。BioMCP、Pharmacy MCP、公开题库及本地核查脚本均非必需，安装技能不会自动接入或运行它们。
+**查证范围**　完整版带三个 Python 查询文件。可按主题检索 PubMed、按通用名查美国 DailyMed 标签、比对香港登记成分，另可按文号查两份山东历史公示。需宿主允许运行脚本并联网。只有网页权限时用单文件直接查官方原文。两种方式都无需 MCP。涉及具体用药需另核当地现行说明书。
 
 **先看实测短板**　7.0 与 8.0 在同一组 64 例中各有 46 次行动与参考一致。8.0 在安全规则复核后回放了这组题。参考紧急的 9 例都选对，也都额外选了 7 次紧急。开放题首选英文病名直接匹配分别为 6/40 和 7/40。这里只测离线模拟，尚未证明临床准确性提高。[查看配对结果、术语复核和失败情况](CHECKS.md)
 
 ## 用一句话启用
 
-把这段发给 Muse。只装一个文件，支持安装时更新同名旧版，否则就在当前对话使用。
+复制发给 Muse，由它确认当前环境可以用哪种方式。[安装与校验步骤](SETUP.md) · [下载四文件 ZIP](https://github.com/qiuqiu-cao/muse-health/releases/download/v8.1.0/muse-health.zip)
 
 ```text
-请按这份说明启用 muse-health，允许在原安装位置替换同名旧版。不要改动私人档案。
+请按下面的说明安装 muse-health 8.1.0 完整版。允许核验后运行安装器，升级原目录中未改动的同名旧版。只用公开样本验收，不读写私人档案。
 https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/SETUP.md
-不能安装就直接在本对话使用。请回读文件，完成健康助手自检。
+请回读文件，做健康助手自检和数据库自检，逐项报告实际结果。没有脚本权限就用单文件和网页，并说明限制。
 ```
 
 **链接读不到时**　下载 [SKILL.md 单文件](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/skills/muse-health/SKILL.md)，上传到 Muse，发「按附件里的技能回答这个对话的健康问题，先做健康助手自检」。[Meta 官方支持在对话里读 Markdown](https://www.meta.com/help/superintelligence/2074655449783957/)。[官方技能说明](https://www.meta.com/en-gb/help/superintelligence/2797651547267109/)描述的是内置功能，未保证所有账号都能安装第三方技能。工作区目录参考[社区方法](https://museskills.dev/guides/install-a-muse-skill/)，不支持时不必自己建目录。

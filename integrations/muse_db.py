@@ -1,0 +1,300 @@
+"""Read-only remote lookups for Muse. No patient fields, keys, file inputs or caches."""
+import hashlib
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from http.client import HTTPException
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+from pathlib import Path
+from xml.etree.ElementTree import ParseError
+
+HERE = Path(__file__).resolve().parent
+
+
+# Only load verified local source. Ignore other modules and stale bytecode.
+class CheckedSource(SourceFileLoader):
+    def get_code(self, fullname):
+        return self.source_to_code(self.data, self.path)
+
+
+def companion(name, digest):
+    path = HERE / (name + ".py")
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 100_000:
+            raise ValueError
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError
+    except (OSError, ValueError):
+        print(json.dumps(dict(status="unverified", reason="missing_or_modified_component")))
+        raise SystemExit(2)
+    loader = CheckedSource(name, str(path))
+    loader.data = data
+    module = module_from_spec(spec_from_loader(name, loader))
+    loader.exec_module(module)
+    return module
+
+
+hk = companion("hk_registry", "83684362dc47f3721dda85afb54ea4e9e940d450a147225493f0e4a2b5959491")
+sc = companion("source_check", "0143a1ffa4b7df9f67321079fe239be46a20805e70c14b3a1e1bc45d9d2be993")
+
+VERSION = "8.1.0"
+MEDS = frozenset("""acetaminophen ibuprofen naproxen diclofenac aspirin cetirizine
+levocetirizine loratadine desloratadine fexofenadine diphenhydramine chlorpheniramine
+fluticasone mometasone azelastine budesonide oxymetazoline pseudoephedrine
+phenylephrine dextromethorphan guaifenesin albuterol omeprazole pantoprazole
+famotidine metformin empagliflozin warfarin apixaban rivaroxaban clopidogrel
+amlodipine lisinopril losartan atorvastatin simvastatin levothyroxine sertraline
+fluoxetine gabapentin amoxicillin azithromycin doxycycline oseltamivir""".split())
+TERMS = MEDS | frozenset("""fever chemotherapy dyspnea fatigue anemia headache
+migraine dizziness pain back neck knee osteoarthritis cough common cold influenza
+allergic rhinitis allergy urticaria sinusitis asthma bronchitis reflux nausea
+diarrhea constipation insomnia sleep depression anxiety hypertension diabetes
+obesity exercise diet infection child children adults elderly pregnancy lactation
+renal liver disease injury adverse effects safety efficacy prevention treatment
+diagnosis diagnostic accuracy meta-analysis systematic review randomized trial
+guideline guidelines comparison placebo onset relief sedation drowsiness attention
+alertness driving performance interaction interactions bleeding anticoagulants
+herbal medicine ginseng ginkgo ginger licorice acupuncture tai chi qigong
+baduanjin paracetamol""".split())
+US = "https://dailymed.nlm.nih.gov/dailymed/"
+PUB = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
+CHECKS = (("pmid", "35585198"), ("spl", "103d109d-f520-409c-8da2-eb6b0fbec891"),
+          ("hk", "HK-46805", "HK-69192"))
+HELP = ("支持 probe、terms、pubmed <预设词>、pmid <编号>、"
+        "drug <预设通用名>、spl <Set ID>、hk <一至两个香港注册号>、cn-history <文号尾码>。仅供公开资料核查。")
+
+
+def raw(url, limit):
+    with urllib.request.build_opener(sc.NoRedirect).open(url, timeout=25) as response:
+        if response.geturl() != url or response.status != 200:
+            raise ValueError("来源不符")
+        size = response.headers.get("Content-Length")
+        data = response.read(limit + 1)
+        if size is not None and len(data) != count(size):
+            raise ValueError("响应不完整")
+    if not data or len(data) > limit:
+        raise ValueError("响应长度异常")
+    return data
+
+
+def receipt(url, data, record):
+    return dict(source=url, retrieved=datetime.now(timezone.utc).isoformat(),
+                sha256=hashlib.sha256(data).hexdigest(), size=len(data), record=record)
+
+
+def search_url(kind, words):
+    # Never interpolate a user's free-text message into a query.
+    if kind == "pubmed" and 1 <= len(words) <= 8 and set(words) <= TERMS:
+        return PUB + "esearch.fcgi?" + urllib.parse.urlencode(
+            dict(db="pubmed", term=" AND ".join(words), retmode="json", retmax=5, sort="relevance"))
+    if kind == "drug" and len(words) == 1 and words[0] in MEDS:
+        return US + "services/v2/spls.json?" + urllib.parse.urlencode(
+            dict(drug_name=words[0], name_type="generic", pagesize=5, page=1))
+    raise ValueError(HELP)
+
+
+def count(value):
+    if not re.fullmatch(r"[0-9]{1,12}", str(value)):
+        raise ValueError("计数无效")
+    return int(value)
+
+
+def results(kind, data):
+    obj = json.loads(data)
+    if not isinstance(obj, dict) or any(k in obj for k in ("error", "errors", "ERROR")):
+        raise ValueError("查询失败")
+    rows = []
+    if kind == "pubmed":
+        group = obj["esearchresult"]
+        if not isinstance(group, dict) or any(group.get(k) for k in ("error", "ERROR", "errorlist")):
+            raise ValueError("检索词未能完整匹配")
+        total, ids = count(group["count"]), group["idlist"]
+        if not isinstance(ids, list) or (total and group.get("warninglist")):
+            raise ValueError("检索有警告")
+        for pmid in ids:
+            sc.endpoint("pmid", pmid)
+            rows.append(dict(pmid=pmid, page=f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/"))
+    elif kind == "drug":
+        total, items = count(obj["metadata"]["total_elements"]), obj["data"]
+        if not isinstance(items, list):
+            raise ValueError("响应格式无效")
+        ids = []
+        for item in items:
+            sid = item["setid"].lower()
+            sc.endpoint("spl", sid)
+            title = item["title"].strip()
+            if not title:
+                raise ValueError("缺标题")
+            ids.append(sid)
+            rows.append(dict(setid=sid, title=title, version=count(item["spl_version"]),
+                             page=US + "drugInfo.cfm?setid=" + sid))
+    else:
+        raise ValueError(HELP)
+    if len(rows) != min(total, 5) or len(set(ids)) != len(rows):
+        raise ValueError("重复编号或结果数量异常")
+    return dict(total=total, candidates=rows, scope="只列第一页候选，排序不代表疗效或适用性。")
+
+
+# Two historical hospital notices. Never send the requested product to the website.
+NOTICES = {
+    "2025-05-27": ("5/27/art_74173_3263943", "长岛综合试验区人民医院",
+                   (1, 2, 3, 9, 10), ("产品名称", "剂型", "规格", "批准文号/注册证编号", "生产企业")),
+    "2025-03-19": ("3/19/art_84368_3243649", "莱州市驿道中心卫生院",
+                   (0, 1, 4, 3), ("药品名称", "药品规格", "国药准字", "生产厂家")),
+}
+
+
+# These dated notices have a known number of rows. Review any change before reuse.
+ROWS = {"2025-05-27": 959, "2025-03-19": 278}
+
+
+class Table(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows, self.row, self.buf = None, None, None
+        self.tables = []
+
+    def handle_starttag(self, name, attrs):
+        if name == "table":
+            self.rows = []
+            self.row, self.buf = None, None
+        elif name == "tr" and self.rows is not None:
+            if self.row is not None:
+                self.rows = None
+            self.row = []
+        elif name in ("th", "td") and self.row is not None:
+            if self.buf is not None:
+                self.rows = None
+            self.buf = []
+
+    def handle_endtag(self, name):
+        if name in ("th", "td") and self.buf is not None:
+            self.row.append("".join(self.buf).strip())
+            self.buf = None
+        elif name == "tr" and self.row is not None:
+            if self.rows is not None and self.buf is None:
+                self.rows.append(self.row)
+            else:
+                self.rows = None
+            self.row, self.buf = None, None
+        elif name == "table":
+            if self.rows and self.row is None and self.buf is None:
+                self.tables.append(self.rows)
+            self.rows, self.row, self.buf = None, None, None
+
+    def handle_data(self, data):
+        if self.buf is not None:
+            self.buf.append(data)
+
+
+def historical(code):
+    if not re.fullmatch(r"[HZSBJ][0-9]{8}", code):
+        raise ValueError(HELP)
+    matches, sources, failed = [], [], []
+    for day, (path, name, cols, headers) in NOTICES.items():
+        url = "https://www.yantai.gov.cn/art/2025/" + path + ".html"
+        try:
+            data = raw(url, 2_000_000)
+            table = Table()
+            table.feed(data.decode("utf-8-sig"))
+            table.close()
+            rows, = [r for r in table.tables if len(r) >= 2 and len(r[0]) > max(cols)
+                     and tuple(r[0][i] for i in cols) == headers]
+            if len(rows) != ROWS[day] + 1:
+                raise ValueError("历史表行数有变")
+            hits = []
+            for row in rows[1:]:
+                if len(row) != len(rows[0]):
+                    raise ValueError("字段错位")
+                fields = [row[i] for i in cols]
+                if fields[-2] in (code, "国药准字" + code):
+                    if not all((fields[0], fields[-1])):
+                        raise ValueError("字段缺失")
+                    hits.append(dict(product=fields[0], approval=fields[-2], manufacturer=fields[-1],
+                                     source=url, institution=name, published=day))
+            sources.append(receipt(url, data, dict(published=day, institution=name,
+                                                   rows=len(rows)-1, matched=len(hits))))
+            matches.extend(hits)
+        except (OSError, ValueError, IndexError, HTTPException):
+            failed.append(url)
+    if not sources:
+        raise ValueError("未核到公示")
+    return dict(sources=sources, failed=failed, record=dict(
+        total=len(matches), matches=matches,
+        scope="仅山东两家机构 2025 年历史公示线索，无全国覆盖。不能确认批准现状、说明书、价格、在售或用法。"))
+
+
+def lookup(kind, args):
+    if kind == "cn-history" and len(args) == 1:
+        return historical(args[0])
+    if kind in ("pmid", "spl") and len(args) == 1:
+        url = sc.endpoint(kind, args[0])
+        return dict(**sc.parse(kind, args[0], raw(url, sc.MAX)),
+                    retrieved=datetime.now(timezone.utc).isoformat())
+    if kind in ("drug", "pubmed"):
+        url = search_url(kind, args)
+        data = raw(url, 1_000_000)
+        return receipt(url, data, results(kind, data))
+    if kind == "hk" and 1 <= len(args) <= 2 and len(set(args)) == len(args) and all(
+            re.fullmatch("HK-[0-9]{5}", code) for code in args):
+        data = raw(hk.URL, hk.LIMIT)
+        if b"\x00" in data:
+            raise ValueError("登记数据编码无效")
+        day, products = hk.load(data)
+        return receipt(hk.URL, data, dict(lastUpdate=day, **hk.lookup(products, args)))
+    raise ValueError(HELP)
+
+
+def run(kind, args):
+    try:
+        output = lookup(kind, args)
+        status = "empty" if output["record"].get("total") == 0 else "ok"
+        return dict(query=kind, status="partial" if output.get("failed") else status, **output)
+    except urllib.error.HTTPError as error:
+        reason = f"http_{error.code}"
+    except (OSError, HTTPException, TimeoutError):
+        reason = "network"
+    except (ValueError, TypeError, AttributeError, KeyError, ParseError, OverflowError, RecursionError):
+        reason = "invalid_input_or_unverified_record"
+    return dict(status="unverified", reason=reason, next="核官方原文。不能据此判断疗效、用量或安全。")
+
+
+def execute(argv):
+    if argv == ["terms"]:
+        return dict(status="offline", pubmed=sorted(TERMS), drug=sorted(MEDS)), 0
+    if argv == ["probe"]:
+        probes = {}
+        for kind, *args in CHECKS:
+            attempt = run(kind, args)
+            row = {k: v for k, v in attempt.items() if k != "record"}
+            if row["status"] == "ok":
+                info = attempt["record"]
+                if kind == "pmid":
+                    row.update(pmid=info["pmid"], doi=info["doi"], linked=info["linked_records"])
+                elif kind == "spl":
+                    row.update(setid=info["setid"], version=info["version"],
+                               ingredients=info["observed_active_names"])
+                else:
+                    row.update(lastUpdate=info["lastUpdate"], codes=[v["code"] for v in info["records"]],
+                               common_text=info["matching_text_only"])
+            probes[kind] = row
+        passed = sum(p["status"] == "ok" for p in probes.values())
+        return dict(status="ok" if passed == 3 else ("partial" if passed else "unverified"),
+                    probes=probes, scope="仅当前公开编号连通性，未查患者或临床合用安全。"), 0 if passed == 3 else 1
+    if argv and argv[0] in ("pmid", "spl", "hk", "pubmed", "drug", "cn-history"):
+        item = run(argv[0], argv[1:])
+        return item, 0 if item["status"] == "ok" else 1
+    return dict(status="unverified", help=HELP), 2
+
+
+if __name__ == "__main__":
+    payload, status = execute(sys.argv[1:])
+    print(json.dumps(dict(version=VERSION, **payload), ensure_ascii=False, indent=2))
+    sys.exit(status)
