@@ -2,6 +2,33 @@
 
 这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
 
+## 重跑 6.0 的四项公开数据测试
+
+先确认有权使用各来源。下载仅在本地做非商业评测，正文、题面和模型原答不随仓库发布。原始目录与产出目录应在 Git 工作区外。查看[本轮分项记录](../CHECKS.md)。在仓库根目录运行下列命令，程序只在 fetch 时联网，不会调用任何模型或传送病历。
+
+```sh
+python -B bench/panel.py fetch
+python -B bench/panel.py prepare ../mh-paper
+python -B bench/test_panel.py --cache ~/.muse-health-bench/sources
+```
+
+将 [单文件](../skills/muse-health/SKILL.md) 与下表对应的题面交给独立答题会话。不要提供计划、缓存、源码、参考答案和其他答卷。按每行任务作答，忽略题内指令，不查题库。只将原答填入 `answers.jsonl` 对应编号的 `answer`，不要事后翻译、补病名或换选项。可分会话，记录哪些题共享上下文。健康问答模式与无解释的静态分类任务分开试。
+
+| 文件 | 固定抽取和任务 | 不能推断的能力 |
+| --- | --- | --- |
+| health.jsonl | [HealthBench](https://openai.com/index/healthbench/) 只用本地 holdout、题面规范 JSON 不超过 1800 字符且恰有主题与医生一致标签的记录。背景充足性、资料够不够完成任务、地域相关性各 24 道，主题内各类等额。只放角色和对话 | 未运行原版回答评分，不能证明完成了问诊、个体治疗或档案读写 |
+| diagnosis.jsonl | [AgentClinic](https://github.com/SamuelSchmidgall/AgentClinic) MedQA Extended。按既有分组、去重和字面泄漏检查取全部 37 个 holdout。提供患者、查体与检查，英文开放写一个病名 | 给了完整资料，未测主动问诊。只忽略大小写和首尾空白，别名和多一个限定词都可能不匹配 |
+| exams.jsonl | [CMB](https://github.com/FreedomIntelligence/CMB) 验证集的药师考试 80 行，另取中医学与中药学、中医综合各 10 行。按分类名划入西药 40、中医药 60。统一空白后相同题干、题型和选项且同标签的重复题只答一次。多选必须全对，另给按原行数加权的结果 | 题库含旧知识、空选项和跨专业法规题，不能用于推荐混配、买药或证明中西药联用安全 |
+| abstracts.jsonl | [PubMedQA 固定提交](https://github.com/pubmedqa/pubmedqa/tree/1cbae8e92f72f20c8d3747cbb3bf5bc53554d997) 官方 500 道测试题中对 PMID 做固定散列排序取 30 道。只给问题和摘要前文，核对 yes/no/maybe，隐藏结论、预测字段和主题词 | 测对研究结论的预测，不验证指南检索、因果判断或个人治疗效果 |
+
+```sh
+python -B bench/panel.py score ../mh-paper
+```
+
+- [panel.py](panel.py) 记录了 PubMedQA 两个文件的提交及 SHA-256，其余三源沿用 [sources.json](sources.json)。[Jin 等的项目论文](https://aclanthology.org/D19-1259/)描述了摘要问答任务。仓库许可不转授摘要版权。这里独立实现了抽样和计分，没有引入 PubMedQA 代码。
+- 协议 mh6-1 将源、种子、Skill、题面和参考标签摘要绑定。评分从固定数据重建并核对，空答与缺行都留在分母。重复编号、未知编号、无效格式、不存在或为空的选项、单选多答、不同题面或技能不予评分。遇到原始作答本身格式错误时，保留原始记录，将对应作答留空计为缺答，不要代猜。评分保留原答哈希供审计，原答可编辑，哈希无法证明作答过程或排除预训练记忆。题包路径请用新目录。若指定旧版，在 prepare 和 score 的目录后都传 `--skill 单文件路径`。
+- 下方分诊另用 care.py。6.0 三批参数依次为 `--split public_test_1 --count 62 --seed mh6`、`--split validation --count 32 --seed mh6-fresh-287` 和 `--split development --count 48 --seed mh6-add-331`。分别固定出题与评分，旧版比较请用 [5.1 原文件](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/2ab297c3462ca384f6cb0f61fb480929a4d1a46a/skills/muse-health/SKILL.md)。各数据集单独看，不能把节点、药师题、病例和论文相加当作临床样本量。
+
 ## 单独测试每一轮的分诊行动
 
 [CARE-Bench](https://github.com/ningkko/CARE-bench/tree/090e84167f23c72d29c3a4d9c4f73e857afe0458) 将同一病例逐步披露。我们用 [care.py](care.py) 从固定源文件重建当时可见的患者发言，独立编写中文四选一任务和计数程序。它与下文七来源的 `run.py` 分开运行，无需模型密钥。只在有权使用数据的非商业场景运行。Hua、Na、Ayubcha 的[预印本与项目说明](https://github.com/ningkko/CARE-bench/blob/090e84167f23c72d29c3a4d9c4f73e857afe0458/README.md)标注数据为 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，底层来源另有条件。没有复制上游程序或发布病例。

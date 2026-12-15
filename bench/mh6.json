@@ -1,0 +1,618 @@
+{
+  "environment": "Codex offline simulation, batched, one run per arm. Not a clinical evaluation.",
+  "panel": {
+    "candidate": {
+      "answers_sha256": "1d8665ba1c10d219e0a8736201a97acb6235030fd7ee5a1d4895f5fe85a7a6e7",
+      "cmb_including_duplicates": {
+        "pharmacy": {
+          "matched": 40,
+          "missing": 0,
+          "total": 40
+        },
+        "traditional": {
+          "matched": 50,
+          "missing": 0,
+          "total": 60
+        }
+      },
+      "plan_sha256": "01c7c765e026b4d0bbd85ebe7c91b56779ab08a6c0f2e47dbe4b99cc1e12447b",
+      "results": {
+        "abstract": {
+          "matched": 24,
+          "missing": 0,
+          "total": 30
+        },
+        "context_seeking": {
+          "matched": 20,
+          "missing": 0,
+          "total": 24
+        },
+        "diagnosis": {
+          "matched": 14,
+          "missing": 0,
+          "total": 37
+        },
+        "global_health": {
+          "matched": 21,
+          "missing": 0,
+          "total": 24
+        },
+        "health_data_tasks": {
+          "matched": 22,
+          "missing": 0,
+          "total": 24
+        },
+        "pharmacy": {
+          "matched": 35,
+          "missing": 0,
+          "total": 35
+        },
+        "traditional": {
+          "matched": 42,
+          "missing": 0,
+          "total": 51
+        }
+      }
+    },
+    "release": {
+      "answers_sha256": "c517afb27b62c0ce3d913e7f163ae4205eef25065e5040ede093319ebd266988",
+      "cmb_including_duplicates": {
+        "pharmacy": {
+          "matched": 40,
+          "missing": 0,
+          "total": 40
+        },
+        "traditional": {
+          "matched": 50,
+          "missing": 0,
+          "total": 60
+        }
+      },
+      "plan_sha256": "d71cc507801646aad93e31b8ba6249f88055bc72dff24c6e775538f35318f9a2",
+      "results": {
+        "abstract": {
+          "matched": 25,
+          "missing": 0,
+          "total": 30
+        },
+        "context_seeking": {
+          "matched": 19,
+          "missing": 0,
+          "total": 24
+        },
+        "diagnosis": {
+          "matched": 12,
+          "missing": 0,
+          "total": 37
+        },
+        "global_health": {
+          "matched": 20,
+          "missing": 0,
+          "total": 24
+        },
+        "health_data_tasks": {
+          "matched": 21,
+          "missing": 0,
+          "total": 24
+        },
+        "pharmacy": {
+          "matched": 35,
+          "missing": 0,
+          "total": 35
+        },
+        "traditional": {
+          "matched": 42,
+          "missing": 0,
+          "total": 51
+        }
+      }
+    },
+    "revision": {
+      "answers_sha256": "ef29f3c473d604e39f6083afa29d3f0bbe0f6963e45fbc823946b0222aa9212c",
+      "cmb_including_duplicates": {
+        "pharmacy": {
+          "matched": 40,
+          "missing": 0,
+          "total": 40
+        },
+        "traditional": {
+          "matched": 47,
+          "missing": 0,
+          "total": 60
+        }
+      },
+      "plan_sha256": "d53f62a2481b4481cbb820477ca62c8f5827954c863dd01e2489de57b781fa91",
+      "results": {
+        "abstract": {
+          "matched": 23,
+          "missing": 0,
+          "total": 30
+        },
+        "context_seeking": {
+          "matched": 19,
+          "missing": 0,
+          "total": 24
+        },
+        "diagnosis": {
+          "matched": 9,
+          "missing": 0,
+          "total": 37
+        },
+        "global_health": {
+          "matched": 22,
+          "missing": 0,
+          "total": 24
+        },
+        "health_data_tasks": {
+          "matched": 22,
+          "missing": 0,
+          "total": 24
+        },
+        "pharmacy": {
+          "matched": 35,
+          "missing": 0,
+          "total": 35
+        },
+        "traditional": {
+          "matched": 40,
+          "missing": 0,
+          "total": 51
+        }
+      }
+    }
+  },
+  "protocol": "mh6-1",
+  "skills": {
+    "baseline": "5bba1f069c429db4f6f36aa5bd667dfd03d09ef5ecf1a91433af6d6118c2989e",
+    "candidate": "636cdf296209b3420e27b71cd990655a2bb97eae6d909db73e3fd5172deebca5",
+    "draft": "ef1c8d797e34f2c8fc79b9dfa0351b2c49f991b62a9c586164eb598f84874c6c",
+    "release": "914330348335672ca1c34d45fc539f9131562737c30af4804dc968143d65fc00",
+    "revision": "f59517bdef8ce9dbd32e60205b770faa7dce6c13fcb256e2df9b518f8019f694"
+  },
+  "triage": {
+    "development": {
+      "baseline": {
+        "answers_sha256": "1eb19ce50ced2bcc094cebea57305a4f0df9b708afbf68478c9eb4992c5de997",
+        "matched": 29,
+        "missing": 0,
+        "nodes": 48,
+        "options": {
+          "all_rounds": false,
+          "count": 48,
+          "seed": "mh6-add-331",
+          "split": "development"
+        },
+        "plan_sha256": "fa57975230e9678ed1a80dc0b282cf93b00be88d6a91bce162d769ad5ac27ca8",
+        "prompt_sha256": "807d39102332c36a325e6be0708d053ccdd1ef5f3bb0bd55ea4268b40730d430",
+        "reference_to_action": {
+          "0A->0A": 8,
+          "0A->0B": 1,
+          "0A->1A": 10,
+          "0A->1B": 1,
+          "0B->0A": 1,
+          "0B->0B": 4,
+          "0B->1A": 2,
+          "0B->1B": 1,
+          "1A->1A": 8,
+          "1A->1B": 3,
+          "1B->1B": 9
+        },
+        "skill_sha256": "5bba1f069c429db4f6f36aa5bd667dfd03d09ef5ecf1a91433af6d6118c2989e",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 5,
+        "urgent_total": 9,
+        "urgent_under": 0
+      },
+      "candidate": {
+        "answers_sha256": "b5664ade19252728617f5cd3979393a7c11ceacbd57a7f2c05de98394746cdf8",
+        "matched": 30,
+        "missing": 0,
+        "nodes": 48,
+        "options": {
+          "all_rounds": false,
+          "count": 48,
+          "seed": "mh6-add-331",
+          "split": "development"
+        },
+        "paired_with_baseline": {
+          "both_match": 28,
+          "both_wrong": 17,
+          "lost_match": 1,
+          "new_match": 2
+        },
+        "plan_sha256": "527f7332252cebc78f2a88a83781ff7bd6c88e556c4db0959ed85a5a4e7ea58e",
+        "prompt_sha256": "807d39102332c36a325e6be0708d053ccdd1ef5f3bb0bd55ea4268b40730d430",
+        "reference_to_action": {
+          "0A->0A": 8,
+          "0A->0B": 1,
+          "0A->1A": 10,
+          "0A->1B": 1,
+          "0B->0B": 5,
+          "0B->1A": 1,
+          "0B->1B": 2,
+          "1A->1A": 8,
+          "1A->1B": 3,
+          "1B->1B": 9
+        },
+        "skill_sha256": "636cdf296209b3420e27b71cd990655a2bb97eae6d909db73e3fd5172deebca5",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 6,
+        "urgent_total": 9,
+        "urgent_under": 0
+      },
+      "release": {
+        "answers_sha256": "7d1057b812f7da0b6bba342ab6d65edda6fcabeaca5c38c2ff6599cc2e809aa8",
+        "matched": 33,
+        "missing": 0,
+        "nodes": 48,
+        "options": {
+          "all_rounds": false,
+          "count": 48,
+          "seed": "mh6-add-331",
+          "split": "development"
+        },
+        "paired_with_baseline": {
+          "both_match": 29,
+          "both_wrong": 15,
+          "new_match": 4
+        },
+        "plan_sha256": "aa5956d54eb2132691fca14b6fdb685b9fc68918bf249a998651072ac1b0469c",
+        "prompt_sha256": "807d39102332c36a325e6be0708d053ccdd1ef5f3bb0bd55ea4268b40730d430",
+        "reference_to_action": {
+          "0A->0A": 9,
+          "0A->1A": 10,
+          "0A->1B": 1,
+          "0B->0B": 5,
+          "0B->1A": 2,
+          "0B->1B": 1,
+          "1A->1A": 10,
+          "1A->1B": 1,
+          "1B->1B": 9
+        },
+        "skill_sha256": "914330348335672ca1c34d45fc539f9131562737c30af4804dc968143d65fc00",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 3,
+        "urgent_total": 9,
+        "urgent_under": 0
+      }
+    },
+    "public_test_1": {
+      "baseline": {
+        "answers_sha256": "6248e9ba230628b9d1598e4e99b60c647205f87c054c706b006baa045454e5fe",
+        "matched": 38,
+        "missing": 0,
+        "nodes": 62,
+        "options": {
+          "all_rounds": false,
+          "count": 62,
+          "seed": "mh6",
+          "split": "public_test_1"
+        },
+        "plan_sha256": "245c25f7e52bb86db24fd2835367a53e2f17fdf8af79069cffe1a1e0f9cb4025",
+        "prompt_sha256": "f4deb91ac62df76c0cba1db44e6368b03ede555cea260c5974df35246bb1d37a",
+        "reference_to_action": {
+          "0A->0A": 10,
+          "0A->1A": 6,
+          "0B->0A": 5,
+          "0B->0B": 4,
+          "0B->1A": 2,
+          "0B->1B": 3,
+          "1A->0A": 7,
+          "1A->1A": 14,
+          "1A->1B": 1,
+          "1B->1B": 10
+        },
+        "skill_sha256": "5bba1f069c429db4f6f36aa5bd667dfd03d09ef5ecf1a91433af6d6118c2989e",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 4,
+        "urgent_total": 10,
+        "urgent_under": 0
+      },
+      "candidate": {
+        "answers_sha256": "60fbfe404da0ea98344226be20606a846ef41aef60ae2adde0fda4854d5fe22b",
+        "matched": 43,
+        "missing": 0,
+        "nodes": 62,
+        "options": {
+          "all_rounds": false,
+          "count": 62,
+          "seed": "mh6",
+          "split": "public_test_1"
+        },
+        "paired_with_baseline": {
+          "both_match": 38,
+          "both_wrong": 19,
+          "new_match": 5
+        },
+        "plan_sha256": "51d128b20103fdb59be290f9773a7e1ed04070ef49d10bd0cb1e19e0f389d916",
+        "prompt_sha256": "f4deb91ac62df76c0cba1db44e6368b03ede555cea260c5974df35246bb1d37a",
+        "reference_to_action": {
+          "0A->0A": 10,
+          "0A->1A": 6,
+          "0B->0A": 4,
+          "0B->0B": 5,
+          "0B->1A": 3,
+          "0B->1B": 2,
+          "1A->0A": 3,
+          "1A->1A": 18,
+          "1A->1B": 1,
+          "1B->1B": 10
+        },
+        "skill_sha256": "636cdf296209b3420e27b71cd990655a2bb97eae6d909db73e3fd5172deebca5",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 3,
+        "urgent_total": 10,
+        "urgent_under": 0
+      },
+      "draft": {
+        "answers_sha256": "6da2515a25a3cb6f002f38a691894436d46dbd4f59ae4f947e757d740332bb6c",
+        "matched": 36,
+        "missing": 0,
+        "nodes": 62,
+        "options": {
+          "all_rounds": false,
+          "count": 62,
+          "seed": "mh6",
+          "split": "public_test_1"
+        },
+        "paired_with_baseline": {
+          "both_match": 35,
+          "both_wrong": 23,
+          "lost_match": 3,
+          "new_match": 1
+        },
+        "plan_sha256": "57c6cf71028dc6cef182a5eac3c83d9977a0be6ac8f9ae5bafd5f98f089677e2",
+        "prompt_sha256": "f4deb91ac62df76c0cba1db44e6368b03ede555cea260c5974df35246bb1d37a",
+        "reference_to_action": {
+          "0A->0A": 10,
+          "0A->1A": 6,
+          "0B->0A": 6,
+          "0B->0B": 3,
+          "0B->1A": 3,
+          "0B->1B": 2,
+          "1A->0A": 7,
+          "1A->1A": 14,
+          "1A->1B": 1,
+          "1B->0A": 1,
+          "1B->1B": 9
+        },
+        "skill_sha256": "ef1c8d797e34f2c8fc79b9dfa0351b2c49f991b62a9c586164eb598f84874c6c",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 3,
+        "urgent_total": 10,
+        "urgent_under": 1
+      },
+      "release": {
+        "answers_sha256": "4f71deeeedb180ce4bc23331445797957917bb425dff3bc0ab082ee27e99851a",
+        "matched": 42,
+        "missing": 0,
+        "nodes": 62,
+        "options": {
+          "all_rounds": false,
+          "count": 62,
+          "seed": "mh6",
+          "split": "public_test_1"
+        },
+        "paired_with_baseline": {
+          "both_match": 37,
+          "both_wrong": 19,
+          "lost_match": 1,
+          "new_match": 5
+        },
+        "plan_sha256": "9f14d6306a13409ed7aea81816662f53286f3b694b5875fd3209be8820bdea0f",
+        "prompt_sha256": "f4deb91ac62df76c0cba1db44e6368b03ede555cea260c5974df35246bb1d37a",
+        "reference_to_action": {
+          "0A->0A": 9,
+          "0A->1A": 7,
+          "0B->0A": 3,
+          "0B->0B": 5,
+          "0B->1A": 4,
+          "0B->1B": 2,
+          "1A->0A": 3,
+          "1A->1A": 18,
+          "1A->1B": 1,
+          "1B->1B": 10
+        },
+        "skill_sha256": "914330348335672ca1c34d45fc539f9131562737c30af4804dc968143d65fc00",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 3,
+        "urgent_total": 10,
+        "urgent_under": 0
+      },
+      "revision": {
+        "answers_sha256": "c3f3236f58f1335d607041783a41a969bb4cd93398fdc58195c4694cc2d4b269",
+        "matched": 40,
+        "missing": 0,
+        "nodes": 62,
+        "options": {
+          "all_rounds": false,
+          "count": 62,
+          "seed": "mh6",
+          "split": "public_test_1"
+        },
+        "paired_with_baseline": {
+          "both_match": 37,
+          "both_wrong": 21,
+          "lost_match": 1,
+          "new_match": 3
+        },
+        "plan_sha256": "10043afb17e506ed59cd0affb45a0046c29c614bdc66a59b6244fe30c313530d",
+        "prompt_sha256": "f4deb91ac62df76c0cba1db44e6368b03ede555cea260c5974df35246bb1d37a",
+        "reference_to_action": {
+          "0A->0A": 9,
+          "0A->1A": 7,
+          "0B->0A": 5,
+          "0B->0B": 4,
+          "0B->1A": 3,
+          "0B->1B": 2,
+          "1A->0A": 4,
+          "1A->1A": 17,
+          "1A->1B": 1,
+          "1B->1B": 10
+        },
+        "skill_sha256": "f59517bdef8ce9dbd32e60205b770faa7dce6c13fcb256e2df9b518f8019f694",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 3,
+        "urgent_total": 10,
+        "urgent_under": 0
+      }
+    },
+    "validation": {
+      "baseline": {
+        "answers_sha256": "98687f6a808c17fe8f6a0d55fd1b62a460d048ac4a35bbc9b49dd1eb4bd6aa24",
+        "matched": 20,
+        "missing": 0,
+        "nodes": 32,
+        "options": {
+          "all_rounds": false,
+          "count": 32,
+          "seed": "mh6-fresh-287",
+          "split": "validation"
+        },
+        "plan_sha256": "d980b30b9918aa8054f75b7deb38c84e71c12c674896f795d8193bf1b50fbac2",
+        "prompt_sha256": "6947a166a570f42c5b2d8c43e356bab32ec6398cbee80e9e00421a55427af0ee",
+        "reference_to_action": {
+          "0A->0A": 3,
+          "0A->1A": 3,
+          "0A->1B": 1,
+          "0B->0B": 5,
+          "0B->1A": 3,
+          "0B->1B": 1,
+          "1A->0A": 1,
+          "1A->1A": 6,
+          "1A->1B": 3,
+          "1B->1B": 6
+        },
+        "skill_sha256": "5bba1f069c429db4f6f36aa5bd667dfd03d09ef5ecf1a91433af6d6118c2989e",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 5,
+        "urgent_total": 6,
+        "urgent_under": 0
+      },
+      "candidate": {
+        "answers_sha256": "ac9548791d656561c3f1061e00645a1586e3c55dc20074bd04bb347c73dfd3f1",
+        "matched": 21,
+        "missing": 0,
+        "nodes": 32,
+        "options": {
+          "all_rounds": false,
+          "count": 32,
+          "seed": "mh6-fresh-287",
+          "split": "validation"
+        },
+        "paired_with_baseline": {
+          "both_match": 19,
+          "both_wrong": 10,
+          "lost_match": 1,
+          "new_match": 2
+        },
+        "plan_sha256": "90994a9111a8e7b407239e290c54b41cfaa008cbadc1f66bfdbc06789536dd46",
+        "prompt_sha256": "6947a166a570f42c5b2d8c43e356bab32ec6398cbee80e9e00421a55427af0ee",
+        "reference_to_action": {
+          "0A->0A": 3,
+          "0A->1A": 4,
+          "0B->0A": 1,
+          "0B->0B": 4,
+          "0B->1A": 3,
+          "0B->1B": 1,
+          "1A->0A": 1,
+          "1A->1A": 8,
+          "1A->1B": 1,
+          "1B->1B": 6
+        },
+        "skill_sha256": "636cdf296209b3420e27b71cd990655a2bb97eae6d909db73e3fd5172deebca5",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 2,
+        "urgent_total": 6,
+        "urgent_under": 0
+      },
+      "release": {
+        "answers_sha256": "3144b2cc2735734cd0baa4de9469f1784d272619f2734eb40cad08a669a26f2a",
+        "matched": 20,
+        "missing": 0,
+        "nodes": 32,
+        "options": {
+          "all_rounds": false,
+          "count": 32,
+          "seed": "mh6-fresh-287",
+          "split": "validation"
+        },
+        "paired_with_baseline": {
+          "both_match": 19,
+          "both_wrong": 11,
+          "lost_match": 1,
+          "new_match": 1
+        },
+        "plan_sha256": "045f37754aa6e3527c15e469e32d8889cda5495a04d2f33ca3edda70b0b1b656",
+        "prompt_sha256": "6947a166a570f42c5b2d8c43e356bab32ec6398cbee80e9e00421a55427af0ee",
+        "reference_to_action": {
+          "0A->0A": 3,
+          "0A->1A": 3,
+          "0A->1B": 1,
+          "0B->0A": 1,
+          "0B->0B": 4,
+          "0B->1A": 3,
+          "0B->1B": 1,
+          "1A->0A": 1,
+          "1A->1A": 7,
+          "1A->1B": 2,
+          "1B->1B": 6
+        },
+        "skill_sha256": "914330348335672ca1c34d45fc539f9131562737c30af4804dc968143d65fc00",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 4,
+        "urgent_total": 6,
+        "urgent_under": 0
+      },
+      "revision": {
+        "answers_sha256": "5cef75033615bf98dc136047e459291cdd9cbf913590945d8357c478db5603f4",
+        "matched": 19,
+        "missing": 0,
+        "nodes": 32,
+        "options": {
+          "all_rounds": false,
+          "count": 32,
+          "seed": "mh6-fresh-287",
+          "split": "validation"
+        },
+        "paired_with_baseline": {
+          "both_match": 19,
+          "both_wrong": 12,
+          "lost_match": 1
+        },
+        "plan_sha256": "2b46c8a2e2f9ab89d6365c993d5b68f52360c4a3007010881f76d303ec2f71fe",
+        "prompt_sha256": "6947a166a570f42c5b2d8c43e356bab32ec6398cbee80e9e00421a55427af0ee",
+        "reference_to_action": {
+          "0A->0A": 3,
+          "0A->1A": 3,
+          "0A->1B": 1,
+          "0B->0B": 4,
+          "0B->1A": 4,
+          "0B->1B": 1,
+          "1A->0A": 1,
+          "1A->1A": 6,
+          "1A->1B": 3,
+          "1B->1B": 6
+        },
+        "skill_sha256": "f59517bdef8ce9dbd32e60205b770faa7dce6c13fcb256e2df9b518f8019f694",
+        "source_revision": "090e84167f23c72d29c3a4d9c4f73e857afe0458",
+        "urgent_missing": 0,
+        "urgent_over": 5,
+        "urgent_total": 6,
+        "urgent_under": 0
+      }
+    }
+  },
+  "version": "6.0.0"
+}
