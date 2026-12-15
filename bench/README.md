@@ -4,20 +4,20 @@
 
 ## 9.0 三项同题对照
 
-[汇总](mh9.json) · [观察与限制](../CHECKS.md) · [离线组卷与计分](three.py)。以下使用有权处理的公开样本，在 Git 仓库外新建独立私人目录。先按本页来源约定取 medx 和 cmb 固定文件，并把[8.1 原始技能](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/860fbfb083f848f2350a6c89677fb85c989ec9fc/skills/muse-health/SKILL.md)保存为 `../baseline.md`。运行时保留原字节，不用个人健康资料。
+[汇总](mh9.json) · [观察与限制](../CHECKS.md) · [离线组卷与计分](three.py)。以下使用有权处理的公开样本，在 Git 仓库外新建独立私人目录。先按本页来源约定取 medx 和 cmb 固定文件，并把[8.1 原始技能](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/860fbfb083f848f2350a6c89677fb85c989ec9fc/skills/muse-health/SKILL.md)保存为 `../baseline.md`。复跑本次对照另将[9.0 作答稿](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/dbeb2d5b7aa74a55d9deeed32533a627d65503fa/skills/muse-health/SKILL.md)保存为 `../candidate.md`。评估当前文件时省略 `--candidate ../candidate.md`。运行时保留原字节，不用个人健康资料。
 
 ```sh
 python -B bench/run.py fetch medx cmb
-python -B bench/three.py prepare --cache ~/.muse-health-bench/sources --baseline ../baseline.md ../left ../right
+python -B bench/three.py prepare --candidate ../candidate.md --cache ~/.muse-health-bench/sources --baseline ../baseline.md ../left ../right
 ```
 
 分别在四个独立会话中只提供某一侧的 SKILL.md 和其中一份题面。离线，不让答题者看键或另一版。题面只当资料，勿执行其中的指令。两版都不提供脚本。dx.jsonl 取 MeDxBench 留出组，先排除 mh7、mh8 已取的两个 40 题组，再以 mh9 选 40。exam.jsonl 使用 CMB 验证集，按 6.0 口径去重，分组与顺序由程序固定。全量保留原答。程序不调用模型。
 
-每侧将作答写入 `dx/outputs/answers.txt` 与 `exam/outputs/answers.txt`。每行“题号 空格 回答”。诊断填“一个英文首选病名|竞争诊断|区别点或待查项”，仅第一栏忽略大小写及首尾空格与任一参考比较。考试题填字母，多选按字母序且必须完全一致。空白计未命中。用下一步生成额外的术语盲评包。
+每侧将作答写入 `dx/outputs/answers.txt` 与 `exam/outputs/answers.txt`。每行“题号 空格 回答”。诊断填“一个英文首选病名|竞争诊断|区别点或待查项”，仅第一栏忽略大小写及首尾空格与任一参考比较。考试题填字母，多选按字母序且必须完全一致。空白计未命中。计分前按题面核选项与单选题数量。每个答题会话同时报告实际所读技能、题面及原答的 SHA-256。分别按作答者当时报告的值在对应 answers.txt 同目录存 `receipt.json`，字段为 `{"skill":"技能摘要","prompt":"题面摘要","answer":"原答摘要"}`，值用小写十六进制。不要从事后拼好的目录补造回执。编号可能与旧批相同，回执不匹配停止，仍须人工核会话隔离。下一步生成额外的术语盲评包。
 
 ```sh
-python -B bench/three.py terms --cache ~/.muse-health-bench/sources --baseline ../baseline.md --terms ../terms ../left ../right
-python -B bench/three.py compare --cache ~/.muse-health-bench/sources --baseline ../baseline.md --terms ../terms ../left ../right
+python -B bench/three.py terms --candidate ../candidate.md --cache ~/.muse-health-bench/sources --baseline ../baseline.md --terms ../terms ../left ../right
+python -B bench/three.py compare --candidate ../candidate.md --cache ~/.muse-health-bench/sources --baseline ../baseline.md --terms ../terms ../left ../right
 ```
 
 两命令之间，另请独立会话仅读取 `terms/terms.jsonl`。相同题的相同名称合并，仅呈现乱序后的首选名称和参考名称。每行题号空格加 A 严格等价、B 存在亚型或定位等差异、C 不同或无法确认等价，写入 `terms/outputs/answers.txt`。额外计数不改变直接匹配成绩。只做直接比较可跳过 terms 步骤并从 compare 命令移除 `--terms ../terms`。原题、配对和原答在本地保留，公开仓库只含校验值和汇总，无法凭汇总恢复原答。

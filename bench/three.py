@@ -70,7 +70,7 @@ def prepare(folder, cache, skill):
         (folder / task / "outputs").mkdir(parents=True)
 
 
-def grade(raw, key, prefix):
+def grade(raw, key, prefix, paper):
     answers = {}
     for line in raw.decode("utf-8-sig").splitlines():
         if not line.strip():
@@ -88,6 +88,8 @@ def grade(raw, key, prefix):
                               or value != "".join(sorted(set(value)))):
             raise ValueError("malformed options")
         answers[token] = value
+    if prefix == "E":
+        panel.validate_options(paper, answers)
     out = {}
     for token, (_, labels) in key.items():
         if token.startswith(prefix):
@@ -97,16 +99,31 @@ def grade(raw, key, prefix):
     return out
 
 
+def read_regular(path):
+    if not path.is_file() or path.is_symlink():
+        raise ValueError("expected regular file")
+    return path.read_bytes()
+
+
+def verify_binding(receipt, data, paper, skill_sha):
+    if receipt != dict(skill=skill_sha, prompt=sha(paper), answer=sha(data)):
+        raise ValueError("receipt does not match this prompt, skill and answer")
+
+
 def score(folder, cache, skill):
     folder = private_path(folder)
     files, key, record = packet(cache, skill)
-    if any((folder / name).read_bytes() != b for name, b in files.items()):
+    if any(read_regular(folder / name) != b for name, b in files.items()):
         raise ValueError("inputs changed")
     record["answers"], record["results"], status = {}, {}, {}
     for name, prefix in (("dx", "D"), ("exam", "E")):
-        data = (folder / name / "outputs" / "answers.txt").read_bytes()
+        parent = folder / name / "outputs"
+        data = read_regular(parent / "answers.txt")
+        paper = files[name + ".jsonl"]
+        receipt = json.loads(read_regular(parent / "receipt.json"), object_pairs_hook=care.unique_fields)
+        verify_binding(receipt, data, paper, record["skill"])
         record["answers"][name] = sha(data)
-        status.update(grade(data, key, prefix))
+        status.update(grade(data, key, prefix, paper))
     for token, (group, _) in key.items():
         totals = record["results"].setdefault(group, dict(total=0, matched=0, missing=0))
         totals["total"] += 1
@@ -115,9 +132,9 @@ def score(folder, cache, skill):
     return record, status, key
 
 
-def paired(before, after, cache, baseline):
+def paired(before, after, cache, baseline, candidate=SKILL):
     left, a, key = score(before, cache, baseline)
-    right, b, other = score(after, cache, SKILL)
+    right, b, other = score(after, cache, candidate)
     if key != other or left["prompts"] != right["prompts"] or left["skill"] == right["skill"]:
         raise ValueError("invalid comparison")
     counts = {}
@@ -130,7 +147,7 @@ def terms(before, after, cache, result):
     _, key = build(cache)
     groups = {}
     for side, folder in (("before", before), ("after", after)):
-        raw = (private_path(folder) / "dx/outputs/answers.txt").read_bytes()
+        raw = read_regular(private_path(folder) / "dx/outputs/answers.txt")
         if sha(raw) != result[side]["answers"]["dx"]:
             raise ValueError("response changed")
         for line in raw.decode("utf-8-sig").splitlines():
@@ -171,15 +188,16 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=("prepare", "compare", "terms"))
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--baseline", type=Path, required=True)
+    parser.add_argument("--candidate", type=Path, default=SKILL)
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     parser.add_argument("--terms", type=Path)
     args = parser.parse_args()
     if args.action == "prepare":
         prepare(args.before, args.cache, args.baseline)
-        prepare(args.after, args.cache, SKILL)
+        prepare(args.after, args.cache, args.candidate)
     else:
-        result = paired(args.before, args.after, args.cache, args.baseline)
+        result = paired(args.before, args.after, args.cache, args.baseline, args.candidate)
         if args.action == "terms" and args.terms is None:
             parser.error("terms needs --terms DIRECTORY")
         if args.terms is not None:
@@ -189,8 +207,8 @@ if __name__ == "__main__":
                 (dest / "outputs").mkdir(parents=True, exist_ok=False)
                 write_new(dest / "terms.jsonl", data)
             else:
-                if data != (dest / "terms.jsonl").read_bytes():
+                if data != read_regular(dest / "terms.jsonl"):
                     raise ValueError("term packet changed")
-                review = equivalence((dest / "outputs/answers.txt").read_bytes(), mapping)
+                review = equivalence(read_regular(dest / "outputs/answers.txt"), mapping)
                 result["terminology"] = dict(**review, inputs=sha(data))
         print(json.dumps(result, ensure_ascii=False, indent=2))

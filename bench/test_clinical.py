@@ -121,6 +121,17 @@ class Pharmacy(unittest.TestCase):
         self.assertEqual(r["outside_or_not_taken"], [4, 5, 6])
         self.assertIsNone(local.exposure(dict(events=[e(3, None)]))["known_mg"])
 
+    def test_malformed_excluded_events(self):
+        e = self.event
+        for state in ("taken", "planned", "skipped", "unknown"):
+            with self.assertRaises(ValueError):
+                local.exposure(dict(events=[e(1, 1500, state, mg="1 g")]))
+        for state in ("planned", "skipped", "unknown"):
+            with self.assertRaises(ValueError):
+                local.exposure(dict(events=[e(1, None, state, units="0")]))
+        self.assertEqual(local.exposure(dict(events=[e(2, None, "skipped", None, None)]))
+                         ["outside_or_not_taken"], [2])
+
     def test_no_silent_conversion(self):
         e = self.event
         for events in ([e(1, 60), e(1, 60)], [e(1, -1)], [e(2, 90, mg="1 g")],
@@ -160,11 +171,22 @@ class Interface(unittest.TestCase):
     def test_scoring(self):
         key = {"D01": ("diagnosis", ["Example"]), "E01": ("traditional", ["AD"]),
                "E02": ("pharmacy", ["B"])}
-        self.assertEqual(three.grade(b"D01 example|other|missing", key, "D"), {"D01": "hit"})
-        self.assertEqual(three.grade(b"E01 A", key, "E"), {"E01": "miss", "E02": "blank"})
-        for bad in (b"E01 AD\nE01 AD", b"E01 DA", b"E01 Z", b"E03 A"):
+        paper = three.care.jsonl([
+            dict(id="E01", input=dict(question_type="多项选择题", option={"A": "a", "D": "d"})),
+            dict(id="E02", input=dict(question_type="单项选择题", option={"A": "a", "B": "b", "C": ""}))])
+        self.assertEqual(three.grade(b"D01 example|other|missing", key, "D", b""), {"D01": "hit"})
+        self.assertEqual(three.grade(b"E01 A", key, "E", paper), {"E01": "miss", "E02": "blank"})
+        for bad in (b"E01 AD\nE01 AD", b"E01 DA", b"E01 Z", b"E03 A", b"E01 H", b"E02 AB", b"E02 C"):
             with self.assertRaises(ValueError):
-                three.grade(bad, key, "E")
+                three.grade(bad, key, "E", paper)
+
+    def test_answer_binding(self):
+        record = dict(prompt=three.sha(b"questions"), skill="skill", answer=three.sha(b"answers"))
+        three.verify_binding(record, b"answers", b"questions", "skill")
+        for answer, prompt, skill in [(b"old", b"questions", "skill"), (b"answers", b"old", "skill"),
+                                      (b"answers", b"questions", "old")]:
+            with self.assertRaises(ValueError):
+                three.verify_binding(record, answer, prompt, skill)
 
 
 if __name__ == "__main__":

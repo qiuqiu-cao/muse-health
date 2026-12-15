@@ -23,9 +23,9 @@ FILES = {
     "scripts/muse_db.py": ("integrations/muse_db.py",
                            "b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f"),
     "scripts/clinical.py": ("integrations/clinical.py",
-                            "62a134cb93be855b3715d31c029eb2720ba33f3e584d4bbef9450474ad97bb41"),
+                            "a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf"),
     "SKILL.md": ("skills/muse-health/SKILL.md",
-                 "071cc22811bffef4cc14fed3b0abb01350d2f09f5f1ca06fd29479147fb1797d"),
+                 "627eba991910dccf2c01957e63c272120f9c6c6e27800d54679ee44f61085bba"),
 }
 PREVIOUS = {
     "f438964d7ea78bafcafb38ce4654f0ad47feba4f636323ee76e4d85d6e783810",  # 8.1

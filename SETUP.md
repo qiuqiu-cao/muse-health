@@ -5,7 +5,7 @@
 ## 完整安装
 
 1. 按技能列表确认原有 `muse-health` 目录。首次安装用宿主支持的位置，例如 `~/workspace/custom-skills/muse-health`。父目录必须已存在。用户只允许读网页、不能运行 Python 或没有校验能力时，跳到下方“仅使用技能正文”。不要自行安装程序或绕过限制。
-2. 从本说明所在的同一 GitHub 提交取 [install.py](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/install.py) 到独立临时目录。固定提交时把链接的 `main` 换成对应 40 位提交号。核对下载的原始字节，SHA-256 必须等于 `793faa8eaaa083920019705f6dab14db05aed7c3fa7801d8c47b733751ef3a6a`。不符、截断或不能确认来源，停止执行。仅限有用户授权的环境，按宿主规则审查后运行。不要将网络内容直接管道传入解释器。
+2. 从本说明所在的同一 GitHub 提交取 [install.py](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/main/install.py) 到独立临时目录。固定提交时把链接的 `main` 换成对应 40 位提交号。核对下载的原始字节，SHA-256 必须等于 `1c2c055e9bca922bbd5afbfa9837fb5dd22d1282b6b0017c58c5f136e02fb144`。不符、截断或不能确认来源，停止执行。仅限有用户授权的环境，按宿主规则审查后运行。不要将网络内容直接管道传入解释器。
 3. 在临时目录使用下列命令，`TARGET` 替换为宿主确认的绝对路径，`REV` 换成同一完整提交号（只给了主分支链接时为 `main`）。示例采用上文的路径。优先使用独立参数数组。未授权升级则省略 `--upgrade`。
 
 ```sh
@@ -19,13 +19,13 @@ python3 -I -B -X utf8 install.py --target "$TARGET" --verify
 
 | 目标文件 | SHA-256，按原始字节 |
 | --- | --- |
-| `SKILL.md` | `071cc22811bffef4cc14fed3b0abb01350d2f09f5f1ca06fd29479147fb1797d` |
-| `scripts/clinical.py` | `62a134cb93be855b3715d31c029eb2720ba33f3e584d4bbef9450474ad97bb41` |
+| `SKILL.md` | `627eba991910dccf2c01957e63c272120f9c6c6e27800d54679ee44f61085bba` |
+| `scripts/clinical.py` | `a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf` |
 | `scripts/muse_db.py` | `b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f` |
 | `scripts/source_check.py` | `0143a1ffa4b7df9f67321079fe239be46a20805e70c14b3a1e1bc45d9d2be993` |
 | `scripts/hk_registry.py` | `83684362dc47f3721dda85afb54ea4e9e940d450a147225493f0e4a2b5959491` |
 
-**手动初装**　如宿主支持上传技能包，亦可用[五文件 ZIP](https://github.com/qiuqiu-cao/muse-health/releases/download/v9.0.0/muse-health.zip)，SHA-256 为 `5d8c738dacd89afd259d3f93ca73953d6c17d96492db38adfcd5ac4804c2fe69`。先核摘要和清单，仅解压到空的独立目录，避免重复嵌套 `muse-health`。核对五项后按宿主支持的方式导入，不能覆盖已有目录。不要上传整个源码仓库。哈希用于校验文件一致性，需信任所选发布来源。
+**手动初装**　如宿主支持上传技能包，亦可用[五文件 ZIP](https://github.com/qiuqiu-cao/muse-health/releases/download/v9.0.0/muse-health.zip)，SHA-256 为 `b9716b51d9cbb4c4694f5dfd516c8cbf7e0fdc200453bf7cf359885600a12016`。先核摘要和清单，仅解压到空的独立目录，避免重复嵌套 `muse-health`。核对五项后按宿主支持的方式导入，不能覆盖已有目录。不要上传整个源码仓库。哈希用于校验文件一致性，需信任所选发布来源。
 
 ## 仅使用技能正文
 

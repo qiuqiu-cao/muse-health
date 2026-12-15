@@ -182,14 +182,16 @@ def exposure(obj):
         seen.add(token)
         require(ago is None or (type(ago) is int and 0 <= ago <= 525600))
         require(state in ("taken", "unknown", "planned", "skipped"))
+        # Even a skipped event must not silently accept an invalid supplied quantity.
+        mg = None if row["mg"] is None else number(row["mg"])
+        units = None if row["units"] is None else number(row["units"])
+        require((mg is None or mg > 0) and (units is None or units > 0))
         if state in ("planned", "skipped") or (ago is not None and ago > 1440):
             outside.append(token)
             continue
-        if state == "unknown" or ago in (None, 1440) or None in (row["mg"], row["units"]):
+        if state == "unknown" or ago in (None, 1440) or mg is None or units is None:
             unresolved.append(token)
             continue
-        mg, units = number(row["mg"]), number(row["units"])
-        require(mg > 0 and units > 0)
         total += mg*units
         included.append(token)
     return dict(known_mg=str(total) if included else None, included=included,
