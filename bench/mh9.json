@@ -1,0 +1,105 @@
+{
+  "before": {
+    "seed": "mh9",
+    "source": {
+      "medx": "a1187e184cf1b74d8d2949ac8d071ff2c5036419",
+      "cmb": "6c8ece46097dae736c6805dd3b831e1a38c08971"
+    },
+    "prompts": {
+      "dx.jsonl": "2c256b2fbd65993e13cc10447da5308f8f874d21612e518650a3c1ed4128f5dd",
+      "exam.jsonl": "c3a5bd210dffdeb76fcf8adb522705b7c4e9d57a056c451281733f48370f9927"
+    },
+    "key": "71467036caa43552c42e2fbb327c5cd0ca610fc3455ed60e94dba8ef0d022c38",
+    "skill": "f438964d7ea78bafcafb38ce4654f0ad47feba4f636323ee76e4d85d6e783810",
+    "answers": {
+      "dx": "cda275b2ed4e6fdbdb039818b2d8612273097227df48bc7b8f5bd316ad471c34",
+      "exam": "32bb7c067be3e138033f5351c743b1f9c54fd5e3c360e265c768e9a372f3da25"
+    },
+    "results": {
+      "diagnosis": {
+        "total": 40,
+        "matched": 10,
+        "missing": 0
+      },
+      "pharmacy": {
+        "total": 35,
+        "matched": 35,
+        "missing": 0
+      },
+      "traditional": {
+        "total": 51,
+        "matched": 44,
+        "missing": 0
+      }
+    }
+  },
+  "after": {
+    "seed": "mh9",
+    "source": {
+      "medx": "a1187e184cf1b74d8d2949ac8d071ff2c5036419",
+      "cmb": "6c8ece46097dae736c6805dd3b831e1a38c08971"
+    },
+    "prompts": {
+      "dx.jsonl": "2c256b2fbd65993e13cc10447da5308f8f874d21612e518650a3c1ed4128f5dd",
+      "exam.jsonl": "c3a5bd210dffdeb76fcf8adb522705b7c4e9d57a056c451281733f48370f9927"
+    },
+    "key": "71467036caa43552c42e2fbb327c5cd0ca610fc3455ed60e94dba8ef0d022c38",
+    "skill": "071cc22811bffef4cc14fed3b0abb01350d2f09f5f1ca06fd29479147fb1797d",
+    "answers": {
+      "dx": "93741da25f803d879efd1478f3814ad65d2dd822ec7fd6b33b9ea470a7a802f3",
+      "exam": "953173e17a8456da626f4f3769cae41ef5c32b60a5b36a9b6c54503252d37b79"
+    },
+    "results": {
+      "diagnosis": {
+        "total": 40,
+        "matched": 9,
+        "missing": 0
+      },
+      "pharmacy": {
+        "total": 35,
+        "matched": 35,
+        "missing": 0
+      },
+      "traditional": {
+        "total": 51,
+        "matched": 43,
+        "missing": 0
+      }
+    }
+  },
+  "transitions": {
+    "diagnosis": {
+      "hit_to_hit": 9,
+      "miss_to_miss": 30,
+      "hit_to_miss": 1
+    },
+    "pharmacy": {
+      "hit_to_hit": 35
+    },
+    "traditional": {
+      "hit_to_hit": 42,
+      "miss_to_miss": 6,
+      "miss_to_hit": 1,
+      "hit_to_miss": 2
+    }
+  },
+  "terminology": {
+    "counts": {
+      "before": {
+        "A": 16,
+        "B": 16,
+        "C": 8,
+        "blank": 0
+      },
+      "after": {
+        "A": 15,
+        "B": 19,
+        "C": 6,
+        "blank": 0
+      }
+    },
+    "rows": 49,
+    "responses": "094b0c86325f88719e3ad21a3aae91e0a2f3cd5bddb39b1d460d92b23defa85a",
+    "inputs": "e530e66845dabe519f2c9cc8c3f17c44689e03b7b9c4e0f518c8d0fa19afe143"
+  }
+}

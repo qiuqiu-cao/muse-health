@@ -1,4 +1,4 @@
-"""Install or verify the four Muse Health files using only Python 3.10+."""
+"""Install or verify the five Muse Health files using only Python 3.10+."""
 import argparse
 import hashlib
 import os
@@ -22,10 +22,13 @@ FILES = {
                                 "0143a1ffa4b7df9f67321079fe239be46a20805e70c14b3a1e1bc45d9d2be993"),
     "scripts/muse_db.py": ("integrations/muse_db.py",
                            "b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f"),
+    "scripts/clinical.py": ("integrations/clinical.py",
+                            "62a134cb93be855b3715d31c029eb2720ba33f3e584d4bbef9450474ad97bb41"),
     "SKILL.md": ("skills/muse-health/SKILL.md",
-                 "f438964d7ea78bafcafb38ce4654f0ad47feba4f636323ee76e4d85d6e783810"),
+                 "071cc22811bffef4cc14fed3b0abb01350d2f09f5f1ca06fd29479147fb1797d"),
 }
 PREVIOUS = {
+    "f438964d7ea78bafcafb38ce4654f0ad47feba4f636323ee76e4d85d6e783810",  # 8.1
     "d5382a3534a31e760bc74a5e7a3525dc08f6e7658ace685ae2e64d966c465d09",  # 8.0
     "5ae16704083b563516603e52288697ca6bf8548f8e5eaced65d9aced2581a8e1",  # 7.0
     "914330348335672ca1c34d45fc539f9131562737c30af4804dc968143d65fc00",  # 6.0
@@ -191,7 +194,7 @@ def main():
         verify(opts.target)
     else:
         install(opts.target, local=opts.local, ref=opts.ref or "main", upgrade=opts.upgrade)
-    print("muse-health 8.1.0 | 4/4 files verified | runtime and network not tested")
+    print("muse-health 9.0.0 | 5/5 files verified | runtime and network not tested")
 
 
 if __name__ == "__main__":
