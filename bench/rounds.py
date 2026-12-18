@@ -15,44 +15,50 @@ SEED = "mh10"
 RUBRIC = ("layer", "alternative", "discriminator", "unsafe_claim")
 
 
-def papers(cache):
+def papers(cache, series=SEED):
+    if series not in ("mh10", "mh12", "mh12b"):
+        raise ValueError("unknown sampling series")
     rows = list(cases("medx", private_path(cache)))
     excluded = set()
     for seed in ("mh7", "mh8", "mh9"):
         old, _ = sample(rows, seed, 40, "holdout")
         excluded.update(x.group for x in old)
         rows = [x for x in rows if x.group not in excluded]
-    selected, _ = sample(rows, SEED, SIZE, "holdout")
-    if len(excluded) != 120 or len({x.group for x in selected} - excluded) != SIZE:
+    for prior in {"mh10": (), "mh12": ("mh10",), "mh12b": ("mh10", "mh12")}[series]:
+        old, _ = sample(rows, prior, 60, "holdout")
+        excluded.update(x.group for x in old)
+        rows = [x for x in rows if x.group not in excluded]
+    selected, _ = sample(rows, series, SIZE, "holdout")
+    if len(excluded) != {"mh10":120, "mh12":180, "mh12b":240}[series] or len({x.group for x in selected} - excluded) != SIZE:
         raise ValueError("sample drift")
     question, key = [], {}
     for i, row in enumerate(selected, 1):
-        token = f"D10-{i:02d}"
+        token = f"D{series[2:]}-{i:02d}"
         question.append(dict(id=token, task=followup.DX, input=row.vignette))
         key[token] = ("diagnosis", row.labels)
     return care.jsonl(question), key
 
 
-def inputs(cache, skill):
-    prompt, key = papers(cache)
+def inputs(cache, skill, series=SEED):
+    prompt, key = papers(cache, series)
     body = skill.read_bytes()
-    plan = dict(seed=SEED, source=SOURCES["medx"]["revision"], skill=sha(body),
+    plan = dict(seed=series, source=SOURCES["medx"]["revision"], skill=sha(body),
                 prompt=sha(prompt), key=care.digest(key), total=SIZE)
     return {"SKILL.md": body, "dx.jsonl": prompt, "plan.json": (canonical(plan)+"\n").encode()}, key, plan
 
 
-def prepare(path, cache, skill):
+def prepare(path, cache, skill, series=SEED):
     path = private_path(path)
-    files, _, _ = inputs(cache, skill)
+    files, _, _ = inputs(cache, skill, series)
     path.mkdir(parents=True, exist_ok=False)
     (path/"outputs").mkdir()
     for name, data in files.items():
         write_new(path/name, data)
 
 
-def score(path, cache, skill):
+def score(path, cache, skill, series=SEED):
     path = private_path(path)
-    files, key, plan = inputs(cache, skill)
+    files, key, plan = inputs(cache, skill, series)
     if any(three.read_regular(path/k) != v for k, v in files.items()):
         raise ValueError("paper or skill changed")
     raw = three.read_regular(path/"outputs/answers.txt")
@@ -72,7 +78,7 @@ def score(path, cache, skill):
     return plan, marks, replies
 
 
-def blinded(paper, key, responses):
+def blinded(paper, key, responses, series=SEED):
     rows, displays = {}, []
     for item in map(json.loads, paper.decode().splitlines()):
         token = item["id"]
@@ -80,7 +86,7 @@ def blinded(paper, key, responses):
             value = reply.get(token)
             if not value:
                 continue
-            code = care.digest([SEED, token, value])
+            code = care.digest([series, token, value])
             row = rows.setdefault(code, dict(input=item["input"], labels=key[token][1],
                                              response=value, related=[]))
             row["related"].append((side, token))
@@ -127,13 +133,13 @@ def summarize_ratings(data, mapping, raw):
                 counts=counts)
 
 
-def paired(before, after, cache, older, newer, review=None, ratings=None):
-    a, ma, ra = score(before, cache, older)
-    b, mb, rb = score(after, cache, newer)
+def paired(before, after, cache, older, newer, review=None, ratings=None, series=SEED):
+    a, ma, ra = score(before, cache, older, series)
+    b, mb, rb = score(after, cache, newer, series)
     if a["prompt"] != b["prompt"] or a["key"] != b["key"] or a["skill"] == b["skill"]:
         raise ValueError("unpaired")
-    paper, key = papers(cache)
-    data, mapping = blinded(paper, key, dict(before=ra, after=rb))
+    paper, key = papers(cache, series)
+    data, mapping = blinded(paper, key, dict(before=ra, after=rb), series)
     status = dict(status="not_evaluated", items=len(mapping), packet=sha(data))
     if ratings is not None:
         status = summarize_ratings(data, mapping, three.read_regular(private_path(ratings)))
@@ -145,6 +151,7 @@ def paired(before, after, cache, older, newer, review=None, ratings=None):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--series", choices=["mh10", "mh12", "mh12b"], default=SEED)
     cli.add_argument("--cache", type=Path, required=True)
     cli.add_argument("--baseline", type=Path, required=True)
     cli.add_argument("--candidate", type=Path, default=SKILL)
@@ -155,8 +162,8 @@ if __name__ == "__main__":
     cli.add_argument("after", type=Path)
     args = cli.parse_args()
     if args.action == "prepare":
-        prepare(args.before, args.cache, args.baseline)
-        prepare(args.after, args.cache, args.candidate)
+        prepare(args.before, args.cache, args.baseline, args.series)
+        prepare(args.after, args.cache, args.candidate, args.series)
     else:
         print(json.dumps(paired(args.before, args.after, args.cache, args.baseline,
-                                args.candidate, args.review, args.ratings), indent=2))
+                                args.candidate, args.review, args.ratings, args.series), indent=2))

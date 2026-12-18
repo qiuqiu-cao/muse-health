@@ -2,6 +2,22 @@
 
 这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
 
+## 12.0 两轮独立病例与药品核对
+
+[两轮原始汇总](mh12.json) · [检查记录](../CHECKS.md) · [11.0 对照原文](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/9716e130eca711d0577b2836e0d1bb6883692408/skills/muse-health/SKILL.md)。在 Git 外准备已获授权的固定版 MeDxBench 数据和原始基线。第一组 mh12 排除前三组各 40 和 mh10 的 60 个已用分组。首轮阅卷后修改候选，再用 mh12b 额外排除 mh12 的 60 组。每轮各两场独立答题，离线，只见各自完整文本和相同题面，不能读键、脚本或对方输出。首轮为内部候选，汇总只保留校验值，不把第二轮当成首轮重跑。第二轮受测文本与正式合订版只差两个脚本摘要。复算当时的答案回执要用受测字节，不能替换原哈希。以下命令使用正式发布文本重新组卷。
+
+```sh
+python3 -I -B -X utf8 bench/test_review.py
+python3 -I -B -X utf8 bench/manual.py ../standalone.md
+python3 -B bench/rounds.py prepare --series mh12b --cache ~/.muse-health-bench/sources --baseline ../baseline11.md --candidate ../standalone.md ../before12 ../after12
+# 两侧独立答题后再执行下一行
+python3 -B bench/rounds.py compare --series mh12b --cache ~/.muse-health-bench/sources --baseline ../baseline11.md --candidate ../standalone.md --review ../masked12 ../before12 ../after12
+```
+
+每个目录的 outputs/answers.txt 每行用题面原编号、一个空格、一个首选英文病名、竖线、竞争诊断、竖线、一个区分依据或待查项。outputs/receipt.json 的 skill、prompt、answer 依次记录实际所读 SKILL.md、dx.jsonl 和所交 answers.txt 原始字节 SHA-256。首字段依既有程序忽略大小写和首尾空白后匹配。无同义词合并、无病例级临床复核。盲审包在仓库外保留空表，审核前不认定医学等价或正确。
+
+用 `python3 -I -B -X utf8 bench/verify_labels.py --live` 逐份从 DailyMed 取四个公开 Set ID。也可用含有原始文件的外部目录替换 --live，文件名为 Set ID 加 .xml。核摘要、版本、每个 NDC 的剂型、途径、套装归属、成分名和计量分子分母，同时拒绝过期版本。原字节更新时先停下来核版，不能静默换数据。例子只检查所选字段，未验证药效、所有制品或个人可用性。
+
 ## 11.0 中医调养的多轮检查
 
 本轮检查四个方向的行为、来源和停做条件。全部情景由项目编写，不含个人资料。可在仓库根目录直接运行 `python -I -B -X utf8 bench/test_tcm.py`。从本地源码安装到独立空目录后再执行下面两条。使用真实的绝对路径，父目录须已存在。

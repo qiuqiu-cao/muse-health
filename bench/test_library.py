@@ -18,8 +18,8 @@ import muse_db as db
 
 class Topics(unittest.TestCase):
     def test_unordered_evidence(self):
-        self.assertEqual(len(lib.TOPICS), 9)
-        self.assertEqual(sum(map(len, lib.TOPICS.values())), 32)
+        self.assertEqual(len(lib.TOPICS), 13)
+        self.assertEqual(sum(map(len, lib.TOPICS.values())), 39)
         for topic, features in lib.inventory()["topics"].items():
             result = lib.compare(dict(topics=[topic], yes=[], no=[], conflict=[]))
             self.assertEqual(set(features), {v for r in result["comparisons"] for v in r["unknown"]})
@@ -145,7 +145,7 @@ class Index(unittest.TestCase):
 
 class Pharmacy(unittest.TestCase):
     def test_pairs(self):
-        self.assertEqual(len(clinical.INDEX), 125)
+        self.assertEqual(len(clinical.INDEX), 144)
         self.assertEqual(len(clinical.PAIRS), len(clinical.INDEX))
         for pair in clinical.INDEX:
             a, b = pair

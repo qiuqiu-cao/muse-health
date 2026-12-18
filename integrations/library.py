@@ -9,7 +9,7 @@ import re
 import sys
 import unicodedata
 
-VERSION = "11.0.0"
+VERSION = "12.0.0"
 PIN = "a1746231fc64b0d95e8e3fb238cc1fa9673ae85ac15ec2e82ed1091be9a4337b"
 NHS = "https://www.nhs.uk/conditions/"
 NICE = "https://www.nice.org.uk/guidance/"
@@ -17,6 +17,28 @@ CDC = "https://www.cdc.gov/"
 NHC = "https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/"
 # Concepts are prompts for chart review. There are no weights, priors or cutoffs.
 TOPICS = {
+    "神经与视力突变": [
+        ("卒中警讯", "突发偏弱 言语异常 突发视力丧失 步态不稳", "先急救，记最后正常时间，即使缓解也不可忽略",
+         NHS+"stroke/symptoms/"),
+        ("急性眼部危险", "突发视力丧失 剧烈眼痛 视野黑影", "突发看不见或剧烈眼痛立即急诊，另核单眼或双眼及神经征象",
+         NHS+"vision-loss/"),
+    ],
+    "感染后恶化": [
+        ("成人疑似脓毒症风险", "疑似感染 意识改变 呼吸增快 少尿 皮肤花斑", "核新发改变与原有功能，先急评。此路径限满16岁、非孕且非近期妊娠者",
+         NICE+"ng253/chapter/Evaluating-risk"),
+        ("幼儿发热高危征象", "发热 难唤醒 呼吸增快 皮肤花斑", "未满5岁按实际月龄及全身状态核儿科路径，不套成人阈值",
+         NICE+"ng143/chapter/Recommendations"),
+    ],
+    "暴露后突变": [
+        ("严重过敏反应", "喉舌肿胀 喘鸣 吞咽困难 近晕厥", "先求助，核暴露时序，不等皮疹出现",
+         NHS+"anaphylaxis/"),
+        ("消化道出血警讯", "呕血 黑便 近晕厥 冷汗", "核是否仍出血、全身状态和抗凝药，危险时先急救",
+         "https://www.nhs.uk/symptoms/vomiting-blood/"),
+    ],
+    "腰背与神经": [
+        ("马尾受压警讯", "腰背痛 会阴麻木 新排尿困难 双腿无力", "核新发大小便或感觉变化，怀疑时立即急诊",
+         "https://www.cuh.nhs.uk/patient-information/back-pain/"),
+    ],
     "心肺": [
         ("急性冠脉综合征", "胸部压迫 放射痛 冷汗 气短", "发作与活动、时间及复发，不能以单次正常心电图排除",
          NICE+"cg95/chapter/recommendations"),
@@ -74,7 +96,8 @@ TOPICS = {
         ("心力衰竭", "踝肿 平卧更喘 气短", "复核是否另有心脏原因", NHS+"heart-failure/"),
     ],
 }
-DANGER = set(("胸部压迫 放射痛 冷汗 气短 平卧更喘 突发气短 吸气胸痛 咯血 单腿肿 近晕厥 "
+DANGER = set(("突发偏弱 言语异常 突发视力丧失 剧烈眼痛 视野黑影 呼吸增快 少尿 皮肤花斑 难唤醒 "
+              "喉舌肿胀 吞咽困难 呕血 黑便 会阴麻木 新排尿困难 双腿无力 胸部压迫 放射痛 冷汗 气短 平卧更喘 突发气短 吸气胸痛 咯血 单腿肿 近晕厥 "
               "突然起病 持续眩晕 步态不稳 瞬间剧痛 颈僵 意识改变 肩尖痛 异常出血 单侧下腹痛 "
               "转右下腹 腰腹绞痛 血尿 突发单关节剧痛").split())
 
@@ -155,7 +178,8 @@ def compare(obj):
     shared = set.intersection(*(set(r["consistent"]) for r in focus)) if len(focus) > 1 else set()
     gaps = [v for v in sorted(known-yes-no-conflict)
             if 0 < sum(v in r["unknown"] for r in focus) < len(focus)]
-    safety = sorted((yes | conflict) & DANGER)
+    watch = DANGER | ({"喘鸣"} if "暴露后突变" in topics else set())
+    safety = sorted((yes | conflict) & watch)
     return dict(recheck_danger=safety, conflicts=sorted(conflict), shared=sorted(shared),
                 separating_gaps=gaps, comparisons=rows,
                 limit="危险线索先核实，含冲突项，不能直接按词分诊。按主题原顺序，非诊断排序。未列和否认均不能排除，分歧优先核实。"

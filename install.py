@@ -1,4 +1,4 @@
-"""Install or verify the eight Muse Health files using only Python 3.10+."""
+"""Install or verify the thirteen Muse Health files using only Python 3.10+."""
 import argparse
 import hashlib
 import os
@@ -21,24 +21,36 @@ FILES = {
     "scripts/source_check.py": ("integrations/source_check.py",
                                 "0143a1ffa4b7df9f67321079fe239be46a20805e70c14b3a1e1bc45d9d2be993"),
     "scripts/muse_db.py": ("integrations/muse_db.py",
-                           "112f1f5deb51f681ae7136d536c0094d2139171cb8d49fb578e1de3501bac1bf"),
+                           "9757e26fceb865c5f381482385ee551a2635cf5b8ea29c3c9730dcc2bb6defd7"),
     "scripts/clinical.py": ("integrations/clinical.py",
-                            "73aa53dc59eb4348549eca8cbd482c9285c46d13198d5dba1d37833fc0f97a4e"),
+                            "249e1cd73e9ad17cfec981cc89c734b79c9551b9905b4439c977dbb7862abfcb"),
     "scripts/library.py": ("integrations/library.py",
-                           "1e8d82354f9cbf634bc5e424ab62271ed0f3547c7ec6b429f8f694d50ad39002"),
+                           "3cdbdbcc039a706e30ddc2c14cb691e6bdfc6fc8b7fd2372f7966b74a1df8883"),
     "scripts/tcm.py": ("integrations/tcm.py",
                        "fb31f64ffd665a3a3b6167e910dd1e0095a9679955cf2cf60a93868d7612a7df"),
     "scripts/catalog.json.gz": ("integrations/catalog.json.gz",
                                 "a1746231fc64b0d95e8e3fb238cc1fa9673ae85ac15ec2e82ed1091be9a4337b"),
+    "scripts/review.py": ("integrations/review.py",
+        "da58d0b703f6649070af95d80b3bf7cfc4111c4e866d7898034af74d0cb7c98f"),
+    "references/diagnosis.md": ("skills/muse-health/references/diagnosis.md",
+        "f680569748fd9f6db4c409d8d5da8417bb2ea939eef368611b755a45dfb1a2b4"),
+    "references/medicines.md": ("skills/muse-health/references/medicines.md",
+        "f6ba95484ae27fe811ff24aa3dbe01d8f15d81b9127b8358e731ac97d5c8ee65"),
+    "references/wellness.md": ("skills/muse-health/references/wellness.md",
+        "5ab704de5c1571fda9e330aad1d9bbece8529e82ec9a9e39f0a859fbee8b1ea5"),
+    "references/evidence.md": ("skills/muse-health/references/evidence.md",
+        "d7afe10792b228fabf2e54332a3418c99669546de6989a9e10c7281addfe786f"),
     "SKILL.md": ("skills/muse-health/SKILL.md",
-                 "3e6ec0245d6075dc8297b52b7e2d96cbc09121cca675cf0dee8b9b6568c47716"),
+                 "c32e724e08e9183ec2904a47b7a41ad5fb050c6ca194c10472050f041dc0a76b"),
 }
 KNOWN_SCRIPTS = {
-    "scripts/library.py": {"ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f"},
-    "scripts/clinical.py": {"a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf"},
-    "scripts/muse_db.py": {"b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f"},
+    "scripts/library.py": {"1e8d82354f9cbf634bc5e424ab62271ed0f3547c7ec6b429f8f694d50ad39002", "ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f"},
+    "scripts/clinical.py": {"73aa53dc59eb4348549eca8cbd482c9285c46d13198d5dba1d37833fc0f97a4e", "a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf"},
+    "scripts/muse_db.py": {"112f1f5deb51f681ae7136d536c0094d2139171cb8d49fb578e1de3501bac1bf", "b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f"},
 }
 PREVIOUS = {
+    "61d94134a2218d71702ad121bcb34422e407c0c1993a94ccf051c73e6b4d156c",  # 12.0 text-only build
+    "3e6ec0245d6075dc8297b52b7e2d96cbc09121cca675cf0dee8b9b6568c47716",  # 11.0
     "ff40a931280994a8d173269911061b30f0a3a003992e952b0151932441d60e71",  # 10.0
     "627eba991910dccf2c01957e63c272120f9c6c6e27800d54679ee44f61085bba",  # 9.0
     "f438964d7ea78bafcafb38ce4654f0ad47feba4f636323ee76e4d85d6e783810",  # 8.1
@@ -101,6 +113,7 @@ def check_root(target):
             raise ValueError("choose an existing parent directory")
     inspect_path(target, True)
     inspect_path(target / "scripts", True)
+    inspect_path(target / "references", True)
 
 
 def current(path):
@@ -208,7 +221,7 @@ def main():
         verify(opts.target)
     else:
         install(opts.target, local=opts.local, ref=opts.ref or "main", upgrade=opts.upgrade)
-    print("muse-health 11.0.0 | 8/8 files verified | runtime and network not tested")
+    print("muse-health 12.0.0 | 13/13 files verified | runtime and network not tested")
 
 
 if __name__ == "__main__":

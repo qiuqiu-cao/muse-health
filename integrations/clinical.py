@@ -5,11 +5,16 @@ import re
 import sys
 from fractions import Fraction
 
-VERSION = "10.0.0"
+VERSION = "12.0.0"
 NCCIH = "https://www.nccih.nih.gov/health/"
 NHS = "https://www.nhs.uk/medicines/"
 FDA = "https://www.fda.gov/"
 SOURCES = {
+    "dxm": "https://www.medsafe.govt.nz/PROFS/PUArticles/September2022/Opioids-and-serotonergic%20medicines-risk-of-serotonin-syndrome.html",
+    "pseudo": "https://www.gov.uk/drug-safety-update/pseudoephedrine-very-rare-risk-of-posterior-reversible-encephalopathy-syndrome-pres-and-reversible-cerebral-vasoconstriction-syndrome-rcvs",
+    "diclo": NHS+"diclofenac/taking-diclofenac-with-other-medicines-and-herbal-supplements/",
+    "astragalus": NCCIH+"astragalus",
+    "reishi": "https://www.mskcc.org/cancer-care/integrative-medicine/herbs/reishi-mushroom",
     "ssri": "https://pubmed.ncbi.nlm.nih.gov/36002638/",
     "sertraline": NHS+"sertraline/",
     "doac": "https://sps.nhs.uk/articles/managing-interactions-with-direct-oral-anticoagulants-doacs/",
@@ -30,6 +35,16 @@ SOURCES = {
 }
 # No spelling similarity or automatic salt/strength/route conversions.
 NAMES = {
+    "levocetirizine": "左西替利嗪", "desloratadine": "地氯雷他定", "phenylephrine": "去氧肾上腺素",
+    "budesonide": "布地奈德", "famotidine": "法莫替丁", "amlodipine": "氨氯地平",
+    "oseltamivir": "奥司他韦", "azithromycin": "阿奇霉素", "empagliflozin": "恩格列净",
+    "doxycycline": "多西环素", "lisinopril": "赖诺普利", "azelastine": "氮卓斯汀",
+    "dextromethorphan": "右美沙芬 氢溴酸右美沙芬", "fluticasone": "氟替卡松",
+    "diclofenac": "双氯芬酸 双氯芬酸钠 双氯芬酸钾", "amoxicillin": "阿莫西林",
+    "pseudoephedrine": "伪麻黄碱 盐酸伪麻黄碱", "losartan": "氯沙坦", "oxymetazoline": "羟甲唑啉",
+    "albuterol": "沙丁胺醇 salbutamol", "gabapentin": "加巴喷丁", "levothyroxine": "左甲状腺素",
+    "mometasone": "莫米松", "guaifenesin": "愈创甘油醚", "doxylamine": "多西拉敏 琥珀酸多西拉敏",
+    "astragalus": "黄芪", "reishi": "灵芝",
     "apixaban": "阿哌沙班", "rivaroxaban": "利伐沙班", "dabigatran": "达比加群 达比加群酯",
     "edoxaban": "艾多沙班", "clopidogrel": "氯吡格雷", "ticagrelor": "替格瑞洛",
     "heparin": "普通肝素", "carbamazepine": "卡马西平", "phenytoin": "苯妥英",
@@ -52,7 +67,7 @@ NAMES = {
     "st_johns_wort": "贯叶连翘 圣约翰草", "cranberry": "蔓越莓",
 }
 ALIASES = {a: name for name, names in NAMES.items() for a in [name, *names.split()]}
-ANTIHIST = {"cetirizine", "loratadine", "fexofenadine", "diphenhydramine", "chlorpheniramine"}
+ANTIHIST = {"levocetirizine", "desloratadine", "doxylamine", "azelastine", "cetirizine", "loratadine", "fexofenadine", "diphenhydramine", "chlorpheniramine"}
 PAIRS = {
     ("ibuprofen", "naproxen"): ("同类叠加", "核成人口服 NSAID 重叠及严重不良反应风险", "ibuprofen"),
     ("aspirin", "ibuprofen"): ("同类叠加", "核用途与剂量，抗血小板处方单独交医生确认", "ibuprofen"),
@@ -103,6 +118,13 @@ for agent in ("nadolol", "atorvastatin"):
     PAIRS["green_tea_extract", agent] = ("暴露降低", "仅浓缩绿茶补充剂线索，勿套用普通饮茶", "herbs")
 PAIRS["metformin", "goldenseal"] = (
     "人体研究线索", "核 Hydrastis canadensis 对二甲双胍暴露的影响，不适用于中药黄连", "herbs")
+for agent in SEROTONERGIC:
+    PAIRS["dextromethorphan", agent] = ("类别线索", "复方止咳药也要核血清素综合征风险，先交药师核原文", "dxm")
+    PAIRS["st_johns_wort", agent] = ("类别线索", "核血清素相关严重反应风险，不自行加用或改变原处方", "sjw")
+for agent in ("aspirin", "ibuprofen", "naproxen"):
+    PAIRS["diclofenac", agent] = ("同类叠加", "核全身用 NSAID 叠加，另核剂型及抗血小板医嘱", "diclo")
+PAIRS["astragalus", "cyclosporine"] = ("类别线索", "核黄芪制品和免疫抑制治疗，交处方团队", "astragalus")
+PAIRS["reishi", "warfarin"] = ("风险提示", "核具体制品及出血风险，不外推所有部位", "reishi")
 INDEX = {frozenset(k): v for k, v in PAIRS.items()}
 
 
@@ -191,6 +213,9 @@ def rx(obj):
                     gaps.append(ref)
                 if name in ANTIHIST:
                     alerts.append(dict(ref=ref, **lead(("任务安全", "逐品核反应速度与驾驶警示", "drive"))))
+                if name == "pseudoephedrine":
+                    alerts.append(dict(ref=ref, **lead((
+                        "重点核禁忌", "核严重或未控制高血压、严重肾病及本地警示，突发剧烈头痛等先急救", "pseudo"))))
                 if name == "licorice":
                     alerts.append(dict(ref=ref, **lead((
                         "个体风险", "核甘草酸、血压、心肾情况及其他来源", "licorice"))))

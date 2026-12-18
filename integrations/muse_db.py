@@ -45,7 +45,7 @@ def companion(name, digest):
 hk = companion("hk_registry", "83684362dc47f3721dda85afb54ea4e9e940d450a147225493f0e4a2b5959491")
 sc = companion("source_check", "0143a1ffa4b7df9f67321079fe239be46a20805e70c14b3a1e1bc45d9d2be993")
 
-VERSION = "10.0.0"
+VERSION = "12.0.0"
 MEDS = frozenset("""acetaminophen ibuprofen naproxen diclofenac aspirin cetirizine
 levocetirizine loratadine desloratadine fexofenadine diphenhydramine chlorpheniramine
 fluticasone mometasone azelastine budesonide oxymetazoline pseudoephedrine
@@ -71,7 +71,7 @@ US = "https://dailymed.nlm.nih.gov/dailymed/"
 PUB = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 CHECKS = (("pmid", "35585198"), ("spl", "103d109d-f520-409c-8da2-eb6b0fbec891"),
           ("hk", "HK-46805", "HK-69192"))
-HELP = ("支持 section <Set ID> <版本> <章节>、probe、terms、pubmed <预设词>、pmid <编号>、"
+HELP = ("支持 product <Set ID> <版本>、section <Set ID> <版本> <章节>、probe、terms、pubmed <预设词>、pmid <编号>、"
         "drug <预设通用名>、spl <Set ID>、hk <一至两个香港注册号>、cn-history <文号尾码>。仅供公开资料核查。")
 
 
@@ -281,7 +281,102 @@ def label_section(sid, version, key):
     return receipt(url, data, record)
 
 
+def label_products(sid, version):
+    """Read only direct product/part paths. Never combine strengths across products."""
+    if not re.fullmatch(r"[1-9][0-9]{0,7}", version):
+        raise ValueError(HELP)
+    url = sc.endpoint("spl", sid)
+    data = raw(url, sc.MAX)
+    index = sc.parse("spl", sid, data)["record"]
+    if index["version"] != version:
+        raise ValueError("复核标签版本")
+    ns = sc.NS
+    root = ET.fromstring(data.decode("utf-8-sig"))
+    rows, seen, handled = [], set(), set()
+
+    def check(ok):
+        if not ok:
+            raise ValueError("产品归属、单位或字段待手核")
+
+    def one(node, tag):
+        found = node.findall(ns+tag)
+        check(len(found) == 1 and "nullFlavor" not in found[0].attrib)
+        return found[0]
+
+    def title(node):
+        value = " ".join(" ".join(one(node, "name").itertext()).split())
+        check(0 < len(value) <= 320)
+        return value
+
+    def amount(qty, tag):
+        v = one(qty, tag)
+        value, unit = v.get("value", ""), v.get("unit", "")
+        check(re.fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,9})?", value) and any(c in "123456789" for c in value))
+        check(unit in (("mg", "g", "ug") if tag == "numerator" else ("1", "mL", "g")))
+        return dict(value=value, unit=unit)
+
+    def coded(node, known):
+        name, value = node.get("displayName", "").strip(), node.get("code", "")
+        check(node.get("codeSystem") == "2.16.840.1.113883.3.26.1.1" and
+              re.fullmatch("C[0-9]+", value) and name and name.isprintable())
+        for code, display in known.items():
+            check((value == code) == (name.upper() == display))
+        return name, value
+
+    def collect(container, tag, kit=None):
+        prod = one(container, tag)
+        code = one(prod, "code")
+        ndc = code.get("code", "")
+        check(code.get("codeSystem") == "2.16.840.1.113883.6.69" and
+              re.fullmatch(r"[0-9]{4,5}-[0-9]{3,4}", ndc) and ndc not in seen)
+        seen.add(ndc)
+        form, fc = coded(one(prod, "formCode"), {
+            "C47916":"KIT", "C42931":"TABLET, FILM COATED", "C42954":"CAPSULE, LIQUID FILLED",
+            "C42994":"SUSPENSION", "C42998":"TABLET"})
+        info = dict(ndc=ndc, name=title(prod), form=form, form_code=fc)
+        parts = prod.findall(ns+"part")
+        if form.upper() == "KIT":
+            check(kit is None and parts and not prod.findall(ns+"ingredient"))
+            for part in parts:
+                collect(part, "partProduct", info)
+            return
+        check(not parts)
+        admin = one(one(container, "consumedIn"), "substanceAdministration")
+        route, rc = coded(one(admin, "routeCode"), {"C38288":"ORAL"})
+        active = []
+        for item in prod.findall(ns+"ingredient"):
+            basis = item.get("classCode")
+            if basis == "IACT":
+                check(item.find(ns+"quantity") is None)
+                continue
+            check(basis == "ACTIB" and "nullFlavor" not in item.attrib)
+            sub = one(item, "ingredientSubstance")
+            ident = one(sub, "code")
+            uid = ident.get("code", "")
+            check(ident.get("codeSystem") == "2.16.840.1.113883.4.9" and
+                  re.fullmatch(r"[A-Z0-9]{10}", uid) and all(a["unii"] != uid for a in active))
+            qty = one(item, "quantity")
+            name = title(sub)
+            check(all(a["name"].casefold() != name.casefold() for a in active))
+            active.append(dict(name=name, unii=uid, basis=basis,
+                               numerator=amount(qty, "numerator"), denominator=amount(qty, "denominator")))
+            handled.add(item)
+        check(1 <= len(active) <= 24)
+        rows.append(dict(**info, kit=kit, route=route, route_code=rc, active=active))
+
+    for container in root.findall(".//"+ns+"subject/"+ns+"manufacturedProduct"):
+        collect(container, "manufacturedProduct")
+    check(1 <= len(rows) <= 40)
+    check(handled == {i for i in root.iter(ns+"ingredient") if i.get("classCode") != "IACT"})
+    record = {k:index[k] for k in ("page", "setid", "version", "effective", "title")}
+    record.update(total=len(rows), products=rows,
+                  scope="美国标签仅支持 ACTIB 和部分单位，疑义手核。分开各 NDC，1 是计数单位，须核剂型、活性基团或盐的计量基准及原页。未核辅料、批准、剂量或适用性。")
+    return receipt(url, data, record)
+
+
 def lookup(kind, args):
+    if kind == "product" and len(args) == 2:
+        return label_products(*args)
     if kind == "section" and len(args) == 3:
         return label_section(*args)
     if kind == "cn-history" and len(args) == 1:
@@ -340,7 +435,7 @@ def execute(argv):
         passed = sum(p["status"] == "ok" for p in probes.values())
         return dict(status="ok" if passed == 3 else ("partial" if passed else "unverified"),
                     probes=probes, scope="仅当前公开编号连通性，未查患者或临床合用安全。"), 0 if passed == 3 else 1
-    if argv and argv[0] in ("pmid", "spl", "hk", "pubmed", "drug", "cn-history", "section"):
+    if argv and argv[0] in ("pmid", "spl", "hk", "pubmed", "drug", "cn-history", "section", "product"):
         item = run(argv[0], argv[1:])
         return item, 0 if item["status"] == "ok" else 1
     return dict(status="unverified", help=HELP), 2

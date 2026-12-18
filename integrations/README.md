@@ -1,10 +1,25 @@
 # 工具接入与核验
 
-[完整版安装](../SETUP.md)包括技能正文、三个公开来源查询文件、三个离线脚本和一份压缩索引。只用 Python 3.10+ 标准库。无需 MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的 MCP 和离线快照命令仅供维护者另行选择。
+[完整版安装](../SETUP.md)包括技能入口、四份按需资料、三个公开来源查询文件、四个离线脚本和一份压缩索引。只用 Python 3.10+ 标准库。无需 MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的 MCP 和离线快照命令仅供维护者另行选择。
 
-## 11.0 中医调养
+## 12.0 诊断、检查与药品
 
-使用 `python3 -I -B -X utf8 scripts/tcm.py` 后跟模式。只在技能内以本机标准输入传匿名结构。无输入的 `catalog` 列出取值。[示例](../SETUP.md#验收)和[全部字段](../skills/muse-health/SKILL.md#中医本地工具)可直接用于虚构演练。每次最多 8 KiB，拒绝重复字段、未知取值和超长输入。命令退出码 2 表示未核实。没有联网、缓存、记忆、提醒或自动写档。不要把本人资料放进代码、命令行或 GitHub。
+[复核工具](review.py)只读标准输入。安全状态由使用者判断，不能检测真实危险。每次用 `python3 -I -B -X utf8 scripts/review.py` 后跟一个模式，单个 UTF-8 JSON 不超过 16 KiB。格式拒绝或状态未知均不能推断安全。表内为人工核对项目。
+
+| 模式 | 输入和解释 | 边界 |
+| --- | --- | --- |
+| [case](../skills/muse-health/references/diagnosis.md#可选本地复核) | 同序号比较事实与每个候选的预期。保留支持、反证、未知、作废和冲突。逐个复核危险候选 | 不自动填入病史、不生成概率，临床预期本身可能错误 |
+| lab | 九项可比条件全核后才输出原单位差值 | 不能确认标本、识别危急值或判疗效 |
+| [product](../skills/muse-health/references/medicines.md#两次核验) | 独立抄录实物及本地原文。成分次序可变，分母或单位变化单独复核 | 仅部分编号格式和质量单位。不能核真伪、有效期或确认两份记录确实独立 |
+| decision | 检查身份、证据、必要性、个体、暴露、合用和任务是否核清 | 人填状态，不自动授权购买、给药或驾驶 |
+
+美国标签按 `muse_db.py product <Set ID> <版本>` 逐产品对照，保留父套装和各子项、NDC、途径、剂型、UNII、计量依据与原分子分母。只提取 ACTIB，限部分单位和结构。ACTIM、ACTIR、带定量辅料及无法确认归属的记录需手核。仅比对少数已知途径和剂型的编码与显示名，需回到原页核其余字段。若缺产品、字段不支持、来源未核实，回同版原页手核。不得由合并索引反推个人用药。示例见[四份标签核对](../bench/verify_labels.py)。[证据模块](../skills/muse-health/references/evidence.md)列出查询和章节参数。
+
+检索词均可进入本地核对，词表扩大不代表每对药物都有研究。盐型别名仅供筛查疑似重叠。新增线索来源包括 [Medsafe](https://www.medsafe.govt.nz/PROFS/PUArticles/September2022/Opioids-and-serotonergic%20medicines-risk-of-serotonin-syndrome.html)、[NHS](https://www.nhs.uk/medicines/diclofenac/taking-diclofenac-with-other-medicines-and-herbal-supplements/)、[NCCIH](https://www.nccih.nih.gov/health/st-johns-wort)和 [MSK](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/reishi-mushroom)。使用前按具体产品、给药途径和人群重核。
+
+## 中医调养
+
+使用 `python3 -I -B -X utf8 scripts/tcm.py` 后跟模式。只在技能内以本机标准输入传匿名结构。无输入的 `catalog` 列出取值。[示例](../SETUP.md#验收)和[全部字段](../skills/muse-health/references/wellness.md#中医本地工具)可直接用于虚构演练。每次最多 8 KiB，拒绝重复字段、未知取值和超长输入。命令退出码 2 表示未核实。没有联网、缓存、记忆、提醒或自动写档。不要把本人资料放进代码、命令行或 GitHub。
 
 **所有入口先由对话做安全判断。** safety 由调用者根据当轮事实填写，工具不会从症状文本识别风险。紧急时不要等脚本。资料来源是人工整理的检索线索，网址本身不表示已现场核实。结构化字段无法验证诊断、症状或用户自述是否真实。
 
@@ -29,7 +44,7 @@
 
 | 模式 | 内容 | 解释 |
 | --- | --- | --- |
-| `compare` | 心肺、疲劳、头晕、头痛、腹盆腔、尿频、鼻咽、关节及用药后变化，32 行可重复出现同一病种 | 每行有来源及追问。只使用所选 1–3 个主题的词。阳性与否认重叠归冲突。shared 和 separating_gaps 在有吻合线索的行之间比较，没有吻合则对照全部行。recheck_danger 只提醒回看，未列的仍须独立分诊 |
+| `compare` | 心肺、疲劳、头晕、头痛、腹盆腔、尿频、鼻咽、关节、用药后变化、神经与视力突变、感染后恶化、暴露后突变、腰背与神经，39 行可重复出现同一病种 | 每行有来源及追问。只使用所选 1–3 个主题的词。阳性与否认重叠归冲突。shared 和 separating_gaps 在有吻合线索的行之间比较，没有吻合则对照全部行。recheck_danger 只提醒回看，未列的仍须独立分诊 |
 | `term`、`rare` | 8,758 个 HPO 词条和 116,664 条源关联，4,357 个 ORPHA 编号，包含亚型或分类 | 按英文片段或单个编号核原词。含特殊符号、数字开头或超长的原词需完整输入。2–10 项明确存在表型取交集，另列最多 10 项明确未见的原标注。源标为排除或同一对有矛盾频率时不作阳性命中。按编号仅示前十，无祖先推断或概率模型，不能反推患病率 |
 | `cn` | 国家医保局 [2025 版通知](https://www.nhsa.gov.cn/art/2025/12/7/art_53_18971.html)和 [2026 版通知](https://www.nhsa.gov.cn/art/2026/11/14/art_104_23384.html)，分别自 2026 和 2027 年 1 月 1 日执行 | 用短词哈希交集定位 PDF 物理页，最多十页。可能跨行、匹配备注、误报和遗漏。须从原件复核剂型、限制、当地执行及过渡期，不能当批准文号或说明书 |
 | `food` | 国家卫健委 [成人高血压食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468193_68545.pdf)（7 证，第 5 页起）、[成人高脂血症食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468018_41219.pdf)（6 型，第 21、24、26、28、30、32 页）、[成人糖尿病食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468278_20318.pdf#page=16)（限成人 2 型，3 证，表 1.2）及[成人高尿酸血症与痛风食养指南 2024 年版](https://www.jyg.gov.cn/api-gateway/jpaas-web-server/front/document/download?fileName=1.%E6%88%90%E4%BA%BA%E9%AB%98%E5%B0%BF%E9%85%B8%E8%A1%80%E7%97%87%E4%B8%8E%E7%97%9B%E9%A3%8E%E9%A3%9F%E5%85%BB%E6%8C%87%E5%8D%97%EF%BC%882024%E5%B9%B4%E7%89%88%EF%BC%89.pdf&fileUrl=YW5UzzlvCwcM%2FNHHX%2FtT6HJxh%2BLGJ6jBdMK4AHwLqiLHJjcXrAYVtkhOr0HD6KrMQDfLiOqVQmDvn3ohPhB2LQZulOfBiLU012vYZ6mmU7IgNAe0vlXfNazs%2Fdl8D7rSpf0FEJXHkuWfY%2BuFVlDtJV2SH3ITaSRjSif15rVegLk%3D#page=21)（4 证，嘉峪关市政府托管 PDF 表 2.2） | 页数按 PDF 物理页。先核各前言第 4 页、原证型、紧迫性和饮食限制。scope 未提供、unknown 或 comorbidity 只查表。尤其注意痛风合并肾功能不全者。guided 只复核专业人员已定方案。uncomplicated 仅限确认无相关合并症且符合人群者，才显示日常复盘示例。这是本项目采取的保守限制。示例由本项目编写，不能当作指南处方、个体证候判定或疗效证明 |
@@ -46,11 +61,11 @@ Orphanet © 2026 · [Orphadata Product 4](https://sciences.orphadata.com/phenoty
 | --- | --- | --- |
 | `criteria` | 每条路径是必需条件的集合，多条路径为任选其一，冲突单列 | 需先核权威标准与人群，按顺序对回每个条件。无法验证输入有没有漏项，不能确诊 |
 | `lr` | 单次似然比更新，按上下界返回精确分数及百分数，依据[牛津 CEBM](https://www.cebm.ox.ac.uk/resources/ebm-tools/likelihood-ratios) | 仅接受小数形式的正值字符串，非独立证据不连乘。上下界是输入情景，不是统计置信区间 |
-| `rx`、`catalog` | 列出在用、拟用、同盒和跨产品的成分对，提示重复、值得核的组合与未覆盖项。catalog 无需标准输入 | 只含 51 个成分、类别或食物索引项及 125 个指定组合，另有重复和抗组胺药类规则。覆盖有限。无剂型、剂量、肝肾功能或处方审核能力 |
+| `rx`、`catalog` | 列出在用、拟用、同盒和跨产品的成分对，提示重复、值得核的组合与未覆盖项。catalog 无需标准输入 | 只含 78 个成分、类别或食物索引项及 144 个指定组合，另有重复和抗组胺药类规则。覆盖有限。无剂型、剂量、肝肾功能或处方审核能力 |
 | `exposure` | 按单一已核成分汇总最近 24 小时的已确认输入，恰好在边界与时间不清的另列 | 相同事件只用一次，保留原单位核算。输入必须已核为每单位毫克及实际单位数。不能推算可以补服多少 |
 | `habit` | 统计 1–31 天的执行、达标和不适，分别保留缺失 | 不适先处理。单人前后记录与同期变化不能识别因果效应 |
 
-完整输入示例见 [SKILL.md 中的本地复核](../skills/muse-health/SKILL.md#复杂情况的本地复核)。下表仅示范虚构计算。
+完整输入示例见 [SKILL.md 中的本地复核](../skills/muse-health/references/evidence.md#复杂情况的本地复核)。下表仅示范虚构计算。
 
 ```json
 {"pre":["0.1","0.2"],"ratio":["2","3"]}
@@ -60,7 +75,7 @@ Orphanet © 2026 · [Orphadata Product 4](https://sciences.orphadata.com/phenoty
 
 用 `python3 -I -B -X utf8 bench/test_clinical.py` 复跑离线测试。测试检查逻辑组合、数值方向、重复与未知项、输入界限、漏记和计分行为。
 
-**多药核对**　`check_together` 将涉及至少两组提示的成分和对应位置列在一起。核对具体制剂、剂量、人群、用药时间与出血等叠加风险。125 对中含类别推得的线索和重复来源，不能按数量当成独立证据、自动禁忌或完整知识库。重点入口有英国 SPS 的[口服抗凝药](https://sps.nhs.uk/articles/managing-interactions-with-direct-oral-anticoagulants-doacs/)、[大环内酯与他汀](https://sps.nhs.uk/articles/managing-interactions-between-macrolides-and-statins/)、[氯吡格雷与抑酸药](https://sps.nhs.uk/articles/using-clopidogrel-with-proton-pump-inhibitors-ppis/)、[甲氨蝶呤](https://www.sps.nhs.uk/articles/managing-interactions-with-methotrexate/)，[NHS 舍曲林](https://www.nhs.uk/medicines/sertraline/)、[SSRI 与 NSAID 系统综述](https://pubmed.ncbi.nlm.nih.gov/36002638/)和 [NCCIH 草药合用资料](https://www.nccih.nih.gov/health/tips/tips-how-herbs-can-interact-with-medicines)。
+**多药核对**　`check_together` 将涉及至少两组提示的成分和对应位置列在一起。核对具体制剂、剂量、人群、用药时间与出血等叠加风险。144 对中含类别推得的线索和重复来源，不能按数量当成独立证据、自动禁忌或完整知识库。重点入口有英国 SPS 的[口服抗凝药](https://sps.nhs.uk/articles/managing-interactions-with-direct-oral-anticoagulants-doacs/)、[大环内酯与他汀](https://sps.nhs.uk/articles/managing-interactions-between-macrolides-and-statins/)、[氯吡格雷与抑酸药](https://sps.nhs.uk/articles/using-clopidogrel-with-proton-pump-inhibitors-ppis/)、[甲氨蝶呤](https://www.sps.nhs.uk/articles/managing-interactions-with-methotrexate/)，[NHS 舍曲林](https://www.nhs.uk/medicines/sertraline/)、[SSRI 与 NSAID 系统综述](https://pubmed.ncbi.nlm.nih.gov/36002638/)和 [NCCIH 草药合用资料](https://www.nccih.nih.gov/health/tips/tips-how-herbs-can-interact-with-medicines)。
 
 ## 从技能目录查公开来源
 
@@ -84,7 +99,7 @@ python3 -I -B -X utf8 scripts/muse_db.py cn-history H42020607
 - `hk` 在内存读取整份香港登记 XML，按一至两个注册号精确核对。`cn-history` 在内存读取[长岛综合试验区人民医院](https://www.yantai.gov.cn/art/2025/5/27/art_74173_3263943.html)及[莱州市驿道中心卫生院](https://www.yantai.gov.cn/art/2025/3/19/art_84368_3243649.html)的两张历史表，文号由 H、Z、S、B、J 之一加八位数字组成。程序检查传输声明的字节数（若有）、表格闭合、表头与已核历史行数。表格变更时先核实来源，不能把截断当成未命中。两者下载时均不传入待查产品编号，不写磁盘缓存。大陆公示仅提供 2025 年当地的品名、厂家线索，不含全国注册库，不能认定现行批准状态。
 - `probe` 单独测试三种公开编号，逐项核标识并报告。历史表和主题检索另测。`partial` 要报缺口，`empty` 表示本次无匹配，`unverified` 则该项未核到。接口失效可用经许可的官方网页。没有任何一个状态能确认诊断或合用安全。
 
-在源码根目录用 `python3 -I -B -X utf8 bench/test_database.py` 做离线测试。用 `python3 -I -B -X utf8 install.py --pack ../muse-health.zip` 在不存在的目标文件处复建发布包。使用原始字节和 LF 换行。只核八个文件，不带测试、病例、开发工具或私人数据。
+在源码根目录用 `python3 -I -B -X utf8 bench/test_database.py` 做离线测试。用 `python3 -I -B -X utf8 install.py --pack ../muse-health.zip` 在不存在的目标文件处复建发布包。使用原始字节和 LF 换行。只核十三个文件，不带测试、病例、开发工具或私人数据。
 
 ## 8.0 逐条核查出处
 
