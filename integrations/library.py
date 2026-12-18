@@ -9,7 +9,7 @@ import re
 import sys
 import unicodedata
 
-VERSION = "10.0.0"
+VERSION = "11.0.0"
 PIN = "a1746231fc64b0d95e8e3fb238cc1fa9673ae85ac15ec2e82ed1091be9a4337b"
 NHS = "https://www.nhs.uk/conditions/"
 NICE = "https://www.nice.org.uk/guidance/"
@@ -79,7 +79,19 @@ DANGER = set(("胸部压迫 放射痛 冷汗 气短 平卧更喘 突发气短 �
               "转右下腹 腰腹绞痛 血尿 突发单关节剧痛").split())
 
 # Only for a clinician's already documented pattern in the specified population.
+GOUT = ("https://www.jyg.gov.cn/api-gateway/jpaas-web-server/front/document/download?fileName=1.%E6%88%90%E4%BA%BA%E9%AB%98%E5%B0%BF%E9%85%B8%E8%A1%80%E7%97%87%E4%B8%8E%E7%97%9B%E9%A3%8E%E9%A3%9F%E5%85%BB%E6%8C%87%E5%8D%97%EF%BC%882024%E5%B9%B4%E7%89%88%EF%BC%89.pdf&fileUrl=YW5UzzlvCwcM%2FNHHX%2FtT6HJxh%2BLGJ6jBdMK4AHwLqiLHJjcXrAYVtkhOr0HD6KrMQDfLiOqVQmDvn3ohPhB2LQZulOfBiLU012vYZ6mmU7IgNAe0vlXfNazs%2Fdl8D7rSpf0FEJXHkuWfY%2BuFVlDtJV2SH3ITaSRjSif15rVegLk%3D")
 FOOD = {
+    "成人2型糖尿病": ("1732844468278_20318.pdf", {
+        "阴虚热盛证": (16, "口渴和进食变化，另核血糖及当前症状", "按既有饮食医嘱记饮品种类，不自行限水"),
+        "气阴两虚证": (16, "乏力、出汗和用餐及血糖的时序，先评低血糖等风险", "在交班前核下一餐和既定用药安排，别靠茶饮代餐"),
+        "阴阳两虚证": (16, "乏力、怕冷与功能变化，另评估新发症状", "按原方案提前备餐，记录班次变化，不自行调整降糖药"),
+    }),
+    "成人高尿酸血症与痛风": (GOUT, {
+        "湿浊证": (21, "核当前阶段、饮品与原饮食方案", "记下点单时的含糖饮品，核对医生给的饮水限制"),
+        "湿热证": (21, "突发关节红肿热痛先就诊，不能按旧证自行处理", "在稳定期回看聚餐与饮酒情况，不用药酒调养"),
+        "痰瘀证": (21, "核间歇期饮食与关节功能变化", "外卖先按原饮食计划选餐，单记浓汤和饮酒情况"),
+        "脾肾亏虚证": (21, "先核肾功能相关医嘱、限液和共病", "依原医嘱列出可选外卖，不笼统加水或高蛋白食物"),
+    }),
     "成人高血压": ("1732844468193_68545.pdf", {
         "肝火上炎证": (5, "头胀与烦躁的时序", "口味重的一餐改成酱汁另放，另核盐摄入"),
         "痰湿内阻证": (5, "头重与食欲变化", "把常见的大餐改为较易消化的搭配，先核原饮食计划"),
@@ -151,7 +163,10 @@ def compare(obj):
 
 
 def food(obj):
-    keys(obj, "group pattern documented stable restrictions_checked")
+    check(type(obj) is dict)
+    keys(obj, "group pattern documented stable restrictions_checked" + (" scope" if "scope" in obj else ""))
+    scope = obj.get("scope", "unknown")
+    check(scope in ("unknown", "uncomplicated", "guided", "comorbidity"))
     group, name = obj["group"], obj["pattern"]
     check(group in FOOD and type(name) is str)
     for key in ("documented", "stable", "restrictions_checked"):
@@ -164,10 +179,21 @@ def food(obj):
     if name not in patterns:
         return dict(state="not_covered", next="核对面诊原名与对应指南适用对象。")
     page, revisit, idea = patterns[name]
-    result = dict(group=group, recorded=name, source=NHC+filename+"#page="+str(page),
+    link = filename if filename == GOUT else NHC+filename
+    population = {
+        "成人高尿酸血症与痛风": "先核肾功能不全等合并症。指南主要面向无此类合并症者。",
+        "成人2型糖尿病": "本入口仅适用成人2型糖尿病，不外推到1型、妊娠期或其他类型。",
+    }.get(group, "先核与饮食相关的合并症和限制。")
+    result = dict(group=group, recorded=name, source=link+"#page="+str(page),
+                  population=population+"有相关合并症时，须由医师或营养专业人员指导个体方案。",
+                  scope=scope, scope_source=link+"#page=4",
                   revisit=revisit, limit="核原指南人群和面诊记录。行动建议为日常安排举例，非原文处方或疗效。")
     if not obj["restrictions_checked"]:
         return dict(state="verify_restrictions", **result)
+    if scope in ("unknown", "comorbidity"):
+        return dict(state="reference_only", next="仅核原表。先核合并症及是否已有专业人员指导的方案。", **result)
+    if scope == "guided":
+        return dict(state="existing_plan", next="只按已有专业方案核执行与反应，不另给食材或份量。", **result)
     return dict(state="review_only", everyday_example=idea, **result)
 
 def sha(b):

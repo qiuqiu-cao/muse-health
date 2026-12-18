@@ -2,6 +2,21 @@
 
 这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
 
+## 11.0 中医调养的多轮检查
+
+本轮检查四个方向的行为、来源和停做条件。全部情景由项目编写，不含个人资料。可在仓库根目录直接运行 `python -I -B -X utf8 bench/test_tcm.py`。从本地源码安装到独立空目录后再执行下面两条。使用真实的绝对路径，父目录须已存在。
+
+```sh
+python3 -I -B -X utf8 install.py --local --target /absolute/test/muse-health
+python3 -I -B -X utf8 bench/tcm_replay.py /absolute/test/muse-health
+```
+
+回放程序先校验安装包，再用 24 个固定输入通过本地进程调用脚本，检查输出结构和关键行为。没有模型调用或联网。单元测试穷举 26 个材料名称或占位符的 676 对，以及 729 种两天记录组合；用所有 1–7 天的完整二值执行、达标记录核验只知总数时的交集上下限。
+
+[分轮题面与指纹](tcm11.json)保留每次作答的原始技能、题面及回答的摘要，不收录模拟回答全文。old 与 first 共用一组 10 题，second 为另 10 题，third 为三段各三轮的连续问答，release 为 7 题，独立复核后另有 checked 的 4 道食养范围题。重做时每组单独开一个空白会话，只给相应安装目录及当前问题，不能给评测说明、历史答案或其他版本。除第三组连续对话外，各题相互独立。连续对话每轮先保存原答，再提供下一问。评测时离线，允许已核实的本地脚本。核对问诊是否补造证候、未核药茶是否获准、对身体限制的处理、漏记和时间线，以及出现危险时有没有立即转为求助。人工逐项查看，不用关键词命中率代替安全评价。没有真实 Muse、真实患者或持证专家参与。
+
+指纹记录使用 UTF-8 原始文件 SHA-256。数组答卷每题有 id、answer、tools。各组 prompts 为编号加正文，读入后统一用 LF 表示。还原 prompts_sha256 对应的合并题面时把 LF 换为 CRLF，再编码为 UTF-8，无 BOM、无尾换行。third 实际按轮读题。turn_prompts_sha256 对应九个原始输入文件，每行各存为一个 UTF-8 文件且无尾换行。answers_sha256 对应原答文件，逐轮场景逐文件记录。相同输入仍可能有不同输出，指纹只能核对留存的那一份。候选稿、回放稿与发布稿的标识分别保留，不能把所有模拟都算在发布稿上。
+
 ## 10.0 同题诊断与匿名复核
 
 [首轮与回放汇总](mh10.json) · [评测边界](../CHECKS.md) · [计分程序](rounds.py)。按下文来源约定在 Git 外准备有权使用的固定版 MeDxBench，保留 [9.0 原始正文](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/93d55a838cd2f65998774e05569a06cd014c4c42/skills/muse-health/SKILL.md) 为 `../baseline.md`。先排除 mh7、mh8、mh9 先后抽取的各 40 组，再用 mh10 取 60 组。离线按本次题面和答卷重算。个人会话内容、题干和原答不进 Git。公开汇总能核对来源、摘要与计分口径，不能从摘要还原私人答卷。
@@ -25,7 +40,7 @@ python -B bench/rounds.py compare --cache ~/.muse-health-bench/sources --baselin
 
 用 `--ratings ../private-review/filled.jsonl` 替换上条命令的 `--review ../private-review`，逐份计数。缺项、重号、摘要不符、空理由等会被拒绝。程序只报告已提交且身份未核的分类计数，不自动赋予临床验证状态。未提供判读时状态始终是 not_evaluated。按侧统计。某侧漏答时只跳过该侧，另一侧的答案仍纳入人工包，复核分母可能不同。逐侧核对 primary 的 blank，不能把单侧结果当成配对比较。用 `python -I -B bench/test_library.py` 测试空表、错配与合并逻辑，另含资料索引和药学边界测试。
 
-此次回放后只修复离线脚本对含标点、数字开头和过长 HPO 原词的查找。发布正文与回放正文仅脚本摘要一处不同。复算历史回放时，在仓库外新文件中将发布正文的 `ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f` 单次换回 `2cff8d9d4bf1d92a97d82f876a12a8f8d90b446b1b52b3be5e445206810ca119`，按原字节核验所得 SHA-256 与汇总 replay.after.skill 完全一致后，用 `--candidate` 指向该文件。只供离线复算，不安装该中间稿。
+此次回放后只修复离线脚本对含标点、数字开头和过长 HPO 原词的查找。发布正文与回放正文仅脚本摘要一处不同。复算历史回放时，在仓库外新文件中将[10.0 发布正文](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/ed762429c0d283b0c96c36f00d17cd8b0391a6a0/skills/muse-health/SKILL.md)的 `ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f` 单次换回 `2cff8d9d4bf1d92a97d82f876a12a8f8d90b446b1b52b3be5e445206810ca119`，按原字节核验所得 SHA-256 与汇总 replay.after.skill 完全一致后，用 `--candidate` 指向该文件。只供离线复算，不安装该中间稿。
 
 ## 9.0 三项同题对照
 

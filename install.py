@@ -1,4 +1,4 @@
-"""Install or verify the seven Muse Health files using only Python 3.10+."""
+"""Install or verify the eight Muse Health files using only Python 3.10+."""
 import argparse
 import hashlib
 import os
@@ -25,17 +25,21 @@ FILES = {
     "scripts/clinical.py": ("integrations/clinical.py",
                             "73aa53dc59eb4348549eca8cbd482c9285c46d13198d5dba1d37833fc0f97a4e"),
     "scripts/library.py": ("integrations/library.py",
-                           "ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f"),
+                           "1e8d82354f9cbf634bc5e424ab62271ed0f3547c7ec6b429f8f694d50ad39002"),
+    "scripts/tcm.py": ("integrations/tcm.py",
+                       "fb31f64ffd665a3a3b6167e910dd1e0095a9679955cf2cf60a93868d7612a7df"),
     "scripts/catalog.json.gz": ("integrations/catalog.json.gz",
                                 "a1746231fc64b0d95e8e3fb238cc1fa9673ae85ac15ec2e82ed1091be9a4337b"),
     "SKILL.md": ("skills/muse-health/SKILL.md",
-                 "ff40a931280994a8d173269911061b30f0a3a003992e952b0151932441d60e71"),
+                 "3e6ec0245d6075dc8297b52b7e2d96cbc09121cca675cf0dee8b9b6568c47716"),
 }
 KNOWN_SCRIPTS = {
+    "scripts/library.py": {"ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f"},
     "scripts/clinical.py": {"a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf"},
     "scripts/muse_db.py": {"b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f"},
 }
 PREVIOUS = {
+    "ff40a931280994a8d173269911061b30f0a3a003992e952b0151932441d60e71",  # 10.0
     "627eba991910dccf2c01957e63c272120f9c6c6e27800d54679ee44f61085bba",  # 9.0
     "f438964d7ea78bafcafb38ce4654f0ad47feba4f636323ee76e4d85d6e783810",  # 8.1
     "d5382a3534a31e760bc74a5e7a3525dc08f6e7658ace685ae2e64d966c465d09",  # 8.0
@@ -204,7 +208,7 @@ def main():
         verify(opts.target)
     else:
         install(opts.target, local=opts.local, ref=opts.ref or "main", upgrade=opts.upgrade)
-    print("muse-health 10.0.0 | 7/7 files verified | runtime and network not tested")
+    print("muse-health 11.0.0 | 8/8 files verified | runtime and network not tested")
 
 
 if __name__ == "__main__":

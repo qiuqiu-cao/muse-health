@@ -47,7 +47,7 @@ class Topics(unittest.TestCase):
         for group, (_, patterns) in lib.FOOD.items():
             for name, (p, *_rest) in patterns.items():
                 obj = dict(group=group, pattern=name, documented=True, stable=True,
-                           restrictions_checked=True)
+                           restrictions_checked=True, scope="uncomplicated")
                 result = lib.food(obj)
                 self.assertEqual(result["state"], "review_only")
                 self.assertTrue(result["source"].endswith("#page="+str(p)))
@@ -61,7 +61,7 @@ class Topics(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     lib.food(obj | dict(stable=1))
                 count += 1
-        self.assertEqual(count, 13)
+        self.assertEqual(count, 20)
 
 
 class Index(unittest.TestCase):

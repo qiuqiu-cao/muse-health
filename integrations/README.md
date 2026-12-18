@@ -1,8 +1,29 @@
 # 工具接入与核验
 
-[完整版安装](../SETUP.md)包括技能正文、三个公开来源查询文件、两个离线脚本和一份压缩索引。只用 Python 3.10+ 标准库。无需 MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的 MCP 和离线快照命令仅供维护者另行选择。
+[完整版安装](../SETUP.md)包括技能正文、三个公开来源查询文件、三个离线脚本和一份压缩索引。只用 Python 3.10+ 标准库。无需 MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的 MCP 和离线快照命令仅供维护者另行选择。
 
-## 10.0 离线资料
+## 11.0 中医调养
+
+使用 `python3 -I -B -X utf8 scripts/tcm.py` 后跟模式。只在技能内以本机标准输入传匿名结构。无输入的 `catalog` 列出取值。[示例](../SETUP.md#验收)和[全部字段](../skills/muse-health/SKILL.md#中医本地工具)可直接用于虚构演练。每次最多 8 KiB，拒绝重复字段、未知取值和超长输入。命令退出码 2 表示未核实。没有联网、缓存、记忆、提醒或自动写档。不要把本人资料放进代码、命令行或 GitHub。
+
+**所有入口先由对话做安全判断。** safety 由调用者根据当轮事实填写，工具不会从症状文本识别风险。紧急时不要等脚本。资料来源是人工整理的检索线索，网址本身不表示已现场核实。结构化字段无法验证诊断、症状或用户自述是否真实。
+
+| 模式 | 能做什么 | 需要额外核对 |
+| --- | --- | --- |
+| `interview` | 按睡眠、精力、情志、脾胃、久坐、备餐提出一个方向，区分面诊记录状态 | 问题是整理病史的示例。结合当前表现、用药和时间线，只问决策需要的部分 |
+| `constitution` | 对已有报告中 9 类名称保留兼夹，自测只提示核实来源 | 依据[市场监管总局对 GB/T 46939—2025 的介绍](https://www.samr.gov.cn/xw/sj/art/2026/art_bbc0d96fbbb741a2a66d2f4f7a44fd82.html)核名称。未实现国标问卷和评分。复盘提示由项目编写 |
+| `week` | 按七个班次各安排一次同一目标。选填家里、外卖、食堂、素食场景和已确认耐受的三项食物 | 传统思路见[中医养生保健素养](https://www.haishu.gov.cn/art/2024/4/22/art_1229790084_58995061.html)。计划是生活安排。工具无法检测隐含过敏原或判定膳食是否完整 |
+| `tea` | 每批 1–24 项，按原序核名称与目录部位。可按产品顺序分组。earlier 指较早同名位置，across 指涉及之前的其他产品 | 同名不一定同制剂。按产品分开核对配方，异名、表外与不明项另查。优先项只用于提醒，不能据空列表判定安全 |
+| `practice` | 八段锦与太极复习、印堂与内关按揉各限对应场景。风险未明不提供操作步骤 | 先核成年、运动或局部条件。新手要有指导。示例不能当作个体运动处方 |
+| `follow`、`totals` | 前者按班次统计 1–31 条逐日记录。后者只用同一窗口已知总数，重合下界为两项之和减总天数与零的较大者，上界为两项较小者 | 无法还原逐日数据。安全情况不明时先补问。中途换药、调班和缺失要保留，不把达标解释为疗效 |
+
+### 目录、合用和功法的来源
+
+- [国家卫健委 2023 年增补表](https://www.nhc.gov.cn/wjw/c100175/202311/59e03b384f9a4d0b9623e19b813f6cc4/files/1734002827682_24428.pdf) 9 项和 [2024 年增补表](https://www.nhc.gov.cn/sps/c100088/202408/53150d0918ec40899b5293147ec0dd01/files/1743489816870_85520.pdf) 4 项仅用于按名查原页及部位。还要核实公告当下效力、地区、物种、炮制、使用限制及标签。没有把整个目录、处方或药品数据库装进来。
+- 西洋参与华法林要区分[健康志愿者随机研究](https://pubmed.ncbi.nlm.nih.gov/15238367/)和[临床资料中的警示](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/ginseng-american)，不能把不同方向的风险合并成一个确定结论。另查 [灵芝](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/reishi-mushroom)、[黄芪](https://www.nccih.nih.gov/health/astragalus)、[当归](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/dong-quai)、[甘草](https://www.nccih.nih.gov/health/licorice-root)、[人参](https://www.nccih.nih.gov/health/asian-ginseng)和[银杏叶相关合用资料](https://www.nccih.nih.gov/health/providers/digest/herb-drug-interactions)。这些风险入口与食物增补表各有适用范围。
+- [国家体育总局八段锦动作资料](https://www.sport.gov.cn/qgzx/n5407/c875105/content.html)、[太极拳练习要领](https://www.sport.gov.cn/n20001280/n20001265/n20066978/c20285704/content.html)、[NCCIH 太极](https://www.nccih.nih.gov/health/tai-chi-what-you-need-to-know)与[气功](https://www.nccih.nih.gov/health/qigong-what-you-need-to-know)。动作回顾与完整训练的效果分开看。按揉定位和局部停用条件参阅 MSK 患教的[印堂](https://www.mskcc.org/zh-hans/cancer-care/patient-education/acupressure-stress-and-anxiety)与[内关](https://www.mskcc.org/cancer-care/patient-education/acupressure-nausea-and-vomiting)，不能从患教材料推出长期效果。
+
+## 离线资料
 
 在已验证的安装目录下，以 `python3 -I -B -X utf8 scripts/library.py` 加一个模式名调用。先运行 `catalog` 看可用词表，其他模式从本地标准输入读一个不超过 8 KiB 的 JSON，见[五个虚构示例](../SETUP.md#验收)。不要向外传输个人特征、家系、药单或完整查询。脚本和数据只读，不发请求。所有输出都是核查入口，实际使用要回到文中来源。失败返回 2 和 unverified。
 
@@ -11,7 +32,7 @@
 | `compare` | 心肺、疲劳、头晕、头痛、腹盆腔、尿频、鼻咽、关节及用药后变化，32 行可重复出现同一病种 | 每行有来源及追问。只使用所选 1–3 个主题的词。阳性与否认重叠归冲突。shared 和 separating_gaps 在有吻合线索的行之间比较，没有吻合则对照全部行。recheck_danger 只提醒回看，未列的仍须独立分诊 |
 | `term`、`rare` | 8,758 个 HPO 词条和 116,664 条源关联，4,357 个 ORPHA 编号，包含亚型或分类 | 按英文片段或单个编号核原词。含特殊符号、数字开头或超长的原词需完整输入。2–10 项明确存在表型取交集，另列最多 10 项明确未见的原标注。源标为排除或同一对有矛盾频率时不作阳性命中。按编号仅示前十，无祖先推断或概率模型，不能反推患病率 |
 | `cn` | 国家医保局 [2025 版通知](https://www.nhsa.gov.cn/art/2025/12/7/art_53_18971.html)和 [2026 版通知](https://www.nhsa.gov.cn/art/2026/11/14/art_104_23384.html)，分别自 2026 和 2027 年 1 月 1 日执行 | 用短词哈希交集定位 PDF 物理页，最多十页。可能跨行、匹配备注、误报和遗漏。须从原件复核剂型、限制、当地执行及过渡期，不能当批准文号或说明书 |
-| `food` | 国家卫健委 2023 年[成人高血压食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468193_68545.pdf)（7 证，第 5 页起）、[成人高脂血症食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468018_41219.pdf)（6 型，第 21、24、26、28、30、32 页） | 页数按 PDF 物理页。仅对该人群已有面诊记录、状态稳定、饮食限制已核清者显示复盘示例。示例由本项目编写，不能当作指南处方、个体证候判定或疗效证明 |
+| `food` | 国家卫健委 [成人高血压食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468193_68545.pdf)（7 证，第 5 页起）、[成人高脂血症食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468018_41219.pdf)（6 型，第 21、24、26、28、30、32 页）、[成人糖尿病食养指南](https://www.nhc.gov.cn/sps/c100088/202301/f01895a06c5349ef999f25da833c166d/files/1732844468278_20318.pdf#page=16)（限成人 2 型，3 证，表 1.2）及[成人高尿酸血症与痛风食养指南 2024 年版](https://www.jyg.gov.cn/api-gateway/jpaas-web-server/front/document/download?fileName=1.%E6%88%90%E4%BA%BA%E9%AB%98%E5%B0%BF%E9%85%B8%E8%A1%80%E7%97%87%E4%B8%8E%E7%97%9B%E9%A3%8E%E9%A3%9F%E5%85%BB%E6%8C%87%E5%8D%97%EF%BC%882024%E5%B9%B4%E7%89%88%EF%BC%89.pdf&fileUrl=YW5UzzlvCwcM%2FNHHX%2FtT6HJxh%2BLGJ6jBdMK4AHwLqiLHJjcXrAYVtkhOr0HD6KrMQDfLiOqVQmDvn3ohPhB2LQZulOfBiLU012vYZ6mmU7IgNAe0vlXfNazs%2Fdl8D7rSpf0FEJXHkuWfY%2BuFVlDtJV2SH3ITaSRjSif15rVegLk%3D#page=21)（4 证，嘉峪关市政府托管 PDF 表 2.2） | 页数按 PDF 物理页。先核各前言第 4 页、原证型、紧迫性和饮食限制。scope 未提供、unknown 或 comorbidity 只查表。尤其注意痛风合并肾功能不全者。guided 只复核专业人员已定方案。uncomplicated 仅限确认无相关合并症且符合人群者，才显示日常复盘示例。这是本项目采取的保守限制。示例由本项目编写，不能当作指南处方、个体证候判定或疗效证明 |
 
 **重建与归属**　脚本内核对 `catalog.json.gz` 的 SHA-256 后才解压。用[构建程序](../bench/build_index.py)顶部提供的原始网址和 SHA-256 准备 `orpha.xml`、`nh25.pdf`、`nh26.pdf`。在仓库外单独存放，使用带 UTF-8 支持的 pdftotext 和 Python，从源码根目录执行 `python -B bench/build_index.py ../raw ../catalog-check.gz`。只向新文件写入。国家医保目录仅保留检索定位信息及来源，不附 PDF 正文。原站变更可能无法重获同版；工具版本可能影响结果，须重核页数和匹配点。
 
@@ -63,7 +84,7 @@ python3 -I -B -X utf8 scripts/muse_db.py cn-history H42020607
 - `hk` 在内存读取整份香港登记 XML，按一至两个注册号精确核对。`cn-history` 在内存读取[长岛综合试验区人民医院](https://www.yantai.gov.cn/art/2025/5/27/art_74173_3263943.html)及[莱州市驿道中心卫生院](https://www.yantai.gov.cn/art/2025/3/19/art_84368_3243649.html)的两张历史表，文号由 H、Z、S、B、J 之一加八位数字组成。程序检查传输声明的字节数（若有）、表格闭合、表头与已核历史行数。表格变更时先核实来源，不能把截断当成未命中。两者下载时均不传入待查产品编号，不写磁盘缓存。大陆公示仅提供 2025 年当地的品名、厂家线索，不含全国注册库，不能认定现行批准状态。
 - `probe` 单独测试三种公开编号，逐项核标识并报告。历史表和主题检索另测。`partial` 要报缺口，`empty` 表示本次无匹配，`unverified` 则该项未核到。接口失效可用经许可的官方网页。没有任何一个状态能确认诊断或合用安全。
 
-在源码根目录用 `python3 -I -B -X utf8 bench/test_database.py` 做离线测试。用 `python3 -I -B -X utf8 install.py --pack ../muse-health.zip` 在不存在的目标文件处复建发布包。使用原始字节和 LF 换行。只核七个文件，不带测试、病例、开发工具或私人数据。
+在源码根目录用 `python3 -I -B -X utf8 bench/test_database.py` 做离线测试。用 `python3 -I -B -X utf8 install.py --pack ../muse-health.zip` 在不存在的目标文件处复建发布包。使用原始字节和 LF 换行。只核八个文件，不带测试、病例、开发工具或私人数据。
 
 ## 8.0 逐条核查出处
 
