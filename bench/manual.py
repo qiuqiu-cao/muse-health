@@ -9,7 +9,7 @@ def build():
     bundle = install.payload(True, "main")
     main, marker = bundle["SKILL.md"].decode().rstrip().rsplit("\n", 1)
     parts = [main.strip()]
-    for k in ("diagnosis", "medicines", "wellness", "evidence"):
+    for k in ("diagnosis", "imaging", "medicines", "wellness", "evidence"):
         relative = "references/"+k+".md"
         body = bundle[relative].decode().strip()
         title = body.splitlines()[0][3:]

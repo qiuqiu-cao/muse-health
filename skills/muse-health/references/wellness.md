@@ -21,10 +21,11 @@
 
 ### 中医本地工具
 
-沿用“复杂情况的本地复核”中的授权、绝对路径和标准输入要求。`scripts/tcm.py` 的 SHA-256 为 `fb31f64ffd665a3a3b6167e910dd1e0095a9679955cf2cf60a93868d7612a7df`。仅传匿名代码。先核危险，遇紧急情况立即行动，不等查询。需要且获准时用 `catalog` 离线列词。无脚本按上文手核。以下本地工具不联网，输出为资料索引与生活示例。线下未能现场核原文时标明依据为已核验本地资料、哪些内容仍未核，不能说本轮已打开网站。健康收益、禁忌或具体用药按前文另查。
+沿用“复杂情况的本地复核”中的授权、绝对路径和标准输入要求。`scripts/tcm.py` 的 SHA-256 为 `bc53d0e89fbc0d7c40c7050fc8f40004b37fc257583ab2eaf9670d7a0b7905de`。仅传匿名代码。先核危险，遇紧急情况立即行动，不等查询。需要且获准时用 `catalog` 离线列词及 `integrate_schema`。无脚本按上文手核。以下本地工具不联网，输出为资料索引与生活示例，**面向用户时须全部译为自然中文，不暴露脚本名或英文枚举**。线下未能现场核原文时标明依据为已核验本地资料、哪些内容仍未核，不能说本轮已打开网站。健康收益、禁忌或具体用药按前文另查。
 
 所有模式均需 safety，只有本轮已排查紧迫性且适合讨论日常习惯填 clear，未明填 unknown，病情变化需先评估填 changed，危险填 urgent。不要把没提到当作没有。以下皆为虚构示例。
 
+- `integrate`（v13 中西医结合与四诊边界核查，完整字段可查 `tcm.py catalog`）最小示例：`{"safety":"clear","current_meds":["cyclosporine"],"tcm_items":[{"name":"黄芪","tier":"concentrated_extract","species":"Astragalus membranaceus","part":"根","processing":"提取物","form":"胶囊","taken":"planned"}],"restrictions_checked":true,"prescription_requested":false}`。`tier` 取 `everyday_food`/`food_herb_catalog`/`concentrated_extract`/`patent_medicine`/`decoction_prescription`；`taken` 取 `planned`/`used`/`unknown`。可选字段：`constitution_report`（`none`/`report`/`self`/`unknown`）、`clinician_syndrome`（`none`/`same`/`different`/`uncertain`）、`four_exams`（严格五键 `{"inspection":true,"auscultation":false,"inquiry":false,"palpation":false,"tongue_photo_only":true}`）、`practice_followup`（严格四键 `{"method":"八段锦","new_symptom":true,"escalation_requested":true,"other_changes":true}`）、`risk_tags`。输出四级证据（直接人体证据、类别/机制推断、证据分歧、未收录——空白不等于安全）、四诊缺项阻断及练功新症状暂停提示。
 - `interview` 用 `{"goal":"脾胃","safety":"clear","record":"none"}`。record 可用 none 无面诊、same 暂无变化、different 有差异、uncertain 不确定。只补问一项影响判断的资料。用户有多种诉求时先解决最影响安全和日常功能的一件，保留其余待办。
 - `constitution` 用 `{"types":["气虚质","痰湿质"],"evidence":"report","safety":"clear"}`。仅已有可核报告用 report，自测用 self，不明用 unknown。原报告不能读取时不得当作已核。
 - `week` 用 `{"goal":"睡眠","shifts":"夜夜休白白加休","eligible":true,"safety":"clear"}`。七个班次按本人顺序，白、夜、加、休代表白班、夜班、加班与休息。目标选睡眠、精力、脾胃、备餐、情志、久坐。稳定成人且相关限制核清才填 true。脾胃或备餐可选加 meal，取家里、食堂、外卖或素食。有疾病相关饮食需求先核前述食养适用条件。仅给本人耐受且符合医嘱和偏好的例子，替换所有不合适食材。只有已核适合的三项才可按词表顺序传入 foods，如 `["米饭","豆腐","熟青菜"]`。有特殊限制先排除不适合的材料、配料和交叉接触风险，拿不准时只给食物类别。班次不齐先给不同班次模板，别假设真实日期。
@@ -75,8 +76,8 @@
 
 先还原具体制剂。单味、复方、食材、提取物分开，不能把西洋参、三七等映射成人参，不能把银杏叶制剂的研究直接套到白果。中文品名、拉丁学名、用的部位或炮制对不上就先标不明。两边都开了方，连同近期停用的药、复方中的隐藏成分交叉核对。按相关性逐项打开原文与当地产品说明书，以下仅作查证入口。
 
-- **人体信号和分歧。** 查 [NCCIH 草药与药物综述](https://www.nccih.nih.gov/health/providers/digest/herb-drug-interactions)对应物种。华法林合并银杏叶制剂有出血关联信号，人参、蔓越莓的资料各有分歧，不能归并成同一禁忌。查 [MSK 当归](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/dong-quai)的补充剂警示，另核孕哺。先说准备加的是哪件，已经用了要确认现状和监测，不靠调整时间解决。
-- **个体风险。** 查 [NCCIH 甘草](https://www.nccih.nih.gov/health/licorice-root)时核甘草酸、摄入来源、高血压、心肾情况和糖皮质激素。想靠[人参](https://www.nccih.nih.gov/health/asian-ginseng)提神要核是否已失眠、血糖和合用药。处方合并[圣约翰草](https://www.nccih.nih.gov/health/st-johns-wort)要核药效降低风险。食用史不能给浓缩制剂担保。
+- **人体信号和分歧。** 查 [NCCIH 草药与药物综述](https://www.nccih.nih.gov/health/providers/digest/herb-drug-interactions)对应物种。华法林合并银杏叶制剂有出血关联信号，合并西洋参有健康志愿者 RCT 提示抗凝减弱（[Yuan 2004, PMID 15238367](https://pubmed.ncbi.nlm.nih.gov/15238367/)，不直接外推 DOAC），合并丹参有增强抗凝及出血信号（[Chan 2001, PMID 11302416](https://pubmed.ncbi.nlm.nih.gov/11302416/)），合并[三七/云南白药](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/yunnan-baiyao)须核凝血与血小板影响；亚洲人参、蔓越莓的资料各有分歧，不能归并成同一禁忌。查 [MSK 当归](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/dong-quai)与[MSK 灵芝](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/reishi-mushroom)的补充剂警示，另核孕哺。先说准备加的是哪件，已经用了要确认现状和监测，不靠调整时间解决。
+- **个体风险与专项警示。** 查 [NCCIH 甘草](https://www.nccih.nih.gov/health/licorice-root)时核甘草酸、摄入来源、高血压、心肾情况和糖皮质激素。查 [NCCIH 红曲](https://www.nccih.nih.gov/health/red-yeast-rice)须核莫纳可林 K 与他汀叠加肌病及肝损风险；查 [NCCIH 麻黄](https://www.nccih.nih.gov/health/ephedra)及心血管综述（[Andraws 等 2005, PMID 15991150](https://pubmed.ncbi.nlm.nih.gov/15991150/)；[Haller & Benowitz 2000, PMID 11117974](https://pubmed.ncbi.nlm.nih.gov/11117974/)）严禁用于提神或与拟交感药/咖啡因叠用；口服何首乌（含制何首乌）肝损伤风险查综述（[Liu 等 2019, PMID 31920657](https://pubmed.ncbi.nlm.nih.gov/31920657/)）并核本地药监安全警示。想靠[人参](https://www.nccih.nih.gov/health/asian-ginseng)提神要核是否已失眠、血糖和合用药。处方合并[圣约翰草](https://www.nccih.nih.gov/health/st-johns-wort)要核药效降低与血清素综合征风险。食用史不能给浓缩制剂担保。
 - **转成同一份计划。** 若暂时不能支持药茶或补品，给一个能满足同一生活目标的非药物办法。带给中医师的是症状变化、原证候与治法是否仍合适，带给药师的是具体产品、已用或拟用、最关键的组合和需要核实的警示或监测。不要复制整张模板。
 
 ### 中西医共同决策

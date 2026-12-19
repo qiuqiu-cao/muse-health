@@ -145,7 +145,7 @@ class Index(unittest.TestCase):
 
 class Pharmacy(unittest.TestCase):
     def test_pairs(self):
-        self.assertEqual(len(clinical.INDEX), 144)
+        self.assertEqual(len(clinical.INDEX), 188)
         self.assertEqual(len(clinical.PAIRS), len(clinical.INDEX))
         for pair in clinical.INDEX:
             a, b = pair

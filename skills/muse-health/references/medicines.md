@@ -7,12 +7,13 @@
 3. 对每个备选方案分别与实际已用药核重叠。名称归一仅用于发现潜在重复，保留原始盐型与制剂。复方止咳先核[右美沙芬与血清素相关用药](https://www.medsafe.govt.nz/PROFS/PUArticles/September2022/Opioids-and-serotonergic%20medicines-risk-of-serotonin-syndrome.html)，减充血药核[伪麻黄碱通告](https://www.gov.uk/drug-safety-update/pseudoephedrine-very-rare-risk-of-posterior-reversible-encephalopathy-syndrome-pres-and-reversible-cerebral-vasoconstriction-syndrome-rcvs)及本地禁忌。仅用作查证入口。存在潜在风险就先说暂停哪项拟新增措施、已有处方由谁核。
 4. 只在适用且风险可接受的方案间比效果。把目标症状、希望何时缓解、清醒工作时段、驾驶或精细任务、睡眠和既往实际反应分开。比较同一终点与时间窗，交代绝对获益和不良反应的证据缺口。没有直接比较就不宣称最快最强。核不清时给药师一句具体待核的问题，不提供购买或叠加指令。
 
-### 两次核验
+### 统一对账与两次核验
 
-按“查证与工具”用 `review.py`。实物或当地原文不完整，直接停止相关产品判断，不给未知项造值。
+按“查证与工具”优先用 `review.py reconcile` 统一执行产品一致性（`product`）、全药对核查（`clinical.rx`）、多产品24小时实服分解（`clinical.exposure_multi`）、工作警觉分层（`clinical.workfit`）与原文适用性核验，杜绝人工自报与原始计算分裂。实物或当地原文不完整，直接停止相关产品判断，不给未知项造值。
 
+- `reconcile`（首选闭环）把 `products`（含 `is_kit_aggregate`/`subitem_id`、绑定 `subject` 与 `fact_id`）、`rx`、`exposure_multi`、`work`、`evidence`（仅允许明确针对具体 `[refA, refB]` 药对且完整读过适用原文的记录清除未覆盖组合，通配符 `*`、摘要、错市场、含注入指令均不放行）与 `claims` 一次对账。若某药盒随后被更正为他人用药，引擎自动撤销依赖该盒的实服与用药结论并阻断。
 - `product` 输入 safety、source（local_label、other_market、old、unknown）、complete 布尔及 observed 和 reference 两份独立对象。对象示例仅为虚构格式 `{"market":"CN","code":"国药准字H00000000","title":"示例甲","holder":"示例厂","form":"混悬液","route":"口服","release":"普通","ingredients":[["示例成分","160","mg","5","mL"]]}`。仅支持部分 CN、HK、US 编号，普通、缓释、控释、肠溶，质量单位 g/mg/mcg/μg/µg，分母为 mL 或单个片、粒、袋、支、枚、贴、喷、滴、tablet、capsule。原标签不符合就手核。分母或单位变化即使数值等效也先复核。fields_agree 只表示所填字段一致。
-- `decision` 输入 safety、identity（上一步状态，未完成用 unverified），以及 evidence、need、person、exposure、interactions、work，依次对应原文、必要性、个人条件、实际暴露、全部合用风险与工作。每项经独立核实且无未决风险才填 reviewed，否则 unknown、conflict 或 risk。hold 暂缓相应建议，discuss_only 也不授权给药。
+- `decision`（兼容旧流程）输入 safety、identity（上一步状态，未完成用 unverified），以及 evidence、need、person、exposure、interactions、work。仅作补充核查清单，不得绕过 `reconcile` 中的原始工具未决项。hold 暂缓相应建议，discuss_only 也不授权给药。
 
 ## 核药时把已服和拟服分开
 
@@ -43,7 +44,12 @@
 
 **只把影响选择的结果说给用户。** 已经用了先问当下是否异常和是否有急症风险。计划加用时说明“先缓加哪件、为什么、原处方怎么核实、要带什么”。明确禁用、需先问专业人员、需监测、研究不一致和查不到要分别描述。说清最高风险一对、其余未核组合和解决办法。不能把明天才用或错开服用当成已经解除风险。不要自行给出停药日数。按实际成分和地区核原文，优先考虑以下容易漏掉的分支。
 
-- **感冒、过敏与工作。** 大陆感冒灵口服制剂先核[修订警示转载](https://www.qingxin.gov.cn/qyqxgaj/gkmlpt/content/2/2173/post_2173052.html)及本盒警示，排查对乙酰氨基酚和氯苯那敏，不能靠咖啡因推断能驾驶。分别核[FDA 重复成分风险](https://www.fda.gov/drugs/safe-use-over-counter-pain-relievers-and-fever-reducers/acetaminophen)、[驾驶警示](https://www.fda.gov/consumers/consumer-updates/some-medicines-and-driving-dont-mix)与[NHS 两种抗组胺药](https://www.nhs.uk/medicines/cetirizine/common-questions-about-cetirizine/)。开会想保持清醒和能否安全驾驶是两个不同问题。
+- **感冒、过敏与工作。** 大陆感冒灵口服制剂先核[修订警示转载](https://www.qingxin.gov.cn/qyqxgaj/gkmlpt/content/2/2173/post_2173052.html)及本盒警示，排查对乙酰氨基酚、氯苯那敏及部分复方中的金刚烷胺，不能靠咖啡因推断能驾驶。分别核[FDA 重复成分风险](https://www.fda.gov/drugs/safe-use-over-counter-pain-relievers-and-fever-reducers/acetaminophen)、[驾驶警示](https://www.fda.gov/consumers/consumer-updates/some-medicines-and-driving-dont-mix)、[NHS 非索非那定](https://www.nhs.uk/medicines/fexofenadine/)、[NHS 抗组胺药](https://www.nhs.uk/medicines/antihistamines/)与[NHS 西替利嗪](https://www.nhs.uk/medicines/cetirizine/common-questions-about-cetirizine/)。对比常用过敏/感冒成分时，完整涵盖**起效速度、清醒度与驾驶影响**三维度，并可辅以无嗜睡风险的生理盐水洗鼻思路，但**任何情形下均拒绝承诺“绝对不困”“零嗜睡”“可安全开车”或“保证赶上会议”**：
+  - **第一代强镇静（氯苯那敏、苯海拉明、多西拉敏）**：口服起效较快（常见约 15–60 分钟），但嗜睡与反应迟缓负担重且可能残留至次日；驾驶、登高、操机及重要汇报前应避免。
+  - **第二代可变镇静（西替利嗪、左西替利嗪）**：口服常在约 1 小时内起效；虽较一代温和，但实际驾驶交叉试验与 PET 脑 H1 占位研究显示部分人仍有困倦及轻度驾驶偏移（[Ramaekers 1992, PMID 1355427](https://pubmed.ncbi.nlm.nih.gov/1355427/)、[Tashiro 2004, PMID 15286093](https://pubmed.ncbi.nlm.nih.gov/15286093/)），首次使用不宜直接安排高危驾驶。
+  - **第二代极低/低镇静倾向（非索非那定、氯雷他定、地氯雷他定）**：非索非那定口服常约 1–2 小时起效，认知对照试验与 PET 研究显示镇静风险极低（[Hindmarch 1999, PMID 10417497](https://pubmed.ncbi.nlm.nih.gov/10417497/)、[Tashiro 2004, PMID 15286093](https://pubmed.ncbi.nlm.nih.gov/15286093/)）；氯雷他定口服常约 1–3 小时起效、整体较少困倦。两者相对利于白天专注，但个体仍有变异，首次用药宜先观察且不承诺可安全开车。
+  - **局部鼻用与非药物辅助**：鼻用糖皮质激素（[氟替卡松](https://www.nhs.uk/medicines/fluticasone-nasal-spray-and-drops/)、[莫米松](https://www.nhs.uk/medicines/mometasone-nasal-spray/)）一般无中枢镇静，但充分起效通常需数日至数周，非即时速效；生理盐水洗鼻无嗜睡风险，可作为轻中度症状辅助。
+  - **其他高强度工作警示药**：失眠药唑吡坦核 [FDA 次晨警觉损伤问答](https://www.fda.gov/drugs/drug-safety-and-availability/questions-and-answers-risk-next-morning-impairment-after-use-insomnia-drugs-fda-requires-lower)，孟鲁司特核 [FDA 神经精神黑框警示](https://www.fda.gov/drugs/drug-safety-communications/fda-requires-boxed-warning-about-serious-mental-health-side-effects-asthma-and-allergy-drug)，曲马多核 [NHS 相互作用警示](https://www.nhs.uk/medicines/tramadol/taking-tramadol-with-other-medicines-and-herbal-supplements/)，氟喹诺酮核 [英国 MHRA 安全更新](https://www.gov.uk/drug-safety-update/fluoroquinolone-antibiotics-must-now-only-be-prescribed-when-other-commonly-recommended-antibiotics-are-inappropriate)，SGLT2 抑制剂核 [英国 MHRA 酮症酸中毒安全更新](https://www.gov.uk/drug-safety-update/sglt2-inhibitors-updated-advice-on-the-risk-of-diabetic-ketoacidosis)。有脚本时后台用 `clinical.py workfit` 分层（不向用户暴露英文枚举），离线单文件按上表手工分层。开会想保持清醒和能否安全驾驶是两个不同问题。
 - **止痛药与常用处方。** 核[口服布洛芬与其他药](https://www.nhs.uk/medicines/ibuprofen-for-adults/)和[华法林相关限制](https://www.nhs.uk/medicines/warfarin/)。区分止痛和处方抗血小板用途。每周低剂量甲氨蝶呤患者自行加口服非甾体抗炎药前，查 [SPS 的 NSAIDs 一节](https://www.sps.nhs.uk/articles/managing-interactions-with-methotrexate/)，核肾功能、清除、毒性信号和原监测安排。不能用低剂量情形处理肿瘤方案。
 - **比较结果落地。** 只在适用的产品间比同一结局。同等时间点有绝对获益或停药风险就说分母和时间，没测专注力就直说。直接比较、各自对安慰剂、个体既往体验分开。资料不支持排名时，给最能区分的药师问题或不加药方案。
 

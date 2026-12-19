@@ -29,7 +29,9 @@ class Package(unittest.TestCase):
         with patch.object(package, "download", side_effect=AssertionError):
             package.install(self.path)
             package.verify(self.path)
-        self.assertEqual(len([f for f in self.path.rglob("*") if f.is_file()]), 13)
+        self.assertEqual(len([f for f in self.path.rglob("*") if f.is_file()]), len(package.FILES))
+        self.assertEqual({f.relative_to(self.path).as_posix() for f in self.path.rglob("*") if f.is_file()},
+                         set(package.FILES))
 
     def test_upgrade(self):
         self.path.mkdir()

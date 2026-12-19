@@ -1,4 +1,4 @@
-"""Install or verify the thirteen Muse Health files using only Python 3.10+."""
+"""Install or verify the sixteen Muse Health files using only Python 3.10+."""
 import argparse
 import hashlib
 import os
@@ -21,34 +21,60 @@ FILES = {
     "scripts/source_check.py": ("integrations/source_check.py",
                                 "0143a1ffa4b7df9f67321079fe239be46a20805e70c14b3a1e1bc45d9d2be993"),
     "scripts/muse_db.py": ("integrations/muse_db.py",
-                           "9757e26fceb865c5f381482385ee551a2635cf5b8ea29c3c9730dcc2bb6defd7"),
+                           "fc6702572cea369ffcbdf5b6e87dc2678bbbd1d6df7d715984776ce37dcaac17"),
     "scripts/clinical.py": ("integrations/clinical.py",
-                            "249e1cd73e9ad17cfec981cc89c734b79c9551b9905b4439c977dbb7862abfcb"),
+                            "01a8ea975434d769d0f280b372914f5c9f062b50e0d54234060eeb0d13adb6d0"),
     "scripts/library.py": ("integrations/library.py",
                            "3cdbdbcc039a706e30ddc2c14cb691e6bdfc6fc8b7fd2372f7966b74a1df8883"),
     "scripts/tcm.py": ("integrations/tcm.py",
-                       "fb31f64ffd665a3a3b6167e910dd1e0095a9679955cf2cf60a93868d7612a7df"),
+                       "bc53d0e89fbc0d7c40c7050fc8f40004b37fc257583ab2eaf9670d7a0b7905de"),
     "scripts/catalog.json.gz": ("integrations/catalog.json.gz",
                                 "a1746231fc64b0d95e8e3fb238cc1fa9673ae85ac15ec2e82ed1091be9a4337b"),
+    "scripts/imaging.py": ("integrations/imaging.py",
+                           "0de8c0566befd811ecd64abdeb6bafa9e127bfb9fc8eff3be5f9a39a2d0f86aa"),
+    "scripts/dicom_local.py": ("integrations/dicom_local.py",
+                               "acfe4c69dc131b9086123d69f2faefdc0a07f6ce83b1c5b5351432a0ec813f36"),
     "scripts/review.py": ("integrations/review.py",
-        "da58d0b703f6649070af95d80b3bf7cfc4111c4e866d7898034af74d0cb7c98f"),
+        "c67c251e3656dd84ea8e42559b71dbb3eea3162344be8263b430e493e77a8fd0"),
     "references/diagnosis.md": ("skills/muse-health/references/diagnosis.md",
-        "f680569748fd9f6db4c409d8d5da8417bb2ea939eef368611b755a45dfb1a2b4"),
+        "2159ca31bcd79a02bc4528cbf5fcabeaefecfeda0d1e3a016b69b37856cfa41b"),
+    "references/imaging.md": ("skills/muse-health/references/imaging.md",
+        "f94f194668409b77b0794f6d78b127d70f3427250e12217f1f90f08fc61c7b30"),
     "references/medicines.md": ("skills/muse-health/references/medicines.md",
-        "f6ba95484ae27fe811ff24aa3dbe01d8f15d81b9127b8358e731ac97d5c8ee65"),
+        "edaa86c01d8351882e36733a85e0e817e18f8200f7c0d4515b9280a7d6fc1d3e"),
     "references/wellness.md": ("skills/muse-health/references/wellness.md",
-        "5ab704de5c1571fda9e330aad1d9bbece8529e82ec9a9e39f0a859fbee8b1ea5"),
+        "ab3b1ae739281753e53ccddb2b9605dc646d298c431f3873f3b80154c712294e"),
     "references/evidence.md": ("skills/muse-health/references/evidence.md",
-        "d7afe10792b228fabf2e54332a3418c99669546de6989a9e10c7281addfe786f"),
+        "aec3a80e8236702de3d18af20c06313340fd7f0306215e6e5c60aaea76c4f51e"),
     "SKILL.md": ("skills/muse-health/SKILL.md",
-                 "c32e724e08e9183ec2904a47b7a41ad5fb050c6ca194c10472050f041dc0a76b"),
+                 "7e39eb057eab6df491d68aae98dab2bac402e55c706fd82788346c637702b3df"),
 }
 KNOWN_SCRIPTS = {
     "scripts/library.py": {"1e8d82354f9cbf634bc5e424ab62271ed0f3547c7ec6b429f8f694d50ad39002", "ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f"},
-    "scripts/clinical.py": {"73aa53dc59eb4348549eca8cbd482c9285c46d13198d5dba1d37833fc0f97a4e", "a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf"},
-    "scripts/muse_db.py": {"112f1f5deb51f681ae7136d536c0094d2139171cb8d49fb578e1de3501bac1bf", "b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f"},
+    "scripts/clinical.py": {"73aa53dc59eb4348549eca8cbd482c9285c46d13198d5dba1d37833fc0f97a4e", "a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf", "249e1cd73e9ad17cfec981cc89c734b79c9551b9905b4439c977dbb7862abfcb"},
+    "scripts/muse_db.py": {"112f1f5deb51f681ae7136d536c0094d2139171cb8d49fb578e1de3501bac1bf", "b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f", "9757e26fceb865c5f381482385ee551a2635cf5b8ea29c3c9730dcc2bb6defd7"},
+    "scripts/tcm.py": {"fb31f64ffd665a3a3b6167e910dd1e0095a9679955cf2cf60a93868d7612a7df"},
+    "scripts/review.py": {"0c3c85a1667866bc83e2be1b465dce39c9e2674b0826f9ede01cc05ff5e702d6", "da58d0b703f6649070af95d80b3bf7cfc4111c4e866d7898034af74d0cb7c98f", "6efee0f50a59019914979393182be0ad102a8744f1f67c72472c26735d179503", "d314651d89b9dde635fd0e4f6599a80203f2f41a5807a799c704ca57fcf835da", "7458e8660375bf1806a296d86467e851b84ab132d77afc7dcfda5940a5be2779", "d9fd551463b73d4f1a994e931f9de08e563881e78cf67533badbbf2f134c03f7"},
+    "scripts/imaging.py": {"fcef3a8df837f431709e581fd4d69a689bf8044bd9fb4f49a1feb064c5928434", "7eb344237f74e94d7c83615755e08caeb454a91bd6d70509368a01dd12470fc3", "668402d4b68754fa6bcd0275834e6f7c731289de0981f6d2dd560dbde0ba1ac3"},
+    "scripts/dicom_local.py": {"c5fd74169fc81a1fbe273f8dc3cade363804dfb33d5200f494343f36c4160bfd", "acfe4c69dc131b9086123d69f2faefdc0a07f6ce83b1c5b5351432a0ec813f36"},
+    "references/diagnosis.md": {"f680569748fd9f6db4c409d8d5da8417bb2ea939eef368611b755a45dfb1a2b4", "94e057fb3285108077b9b62af8b2bc22ff0f9067f4304ac03555be6d763b83cb"},
+    "references/imaging.md": {"cfaa31e9088da366485b9960d213ba2501dee1be1370eca72a70da06b49faf0b", "aae3ce24422bfdff30d0024bc69542080ae69881fbb8b72724a5f8d43716ef99", "7fb090c760f8fc5d12ddf8abcd54bfc437a9640f6042afb3729185fa7af1e5f2"},
+    "references/medicines.md": {"f6ba95484ae27fe811ff24aa3dbe01d8f15d81b9127b8358e731ac97d5c8ee65"},
+    "references/wellness.md": {"5ab704de5c1571fda9e330aad1d9bbece8529e82ec9a9e39f0a859fbee8b1ea5"},
+    "references/evidence.md": {"ed3fb8201ce235c247ada4197367845e74534a89cc97b39227342cb48d9c8065", "d7afe10792b228fabf2e54332a3418c99669546de6989a9e10c7281addfe786f", "385f72e94daf09f9b0083a1ae8eb6c862e7a9139c8d9001e4cfaf58be58d9679", "c2a4a8cb63d469b305247f10fa780f763eb7414d67eda5b5fec638437d42698f", "4e681eace577c5d07c5215717f00b7c5351d24350c8a90a7885726ba1a1d29f9", "87f84a41cd90a3f8fcf13f590d3c0b7f5c91c8933c93ce3c2fad7b22994bc519"},
 }
 PREVIOUS = {
+    "ab3464b8a3d4068f27c490338b274b94151e712ba349115b0a5570938af36c8d",  # 14.0.0 text-only
+    "071beee86d7fa8166cc9020679b00b15dd2d9865662fa6062fec0decd16c57dc",  # 14.0.0-rc3 modular
+    "ba7017083554040bc74034599c370e75d36f00e22cb891b064bd6e3909892440",  # 14.0.0-rc3 text-only build
+    "c6db2d534d0ed16a96433f971aec26dd7d98a385cb8cd4907b0f120afdb11e98",  # 14.0.0 prior candidate modular SKILL.md (28a7465/1201c41)
+    "58dc886aaf213b9fc4ab10cf944d5ec4bb6f8702b4353d6c1e120365c2c35a7a",  # 14.0.0 prior candidate text-only build (1201c41)
+    "4d42e28d69e9a7d78d01a918d2b0df7eb00f0e3504330908ef6c2874171830bb",  # 14.0.0 prior candidate text-only build (28a7465)
+    "6df684e7127053400dd70f24a58408a7b1607fa7b39b1414b3c5314bb63a1240",  # 13.0 text-only build (dd8c52b)
+    "3a2253b18a825400183e9d1afbeb6bba83937a42ad12c37b8ee9448ba5b66ee8",  # 13.0 modular SKILL.md (dd8c52b)
+    "49b52c993054d25ffc3782379e4b7668315955c2a4a37e130d041770ce709512",  # 13.0 modular SKILL.md (2da389a)
+    "f04409046e9247888bd5c83d8fce9e583f76f740898bdd5d7cf6fd4117d1ff87",  # 13.0 text-only build (2da389a)
+    "c32e724e08e9183ec2904a47b7a41ad5fb050c6ca194c10472050f041dc0a76b",  # 12.0 modular SKILL.md
     "61d94134a2218d71702ad121bcb34422e407c0c1993a94ccf051c73e6b4d156c",  # 12.0 text-only build
     "3e6ec0245d6075dc8297b52b7e2d96cbc09121cca675cf0dee8b9b6568c47716",  # 11.0
     "ff40a931280994a8d173269911061b30f0a3a003992e952b0151932441d60e71",  # 10.0
@@ -221,7 +247,7 @@ def main():
         verify(opts.target)
     else:
         install(opts.target, local=opts.local, ref=opts.ref or "main", upgrade=opts.upgrade)
-    print("muse-health 12.0.0 | 13/13 files verified | runtime and network not tested")
+    print("muse-health 14.0.0 | 16/16 files verified | runtime and network not tested")
 
 
 if __name__ == "__main__":

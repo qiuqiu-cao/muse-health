@@ -1,0 +1,10 @@
+# Optional isolated virtual environment dependencies for scripts/dicom_local.py
+# NEVER required by core Muse Health (SKILL.md, review.py, imaging.py, clinical.py, tcm.py, library.py, muse_db.py).
+# Tested on Python 3.13.7 (Windows amd64) on 2026-12-19 using binary wheels only (--only-binary=:all:).
+pydicom==3.0.2
+highdicom==0.29.1
+numpy==2.5.5
+pillow==12.3.0
+pyjpegls==1.5.1
+packaging==26.4
+typing_extensions==4.16.0

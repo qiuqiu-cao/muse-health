@@ -1,21 +1,29 @@
 # 工具接入与核验
 
-[完整版安装](../SETUP.md)包括技能入口、四份按需资料、三个公开来源查询文件、四个离线脚本和一份压缩索引。只用 Python 3.10+ 标准库。无需 MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的 MCP 和离线快照命令仅供维护者另行选择。
+[完整版安装](../SETUP.md)包括技能入口、五份按需资料、三个公开来源查询文件、六个离线脚本（含可选隔离环境 DICOM 扩展）和一份压缩索引。核心十六文件只用 Python 3.10+ 标准库，无需第三方包、MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的隔离 DICOM、MCP 和离线快照命令仅供用户/维护者按需启用。
 
-## 12.0 诊断、检查与药品
+## 14.0 独立影像报告核查与可选本地 DICOM 扩展
 
-[复核工具](review.py)只读标准输入。安全状态由使用者判断，不能检测真实危险。每次用 `python3 -I -B -X utf8 scripts/review.py` 后跟一个模式，单个 UTF-8 JSON 不超过 16 KiB。格式拒绝或状态未知均不能推断安全。表内为人工核对项目。
+- **[imaging.py](imaging.py)**（纯标准库，上限 64 KiB，零联网零落盘）：模式 `schema`、`validate`、`compare`。提供中文/英文影像文字报告分句极性/侧别校验、原句数值边界与单位绑定溯源、精确 `Fraction` 单位换算（长度与体积维度严格隔离）、`exam_date` 优先排序、显式病灶配对（禁止多对一与静默回退、支持跨检查非相邻 `prior_finding_ref`）、五类 `report_change_claim` 一致性核查、无环 `supersedes` DAG、RADS 体系与检查方式兼容性隔离、中英文提示注入检测及隐私全字段脱敏不回显。
+- **[dicom_local.py](dicom_local.py)**（懒加载扩展，[requirements-dicom.txt](requirements-dicom.txt)，[开源清单](../THIRD_PARTY_NOTICES.md)）：默认不要求安装 `pydicom`/`highdicom`（缺依赖时返回退出码 `3` 与 `status="unavailable"`）。在独立授权虚拟环境中支持 `capability`、`preflight`、`inventory`、`sr_measurements`（TID 1500 `MeasurementReport`）。强制 `--root` 越界拦截、拒绝软链接/Windows NTFS 联接点与重解析点/硬链接/归档、静默 `ArgumentParser` 防 `stderr` 泄露、资源上下界与有限 `timeout` 校验、嵌套 `SQ` 序列 PHI/私有标签计数扫描、正交单位向量与 CT/MR 轴位翻转阻断、编码体系白名单校验；永不读取像素、永不声称彻底匿名。
+- 与 **[review.py](review.py)** 联动：启动时以固定 SHA-256 校验并加载 `clinical.py`、`tcm.py`、`imaging.py`；影像结果**绝不清除**用药/暴露/品规缺口；影像危急通知同样触发 `urgent_action`；报告撤销同步将依赖主张的 `checks.evidence[].verified` 置 `False`；跨对象与跨病程均被阻断；`main()` 使用 `parse_constant=reject_constant` 拒收 `NaN`/`Infinity`。
+
+## 13.0 单一事实对账、多产品实服、工作警觉与中西医结合
+
+[复核工具](review.py)只读标准输入，启动时以固定 SHA-256 校验并加载同目录 `clinical.py`、`tcm.py` 与 `imaging.py`，防组件篡改。安全状态由使用者判断，不能检测真实危险。用 `python3 -I -B -X utf8 scripts/review.py schema` 可离线查看完整字段模板；正式核验以 `reconcile`（上限 64 KiB）或兼容模式 `case`、`lab`、`product`、`decision`（上限 16 KiB）为唯一参数。格式拒绝或状态未知均不能推断安全。
 
 | 模式 | 输入和解释 | 边界 |
 | --- | --- | --- |
+| [reconcile](../skills/muse-health/references/evidence.md) | 单次运行统一对账：联动 `case`、`lab`、`product`、`clinical.rx`、`exposure`/`exposure_multi`、`workfit`、`tcm.integrate`、语义证据绑定（`scope`+`pair_bindings`+`product_fingerprint()`）、同对象无环 `supersedes` 级联撤销、`urgent` 先于错误可选字段短路（`checks={}`）与隐私保存核验，严格收敛为 `urgent_action`/`re_triage`/`hold`/`discuss_only` | 任何原始工具未决项、冲突/双重有效事实、数组位置裸索引、缺必要数据的个人 `medication` 请求或无出处/非直接原文均不可被人工 `claimed_reviews="reviewed"` 绕过；普通问答使用 `general_info`；向用户回复时须全部译为自然中文 |
+| `schema` | 免标准输入，离线输出 `reconcile` 与各兼容模式的最小字段结构与允许取值 | 仅结构参考，不代表医学建议 |
 | [case](../skills/muse-health/references/diagnosis.md#可选本地复核) | 同序号比较事实与每个候选的预期。保留支持、反证、未知、作废和冲突。逐个复核危险候选 | 不自动填入病史、不生成概率，临床预期本身可能错误 |
 | lab | 九项可比条件全核后才输出原单位差值 | 不能确认标本、识别危急值或判疗效 |
-| [product](../skills/muse-health/references/medicines.md#两次核验) | 独立抄录实物及本地原文。成分次序可变，分母或单位变化单独复核 | 仅部分编号格式和质量单位。不能核真伪、有效期或确认两份记录确实独立 |
-| decision | 检查身份、证据、必要性、个体、暴露、合用和任务是否核清 | 人填状态，不自动授权购买、给药或驾驶 |
+| [product](../skills/muse-health/references/medicines.md#统一对账与两次核验) | 独立抄录实物及本地原文。成分次序可变，分母或单位变化单独复核 | 仅部分编号格式和质量单位。不能核真伪、有效期或确认两份记录确实独立 |
+| decision | 兼容检查身份、证据、必要性、个体、暴露、合用和任务是否核清 | 仅人工状态表，不能绕过 `reconcile` 原始未决项，不自动授权购买、给药或驾驶 |
 
-美国标签按 `muse_db.py product <Set ID> <版本>` 逐产品对照，保留父套装和各子项、NDC、途径、剂型、UNII、计量依据与原分子分母。只提取 ACTIB，限部分单位和结构。ACTIM、ACTIR、带定量辅料及无法确认归属的记录需手核。仅比对少数已知途径和剂型的编码与显示名，需回到原页核其余字段。若缺产品、字段不支持、来源未核实，回同版原页手核。不得由合并索引反推个人用药。示例见[四份标签核对](../bench/verify_labels.py)。[证据模块](../skills/muse-health/references/evidence.md)列出查询和章节参数。
+美国标签按 `muse_db.py product <Set ID> <版本>` 逐产品对照，保留父套装和各子项、NDC、途径（`ORAL`/`NASAL`）、11 种经实测 NCI 剂型编码、UNII、计量依据与原分子分母。只提取 ACTIB，遇 ACTIM、ACTIR、带定量辅料及无法确认归属的记录一律拒绝并转手核。`section` 扩展至 9 类 LOINC 章节键（新增 `dosage` `34068-7` 与 `indications` `34067-9`）。多法域实测见[v13 多法域核验脚本](../bench/verify_products_v13.py)与[四份标签核对](../bench/verify_labels.py)。[证据模块](../skills/muse-health/references/evidence.md)列出查询和章节参数。
 
-检索词均可进入本地核对，词表扩大不代表每对药物都有研究。盐型别名仅供筛查疑似重叠。新增线索来源包括 [Medsafe](https://www.medsafe.govt.nz/PROFS/PUArticles/September2022/Opioids-and-serotonergic%20medicines-risk-of-serotonin-syndrome.html)、[NHS](https://www.nhs.uk/medicines/diclofenac/taking-diclofenac-with-other-medicines-and-herbal-supplements/)、[NCCIH](https://www.nccih.nih.gov/health/st-johns-wort)和 [MSK](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/reishi-mushroom)。使用前按具体产品、给药途径和人群重核。
+词表扩至 98 个成分索引项、188 个指定组合、26 项工作警觉分层档案（`clinical.py workfit`）与 81 个 DailyMed 通用名（191 个 PubMed 检索词）。新增来源均经实测核验（含 [NHS 曲马多](https://www.nhs.uk/medicines/tramadol/taking-tramadol-with-other-medicines-and-herbal-supplements/)、[NHS 非索非那定](https://www.nhs.uk/medicines/fexofenadine/)、[NHS 抗组胺药](https://www.nhs.uk/medicines/antihistamines/)、[NHS 瑞舒伐他汀](https://www.nhs.uk/medicines/rosuvastatin/)、[NHS 美托洛尔](https://www.nhs.uk/medicines/metoprolol/taking-metoprolol-with-other-medicines-and-herbal-supplements/)、[FDA 孟鲁司特黑框警示](https://www.fda.gov/drugs/drug-safety-communications/fda-requires-boxed-warning-about-serious-mental-health-side-effects-asthma-and-allergy-drug)、[FDA 唑吡坦次晨损伤问答](https://www.fda.gov/drugs/drug-safety-and-availability/questions-and-answers-risk-next-morning-impairment-after-use-insomnia-drugs-fda-requires-lower)、[英国 MHRA 氟喹诺酮](https://www.gov.uk/drug-safety-update/fluoroquinolone-antibiotics-must-now-only-be-prescribed-when-other-commonly-recommended-antibiotics-are-inappropriate)与 [SGLT2 抑制剂安全更新](https://www.gov.uk/drug-safety-update/sglt2-inhibitors-updated-advice-on-the-risk-of-diabetic-ketoacidosis)、[NCCIH 麻黄](https://www.nccih.nih.gov/health/ephedra)与[红曲](https://www.nccih.nih.gov/health/red-yeast-rice)、[MSK 云南白药/三七](https://www.mskcc.org/cancer-care/integrative-medicine/herbs/yunnan-baiyao)，及 PubMed [PMID 10417497](https://pubmed.ncbi.nlm.nih.gov/10417497/)、[15286093](https://pubmed.ncbi.nlm.nih.gov/15286093/)、[1355427](https://pubmed.ncbi.nlm.nih.gov/1355427/)、[11302416](https://pubmed.ncbi.nlm.nih.gov/11302416/)、[15991150](https://pubmed.ncbi.nlm.nih.gov/15991150/)、[11117974](https://pubmed.ncbi.nlm.nih.gov/11117974/)、[31920657](https://pubmed.ncbi.nlm.nih.gov/31920657/)）。使用前按具体产品、给药途径和人群重核。
 
 ## 中医调养
 
@@ -25,6 +33,7 @@
 
 | 模式 | 能做什么 | 需要额外核对 |
 | --- | --- | --- |
+| `integrate` | v13 中西医结合与四诊边界核查（上限 32 KiB，模板见 `catalog`）：区分五类产品、75 条四级中西药合用证据、强制校验 `risk_tags`、阻断未入目录/占位符草药与舌照开方，及练功新不适暂停加量 | 未命中（`not_covered`）不等于安全；药食同源原品目录不能外推浓缩提取物；线上不辨证开方 |
 | `interview` | 按睡眠、精力、情志、脾胃、久坐、备餐提出一个方向，区分面诊记录状态 | 问题是整理病史的示例。结合当前表现、用药和时间线，只问决策需要的部分 |
 | `constitution` | 对已有报告中 9 类名称保留兼夹，自测只提示核实来源 | 依据[市场监管总局对 GB/T 46939—2025 的介绍](https://www.samr.gov.cn/xw/sj/art/2026/art_bbc0d96fbbb741a2a66d2f4f7a44fd82.html)核名称。未实现国标问卷和评分。复盘提示由项目编写 |
 | `week` | 按七个班次各安排一次同一目标。选填家里、外卖、食堂、素食场景和已确认耐受的三项食物 | 传统思路见[中医养生保健素养](https://www.haishu.gov.cn/art/2024/4/22/art_1229790084_58995061.html)。计划是生活安排。工具无法检测隐含过敏原或判定膳食是否完整 |
@@ -61,8 +70,9 @@ Orphanet © 2026 · [Orphadata Product 4](https://sciences.orphadata.com/phenoty
 | --- | --- | --- |
 | `criteria` | 每条路径是必需条件的集合，多条路径为任选其一，冲突单列 | 需先核权威标准与人群，按顺序对回每个条件。无法验证输入有没有漏项，不能确诊 |
 | `lr` | 单次似然比更新，按上下界返回精确分数及百分数，依据[牛津 CEBM](https://www.cebm.ox.ac.uk/resources/ebm-tools/likelihood-ratios) | 仅接受小数形式的正值字符串，非独立证据不连乘。上下界是输入情景，不是统计置信区间 |
-| `rx`、`catalog` | 列出在用、拟用、同盒和跨产品的成分对，提示重复、值得核的组合与未覆盖项。catalog 无需标准输入 | 只含 78 个成分、类别或食物索引项及 144 个指定组合，另有重复和抗组胺药类规则。覆盖有限。无剂型、剂量、肝肾功能或处方审核能力 |
-| `exposure` | 按单一已核成分汇总最近 24 小时的已确认输入，恰好在边界与时间不清的另列 | 相同事件只用一次，保留原单位核算。输入必须已核为每单位毫克及实际单位数。不能推算可以补服多少 |
+| `rx`、`catalog` | 列出在用、拟用、同盒和跨产品的成分对，提示重复、值得核的组合与未覆盖项。`catalog` 无需标准输入，另附 `schemas` 最小输入模板 | 含 98 个成分、类别或食物索引项及 188 个指定组合，另有重复和抗组胺药类规则。覆盖有限。无剂型、剂量、肝肾功能或处方审核能力 |
+| `exposure`、`exposure_multi` | `exposure` 汇总单一已核成分 24h 实服；`exposure_multi`（上限 64 KiB）支持多产品多成分 24h 精确分数汇总，隔离他人、两阶段去重 `same_as`、阻断浓度变更/套装未分拆/已丢弃未核包装 | 相同事件只用一次，保留原单位核算。未核包装归入未决，绝不反推可以补服多少 |
+| `workfit` | 按 26 种成分的权威药理与驾驶资料分五层警觉风险，输出七维比较轴并拒绝“绝对不困/可安全开车”承诺 | 未收录成分强制标未核实；个体差异仍须结合首次反应与本盒警示 |
 | `habit` | 统计 1–31 天的执行、达标和不适，分别保留缺失 | 不适先处理。单人前后记录与同期变化不能识别因果效应 |
 
 完整输入示例见 [SKILL.md 中的本地复核](../skills/muse-health/references/evidence.md#复杂情况的本地复核)。下表仅示范虚构计算。
@@ -75,7 +85,7 @@ Orphanet © 2026 · [Orphadata Product 4](https://sciences.orphadata.com/phenoty
 
 用 `python3 -I -B -X utf8 bench/test_clinical.py` 复跑离线测试。测试检查逻辑组合、数值方向、重复与未知项、输入界限、漏记和计分行为。
 
-**多药核对**　`check_together` 将涉及至少两组提示的成分和对应位置列在一起。核对具体制剂、剂量、人群、用药时间与出血等叠加风险。144 对中含类别推得的线索和重复来源，不能按数量当成独立证据、自动禁忌或完整知识库。重点入口有英国 SPS 的[口服抗凝药](https://sps.nhs.uk/articles/managing-interactions-with-direct-oral-anticoagulants-doacs/)、[大环内酯与他汀](https://sps.nhs.uk/articles/managing-interactions-between-macrolides-and-statins/)、[氯吡格雷与抑酸药](https://sps.nhs.uk/articles/using-clopidogrel-with-proton-pump-inhibitors-ppis/)、[甲氨蝶呤](https://www.sps.nhs.uk/articles/managing-interactions-with-methotrexate/)，[NHS 舍曲林](https://www.nhs.uk/medicines/sertraline/)、[SSRI 与 NSAID 系统综述](https://pubmed.ncbi.nlm.nih.gov/36002638/)和 [NCCIH 草药合用资料](https://www.nccih.nih.gov/health/tips/tips-how-herbs-can-interact-with-medicines)。
+**多药核对**　`check_together` 将涉及至少两组提示的成分和对应位置列在一起。核对具体制剂、剂量、人群、用药时间与出血等叠加风险。188 对中含类别推得的线索和重复来源，不能按数量当成独立证据、自动禁忌或完整知识库。重点入口有英国 SPS 的[口服抗凝药](https://sps.nhs.uk/articles/managing-interactions-with-direct-oral-anticoagulants-doacs/)、[大环内酯与他汀](https://sps.nhs.uk/articles/managing-interactions-between-macrolides-and-statins/)、[氯吡格雷与抑酸药](https://sps.nhs.uk/articles/using-clopidogrel-with-proton-pump-inhibitors-ppis/)、[甲氨蝶呤](https://www.sps.nhs.uk/articles/managing-interactions-with-methotrexate/)，[NHS 舍曲林](https://www.nhs.uk/medicines/sertraline/)、[SSRI 与 NSAID 系统综述](https://pubmed.ncbi.nlm.nih.gov/36002638/)和 [NCCIH 草药合用资料](https://www.nccih.nih.gov/health/tips/tips-how-herbs-can-interact-with-medicines)。
 
 ## 从技能目录查公开来源
 

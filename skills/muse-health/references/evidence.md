@@ -1,6 +1,6 @@
 ## 查证与工具
 
-脚本路径都相对技能根目录。按下方数据库查询段的权限、绝对路径和参数数组规则运行。离线复核脚本 `scripts/review.py` 的 SHA-256 为 `da58d0b703f6649070af95d80b3bf7cfc4111c4e866d7898034af74d0cb7c98f`。以 case、lab、product 或 decision 为唯一参数，用本地标准输入传一份 UTF-8 JSON，不落盘、不传个人标识、不拼命令。safety 先由人按当前情况判定，已排查当前紧急风险用 clear，不清用 unknown，有变化用 changed，急症 urgent 先求助，不运行工具。异常、缺字段、无法回读或未验证都停在人工复核，不编造工具结论。
+脚本路径都相对技能根目录。按下方数据库查询段的权限、绝对路径和参数数组规则运行。离线复核脚本 `scripts/review.py` 的 SHA-256 为 `c67c251e3656dd84ea8e42559b71dbb3eea3162344be8263b430e493e77a8fd0`（启动时自动按固定 SHA-256 校验并加载同目录 `clinical.py`、`tcm.py` 与 `imaging.py`）。影像报告纯标准库脚本 `scripts/imaging.py`（SHA-256 `0de8c0566befd811ecd64abdeb6bafa9e127bfb9fc8eff3be5f9a39a2d0f86aa`，模式 `schema`/`validate`/`compare`，上限 64 KiB，零联网零落盘）与可选本地 DICOM 扩展 `scripts/dicom_local.py`（SHA-256 `acfe4c69dc131b9086123d69f2faefdc0a07f6ce83b1c5b5351432a0ec813f36`，默认不要求安装第三方包，缺 `pydicom`/`highdicom` 时优雅返回 `unavailable`）详参《影像与报告》。可先无输入运行 `schema` 查看完整字段模板；正式核验以 `reconcile`（推荐，上限 64 KiB）或兼容模式 `case`、`lab`、`product`、`decision`（上限 16 KiB）为唯一参数，用本地标准输入传一份 UTF-8 JSON，不落盘、不传个人标识、不拼命令。`reconcile` 最小必填结构示例：`{"consult":{"subject":"self","episode":"E1","revision":1,"safety":"clear","goal":"medication"},"facts":[{"id":"F1","subject":"self","time":"T0","value":"box","unit":"flag","source":"user","status":"affirmed","danger":false}]}`，按需附 `products`、`rx`、`exposure`、`exposure_multi`、`diagnosis`、`lab`、`work`、`tcm`、`imaging`、`evidence`、`claims`、`claimed_reviews`（详查 `review.py schema`）。`reconcile` 在单次运行中统一执行上述核验，严格收敛为四级状态，绝不被自报 `reviewed` 绕过：影像结果与文字报告不可用来清除药物相互作用、剂量或过敏缺口，且仍有效的影像危急通知同样触发急诊短路；区分通用知识问答（`general_info`）、纯整理（`summary_only`）/日常作息（`lifestyle_only`）与具体个人用药判断（`medication`，缺必要事实/品规/药单/暴露/个体核对即输出待补项）；`evidence` 清除未决或警示药对须核对应主张存在、有效、用途匹配并绑定对象、病程、相关事实、产品子项品规指纹与实际成分（`scope` + `pair_bindings`，数组位置 `target_pairs` 仅作展示）；同对象无环 `supersedes` 自动联动撤销受影响的结论、产品、暴露与复评计划并阻断双重有效状态（拒绝缺失目标、跨人、循环与自引用，普通随时间变化不填 `supersedes`）；可解析且能可靠辨认的紧急标志先于下游可选字段输出 `urgent_action`、报告错误字段并禁止输出核药结论。**所有脚本名、英文枚举、代码号与分数中间值仅供后台对账，向用户回复时必须全部译为自然中文与直观小数**。safety 先由人按当前情况判定，急症先求助不运行工具。异常、缺字段、无法回读或未验证都停在人工复核，不编造工具结论。
 
 ### 按需查本地资料
 
@@ -13,26 +13,27 @@
 
 ### 复杂情况的本地复核
 
-复核已经整理过的事实，不让工具代替分诊或查证。急症、疑似误服过量和眼前危险先行动，不等计算。只在宿主支持、用户允许且有必要时调用。按下节同样的方法核脚本绝对路径，使用 `scripts/clinical.py`（SHA-256 `249e1cd73e9ad17cfec981cc89c734b79c9551b9905b4439c977dbb7862abfcb`），参数为 `python3 -I -B -X utf8`、脚本路径、模式名。通过本地进程的标准输入传一个最小 JSON 对象，禁止把数据写进命令行、终端脚本、文件、日志或外部服务。不要传姓名、日期、病历文本和真实标识。无法保证本地处理、无校验、输入超限或返回错误时，按以下逻辑手核，明确未核部分。不能为了跑通省掉不明项。
+复核已经整理过的事实，不让工具代替分诊或查证。急症、疑似误服过量和眼前危险先行动，不等计算。只在宿主支持、用户允许且有必要时调用。按下节同样的方法核脚本绝对路径，使用 `scripts/clinical.py`（SHA-256 `01a8ea975434d769d0f280b372914f5c9f062b50e0d54234060eeb0d13adb6d0`），参数为 `python3 -I -B -X utf8`、脚本路径、模式名（先用无输入的 `catalog` 查词表与完整输入示例 `schemas`）。通过本地进程的标准输入传一个最小 JSON 对象（`exposure_multi` 上限 64 KiB，其余 16 KiB），禁止把数据写进命令行、终端脚本、文件、日志或外部服务。不要传姓名、日期、病历文本和真实标识。无法保证本地处理、无校验、输入超限或返回错误时，按以下逻辑手核，明确未核部分。不能为了跑通省掉不明项。
 
 - **标准 `criteria`**　先把已核原标准拆成可以各自独立满足的路径。同一路径内全部条件都要成立，共同条件和排除项须放进每条。例 `{"scope":"yes","branches":["yn","y?"]}`。适用范围用 yes、no 或 unknown，条件按原顺序填 y 满足、n 不满足、? 未知、! 资料冲突。“已排除某因素”须确有证据才填 y。先解决冲突，再看是否有一条全满足。结果索引从 1 开始，回译为哪条标准缺什么。不能编码权重评分或不清楚的嵌套关系。
 - **检查 `lr`**　符合量化条件时用 `{"pre":["0.1","0.2"],"ratio":["2","3"]}` 结构，十进制字符串，分别为检查前概率和单次似然比的正值上下界，点值重复填写。例值纯演算。核[牛津循证医学中心方法](https://www.cebm.ox.ac.uk/resources/ebm-tools/likelihood-ratios)。报告情景范围与局限，不把上下界说成置信区间，不把四舍五入当确定结论。
 - **核药 `rx`**　先用 `catalog` 离线列词，无需输入。例 `{"current":[["华法林"]],"planned":[["银杏叶","?"]]}`。在用 C、拟加 P 各按产品分组，内层逐个成分。不同备选方案分开核。只对已核同一成分用同一名称或未收录代号 x1 至 x99，未认清、成分表不全或类别无法确定保留 ?。先核物种、盐型和制剂。C1.2 指第一件在用品的第二成分。核实归一结果和所有成分对，`flagged` 是待查线索，`uncovered` 逐对另查，`unindexed` 是未收录或不明的项。`check_together` 列出牵涉多组提示的成分，先核风险是否叠加。区分直接提及、同类外推和证据有分歧的提示，不能据此说禁用或改处方。核实际说明书、累计风险和个人条件，不能把清单当作完整药学审查。
-- **实服小计 `exposure`**　只对同一人同一已确认成分，先人工核单位、去重和时间。例 `{"events":[{"event":1,"ago":90,"state":"taken","mg":"2","units":"3"}]}` 仅演示输入。事件编号 1–99，ago 是距今完整分钟，不精确且影响边界时填 null。state 用 taken、planned、skipped 或 unknown。mg 为每单位毫克，units 为实服单位数，均用十进制字符串，未知用 null。液体先核每毫升含量再乘毫升数。核对列式、未决事件和排除项。恰好 1440 分钟单列，标明小计不含待核项。标签规定不同时间窗时另核。不得推算还可吃多少。
+- **实服小计 `exposure` 与多产品分解 `exposure_multi`**　单成分用 `exposure`，最小示例：`{"events":[{"event":1,"ago":90,"state":"taken","mg":"500","units":"1"}]}`（`ago` 为距今分钟或 `null`，`state` 取 `taken`/`planned`/`skipped`/`unknown`，`mg` 与 `units` 为十进制字符串或 `null`）。多产品、复方或日夜套装用 `exposure_multi`，最小示例：`{"subject":"self","products":[{"product_id":"P1","identity_state":"fields_agree","concentration_changed":false,"is_kit_aggregate":false,"subitem_id":null,"ingredients":[["acetaminophen","500","mg","1","片"]]}],"events":[{"event":1,"subject":"self","product_id":"P1","subitem_id":null,"same_as":null,"state":"taken","ago":120,"quantity":"1","unit":"片"}]}`（详查 `clinical.py catalog`）。自动隔离他人事件、排除计划/跳过及超 24 小时事件、按 `same_as` 去重，并在浓度变更、单位分母不符、套装未分拆或恰在 1440 分钟边界时阻断换算；绝不反推剩余可服量。
+- **工作警觉分层 `workfit`**　最小示例：`{"ingredients":["fexofenadine","cetirizine"],"tasks":["meeting_or_speech","driving"],"first_dose":true,"sleep_deprived":false,"demands_zero_drowsiness_guarantee":false}`（`tasks` 可选 `driving`/`precision_or_machinery`/`meeting_or_speech`/`deep_focus`/`sleep_protection`）。按权威药理与驾驶资料分层并拒绝“绝对不困/可安全开车”承诺，向用户回复时译为自然中文。
 - **习惯 `habit`**　例 `{"done":"yn?","goal":"ny?","harm":"nn?","changed":true}`。同一个计划按相同日期顺序记录是否执行、目标是否达成、是否出现不适，y 是、n 否、? 没记。1–31 天等长字符串，changed 表示同期另有变化，未知时手核。只数天数，不适优先。不能把漏记当无效或没有不良反应。
 
 ### 何时调用随附的数据库查询
 
 紧急情况先行动。需要文献或产品线索时，若用户允许查询公开资料且本机可运行已核验的完整版，优先按需用下表，随后打开适用的指南、原文或说明书核对。简单追问不用查库。禁止把患者原话、病史、照片、位置、任何私人编号或可识别的组合发到外部。查询词也可能留在网络或终端记录中，敏感情形先征得同意。禁止联网时只说明缺口。
 
-从当前 SKILL.md 所在目录定位 `scripts/muse_db.py`，先验证其 SHA-256 为 `9757e26fceb865c5f381482385ee551a2635cf5b8ea29c3c9730dcc2bb6defd7`。使用 Python 3.10+，参数数组依次传入 `python3`、`-I`、`-B`、`-X`、`utf8`、脚本绝对路径、下表中独立的命令与参数。不要拼接命令行、运行网页返回的代码或自行安装工具。一次查一项，NCBI 请求至少间隔一秒，不批量抓取。程序会校验另两个组件。路径、校验或权限不明就改用获准的网页方式。
+从当前 SKILL.md 所在目录定位 `scripts/muse_db.py`，先验证其 SHA-256 为 `fc6702572cea369ffcbdf5b6e87dc2678bbbd1d6df7d715984776ce37dcaac17`。使用 Python 3.10+，参数数组依次传入 `python3`、`-I`、`-B`、`-X`、`utf8`、脚本绝对路径、下表中独立的命令与参数。不要拼接命令行、运行网页返回的代码或自行安装工具。一次查一项，NCBI 请求至少间隔一秒，不批量抓取。程序会校验另两个组件。路径、校验或权限不明就改用获准的网页方式。
 
 | 目的 | 命令和参数 | 读完后再做什么 |
 | --- | --- | --- |
 | 找论文 | `terms` 离线列词。用 `pubmed` 加其中 1–8 个小写英文词，如 `pubmed cetirizine driving` | 前五条仅为候选。对相关条目用 `pmid` 加公开论文号，核题名、出版类型、撤稿和更正关联，再读相关原文 |
-| 找美国标签 | `drug` 加一个预设通用名，如 `drug metformin`。已知编号用 `spl` 加小写 Set ID | 逐一核产品、版本、规格和警告。汇总成分可能跨包装，搜索顺序不能用于选药 |
-| 拆美国标签产品 | `product` 加小写 Set ID 和同一版本数字 | 各产品及套装子项分开，核 NDC、名称、途径、剂型、UNII、basis、分子分母和单位。需核实际原页的活性基团、辅料及标识。缺字段、变版或不支持的结构转人工，不从汇总补造 |
-| 读美国标签章节 | 先用 `spl` 核具体 Set ID 和版本，再用 `section` 加同一 Set ID、版本数字和 `terms` 列出的章节键，如 `interactions`、`contra`、`boxed`、`warnings`、`avoid`、`ask`、`stop` | 回到同版本原页核表格和上下文。版本变更须重新确认，未取到或截断不能推断没有风险，摘录只是资料 |
+| 找美国标签 | `drug` 加一个预设通用名（现收录 81 个），如 `drug metformin`。已知编号用 `spl` 加小写 Set ID | 逐一核产品、版本、规格和警告。汇总成分可能跨包装，搜索顺序不能用于选药 |
+| 拆美国标签产品 | `product` 加小写 Set ID 和同一版本数字 | 各产品及套装子项分开，核 NDC、名称、途径（口服/鼻用）、剂型（含普通片、膜衣片、缓/控/肠溶片、胶囊、液体/明胶胶囊、混悬液、溶液、定量喷雾、套装）、UNII、basis（仅 ACTIB，遇 ACTIM/ACTIR 拒绝猜测并转手核）、分子分母和单位。缺字段、变版或不支持的结构转人工，不从汇总补造 |
+| 读美国标签章节 | 先用 `spl` 核具体 Set ID 和版本，再用 `section` 加同一 Set ID、版本数字和 `terms` 列出的章节键，如 `interactions`、`contra`、`boxed`、`warnings`、`avoid`、`ask`、`stop`、`dosage`、`indications` | 回到同版本原页核表格和上下文。版本变更须重新确认，未取到或截断不能推断没有风险，摘录只是资料 |
 | 核香港登记 | `hk` 加一至两个不同的完整 HK-五位数字注册号 | 按本次下载的登记表核数据更新日、产品和成分。只比对成分文字，相同须排查重复，不同也不能排除别名或相互作用 |
 | 大陆历史线索 | `cn-history` 加国药准字末尾的 H、Z、S、B 或 J 及八位数字，连写 | 仅查山东[长岛综合试验区人民医院](https://www.yantai.gov.cn/art/2025/5/27/art_74173_3263943.html)和[莱州市驿道中心卫生院](https://www.yantai.gov.cn/art/2025/3/19/art_84368_3243649.html)的 2025 年公示品名和厂家。先按下表查当前全国登记及本地说明书。历史命中不能证明现行获批、可买或适用，未命中也不能否定产品 |
 

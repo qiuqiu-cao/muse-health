@@ -45,17 +45,20 @@ def companion(name, digest):
 hk = companion("hk_registry", "83684362dc47f3721dda85afb54ea4e9e940d450a147225493f0e4a2b5959491")
 sc = companion("source_check", "0143a1ffa4b7df9f67321079fe239be46a20805e70c14b3a1e1bc45d9d2be993")
 
-VERSION = "12.0.0"
+VERSION = "13.0.0"
 MEDS = frozenset("""acetaminophen ibuprofen naproxen diclofenac aspirin cetirizine
 levocetirizine loratadine desloratadine fexofenadine diphenhydramine chlorpheniramine
-fluticasone mometasone azelastine budesonide oxymetazoline pseudoephedrine
+doxylamine fluticasone mometasone azelastine budesonide oxymetazoline pseudoephedrine
 phenylephrine dextromethorphan guaifenesin albuterol omeprazole pantoprazole
-famotidine metformin empagliflozin warfarin apixaban rivaroxaban clopidogrel
-amlodipine lisinopril losartan atorvastatin simvastatin levothyroxine sertraline
-fluoxetine gabapentin amoxicillin azithromycin doxycycline oseltamivir
-clarithromycin erythromycin methotrexate trimethoprim carbamazepine phenytoin
-escitalopram venlafaxine duloxetine diltiazem esomeprazole dabigatran edoxaban
-ticagrelor rifampin phenobarbital cyclosporine""".split())
+rabeprazole lansoprazole famotidine metformin empagliflozin dapagliflozin warfarin
+apixaban rivaroxaban clopidogrel amlodipine lisinopril losartan atorvastatin
+simvastatin rosuvastatin levothyroxine sertraline fluoxetine citalopram paroxetine
+gabapentin amoxicillin azithromycin doxycycline oseltamivir clarithromycin
+erythromycin ciprofloxacin levofloxacin methotrexate trimethoprim sulfamethoxazole
+carbamazepine phenytoin escitalopram venlafaxine duloxetine diltiazem esomeprazole
+dabigatran edoxaban ticagrelor rifampin phenobarbital cyclosporine caffeine
+amantadine ambroxol montelukast melatonin zolpidem tramadol metoprolol bisoprolol
+nadolol""".split())
 TERMS = MEDS | frozenset("""fever chemotherapy dyspnea fatigue anemia headache
 migraine dizziness pain back neck knee osteoarthritis cough common cold influenza
 allergic rhinitis allergy urticaria sinusitis asthma bronchitis reflux nausea
@@ -64,9 +67,11 @@ obesity exercise diet infection child children adults elderly pregnancy lactatio
 renal liver disease injury adverse effects safety efficacy prevention treatment
 diagnosis diagnostic accuracy meta-analysis systematic review randomized trial
 guideline guidelines comparison placebo onset relief sedation drowsiness attention
-alertness driving performance interaction interactions bleeding anticoagulants
-herbal medicine ginseng ginkgo ginger licorice acupuncture tai chi qigong
-baduanjin paracetamol""".split())
+alertness driving performance cognition psychomotor impairment concentration
+reaction shift work interaction interactions bleeding anticoagulants ketoacidosis
+hepatotoxicity myopathy serotonin bradycardia pharmacokinetics crossover
+herbal medicine ginseng ginkgo ginger licorice astragalus danshen notoginseng
+reishi ephedra monacolin acupuncture tai chi qigong baduanjin paracetamol""".split())
 US = "https://dailymed.nlm.nih.gov/dailymed/"
 PUB = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 CHECKS = (("pmid", "35585198"), ("spl", "103d109d-f520-409c-8da2-eb6b0fbec891"),
@@ -239,6 +244,7 @@ SECTIONS = {
     "interactions": ("34073-7",), "contra": ("34070-3",), "boxed": ("34066-1",),
     "warnings": ("43685-7", "34071-1"), "avoid": ("50570-1",),
     "ask": ("50569-3", "50568-5"), "stop": ("50566-9",),
+    "dosage": ("34068-7",), "indications": ("34067-9",),
 }
 
 
@@ -332,7 +338,9 @@ def label_products(sid, version):
         seen.add(ndc)
         form, fc = coded(one(prod, "formCode"), {
             "C47916":"KIT", "C42931":"TABLET, FILM COATED", "C42954":"CAPSULE, LIQUID FILLED",
-            "C42994":"SUSPENSION", "C42998":"TABLET"})
+            "C42994":"SUSPENSION", "C42998":"TABLET", "C25158":"CAPSULE",
+            "C42927":"TABLET, EXTENDED RELEASE", "C42905":"TABLET, DELAYED RELEASE",
+            "C42936":"CAPSULE, GELATIN COATED", "C42986":"SOLUTION", "C42962":"SPRAY, METERED"})
         info = dict(ndc=ndc, name=title(prod), form=form, form_code=fc)
         parts = prod.findall(ns+"part")
         if form.upper() == "KIT":
@@ -342,7 +350,7 @@ def label_products(sid, version):
             return
         check(not parts)
         admin = one(one(container, "consumedIn"), "substanceAdministration")
-        route, rc = coded(one(admin, "routeCode"), {"C38288":"ORAL"})
+        route, rc = coded(one(admin, "routeCode"), {"C38288":"ORAL", "C38284":"NASAL"})
         active = []
         for item in prod.findall(ns+"ingredient"):
             basis = item.get("classCode")

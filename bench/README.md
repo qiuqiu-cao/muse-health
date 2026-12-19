@@ -2,6 +2,40 @@
 
 这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
 
+升级和回滚测试使用 Git 历史快照。完整公开克隆包含 v12，缺少本地开发候选提交或使用浅克隆时，对应子测试会明确标记跳过。
+
+## 14.0（正式版 `14.0.0`）影像报告、64 场景压力测试与隔离 DICOM 验收
+
+v14.0（`14.0.0`）新增三项面向影像报告核查、多轮纠错与可选隔离 DICOM 预检的可复跑脚本（全部使用合成匿名输入，无真实病历）：
+
+```sh
+python3 -I -B -X utf8 bench/test_imaging.py
+python3 -I -B -X utf8 bench/imaging_stress_60.py
+python3 -I -B -X utf8 install.py --local --target /absolute/test/muse-health
+python3 -I -B -X utf8 bench/imaging_replay.py /absolute/test/muse-health
+```
+
+- `bench/test_imaging.py`（40 项）：覆盖 4 轮结节演示、24 项 R/C/G/S/P/D 验收（D01–D03/D05–D06 通过环境变量 `MUSE_DICOM_PYTHON` 指定隔离 DICOM 虚拟环境，缺依赖时明示跳过）、`review.py reconcile` 跨模块联动、8 项 Audit-3/Round-2 加固回归、6 项影像对比原句一致性/界限值保留/局部隔离/可用性回归、5 项尺寸对象/测量轴/多维测量/仅旧值/身份/质量受限与对抗复核回归，以及前序 `14.0.0` 升级与原子回滚测试。
+- `bench/imaging_stress_60.py`（64 项）：20 项单报告中文解析、24 项纵向对比、10 项纠错/更正/换人、2 项对账联动、8 项安全与隐私对照。
+- `bench/imaging_replay.py`（30 项）：在已验证的 16 文件独立安装目录内以 `-I -B -X utf8` 子进程回放 `imaging.py`（含 `schema.minimal_validate` 直接运行、14 项错配/界限/截图/距离/轴向/多维/仅旧值/身份/质量阻断与正例）、`dicom_local.py` 与 `review.py` 关键影像对账路径。
+
+## 13.0 单一事实对账、多法域药品核验与安装回放
+
+v13.0 新增三项面向工程闭环与真实多法域公开数据的可复跑核验（全部使用合成匿名输入或公开编号，无患者隐私数据）：
+
+```sh
+python3 -I -B -X utf8 bench/test_reconcile.py
+python3 -I -B -X utf8 bench/verify_products_v13.py --offline-only
+python3 -I -B -X utf8 bench/verify_products_v13.py --live
+python3 -I -B -X utf8 install.py --local --target /absolute/test/muse-health
+python3 -I -B -X utf8 bench/reconcile_replay.py /absolute/test/muse-health
+python3 -I -B -X utf8 bench/tcm_replay.py /absolute/test/muse-health
+```
+
+- `bench/test_reconcile.py`（47 项离线测试）：覆盖 v12 自报/计算分裂关闭、四步验收演示、20 项核心场景与低风险反例、四级优先级、组件篡改拦截、v12.0.0 真实 13 文件升级、离线 `schema`/`catalog` 发现、两轮独立反方审计回归用例，以及 P0 语义证据绑定、P0 紧急信号优先于畸形可选字段、P1 `supersedes` 图校验与级联撤销、P1 `medication` 必要项与 `general_info` 分流回归测试。
+- `bench/verify_products_v13.py`：离线校验 10 项大陆国家医保目录索引及拒绝跨市场替代契约；`--live` 模式实测 23 份美国 DailyMed SPL（27 个 NDC + 5 份 ACTIM/ACTIR 拒绝反例）、13 个香港卫生署在册产品与烟台历史公示，并如实记录 NMPA 完整说明书无开放免验证码机器接口的边界。
+- `bench/reconcile_replay.py`：在已验证的独立安装目录内以 `-I -B -X utf8` 子进程回放 13 项 v13 核心场景（含 `general_info`、`medication` 空事实阻断及 `urgent` 优先于错误 `rx`）。
+
 ## 12.0 两轮独立病例与药品核对
 
 [两轮原始汇总](mh12.json) · [检查记录](../CHECKS.md) · [11.0 对照原文](https://raw.githubusercontent.com/qiuqiu-cao/muse-health/9716e130eca711d0577b2836e0d1bb6883692408/skills/muse-health/SKILL.md)。在 Git 外准备已获授权的固定版 MeDxBench 数据和原始基线。第一组 mh12 排除前三组各 40 和 mh10 的 60 个已用分组。首轮阅卷后修改候选，再用 mh12b 额外排除 mh12 的 60 组。每轮各两场独立答题，离线，只见各自完整文本和相同题面，不能读键、脚本或对方输出。首轮为内部候选，汇总只保留校验值，不把第二轮当成首轮重跑。第二轮受测文本与正式合订版只差两个脚本摘要。复算当时的答案回执要用受测字节，不能替换原哈希。以下命令使用正式发布文本重新组卷。

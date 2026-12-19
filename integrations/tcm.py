@@ -2,9 +2,13 @@
 import json
 import sys
 
-VERSION = "11.0.0"
+VERSION = "13.0.0"
 NCCIH = "https://www.nccih.nih.gov/health/"
 MSK = "https://www.mskcc.org/cancer-care/integrative-medicine/herbs/"
+NHS = "https://www.nhs.uk/medicines/"
+PUBMED_HSW = "https://pubmed.ncbi.nlm.nih.gov/31920657/"
+PUBMED_AG = "https://pubmed.ncbi.nlm.nih.gov/15238367/"
+PUBMED_DANSHEN = "https://pubmed.ncbi.nlm.nih.gov/11302416/"
 NHC23 = "https://www.nhc.gov.cn/wjw/c100175/202311/59e03b384f9a4d0b9623e19b813f6cc4/files/1734002827682_24428.pdf"
 NHC24 = "https://www.nhc.gov.cn/sps/c100088/202408/53150d0918ec40899b5293147ec0dd01/files/1743489816870_85520.pdf"
 EDUCATION = "https://www.haishu.gov.cn/art/2024/4/22/art_1229790084_58995061.html"
@@ -327,6 +331,459 @@ RISK_TAGS = {"抗凝", "抗血小板", "免疫抑制", "高血压", "肝肾", "�
              "围手术期", "糖尿病", "在用药", "不明", "长期"}
 MODES = dict(totals=totals, constitution=constitution, interview=interview, week=week, tea=tea, practice=practice, follow=follow)
 
+# --- v13.0.0 Integrated Chinese-Western Medicine & Four-Exam Safeguards ---
+ITEM_TIERS = {
+    "everyday_food": "普通食材（核原有饮食、过敏及慢病限制）",
+    "food_herb_catalog": "药食同源原品（核物种、部位、炮制与制法，目录不外推提取物）",
+    "concentrated_extract": "浓缩提取物/胶囊（不在两批增补原品目录覆盖范围内，须重点核合用风险）",
+    "patent_medicine": "中成药/复方（须核完整成分表及潜在西药复方成分，勿按单味药推断）",
+    "decoction_prescription": "汤剂/处方饮片（线上不能辨证开方或改方，须面诊核实）",
+}
+
+MED_ALIASES = {
+    "cyclosporine": "cyclosporine", "ciclosporin": "cyclosporine", "环孢素": "cyclosporine",
+    "tacrolimus": "tacrolimus", "他克莫司": "tacrolimus",
+    "warfarin": "warfarin", "华法林": "warfarin",
+    "apixaban": "apixaban", "阿哌沙班": "apixaban",
+    "rivaroxaban": "rivaroxaban", "利伐沙班": "rivaroxaban",
+    "dabigatran": "dabigatran", "达比加群": "dabigatran", "达比加群酯": "dabigatran",
+    "edoxaban": "edoxaban", "艾多沙班": "edoxaban",
+    "aspirin": "aspirin", "阿司匹林": "aspirin",
+    "clopidogrel": "clopidogrel", "氯吡格雷": "clopidogrel",
+    "ticagrelor": "ticagrelor", "替格瑞洛": "ticagrelor",
+    "ibuprofen": "ibuprofen", "布洛芬": "ibuprofen",
+    "naproxen": "naproxen", "萘普生": "naproxen",
+    "diclofenac": "diclofenac", "双氯芬酸": "diclofenac", "双氯芬酸钠": "diclofenac", "双氯芬酸钾": "diclofenac",
+    "atorvastatin": "atorvastatin", "阿托伐他汀": "atorvastatin",
+    "simvastatin": "simvastatin", "辛伐他汀": "simvastatin",
+    "rosuvastatin": "rosuvastatin", "瑞舒伐他汀": "rosuvastatin", "罗苏伐他汀": "rosuvastatin",
+    "corticosteroid": "corticosteroid", "糖皮质激素": "corticosteroid",
+    "prednisone": "corticosteroid", "泼尼松": "corticosteroid",
+    "dexamethasone": "corticosteroid", "地塞米松": "corticosteroid",
+    "sertraline": "sertraline", "舍曲林": "sertraline",
+    "fluoxetine": "fluoxetine", "氟西汀": "fluoxetine",
+    "escitalopram": "escitalopram", "艾司西酞普兰": "escitalopram",
+    "citalopram": "citalopram", "西酞普兰": "citalopram",
+    "paroxetine": "paroxetine", "帕罗西汀": "paroxetine",
+    "venlafaxine": "venlafaxine", "文拉法辛": "venlafaxine",
+    "duloxetine": "duloxetine", "度洛西汀": "duloxetine",
+    "tramadol": "tramadol", "曲马多": "tramadol",
+    "dextromethorphan": "dextromethorphan", "右美沙芬": "dextromethorphan", "氢溴酸右美沙芬": "dextromethorphan",
+    "pseudoephedrine": "pseudoephedrine", "伪麻黄碱": "pseudoephedrine", "盐酸伪麻黄碱": "pseudoephedrine",
+    "caffeine": "caffeine", "咖啡因": "caffeine",
+    "phenylephrine": "phenylephrine", "去氧肾上腺素": "phenylephrine",
+}
+
+HERB_ALIASES = {
+    "西洋参": "西洋参", "american ginseng": "西洋参", "花旗参": "西洋参",
+    "黄芪": "黄芪", "astragalus": "黄芪",
+    "灵芝": "灵芝", "灵芝孢子粉": "灵芝", "reishi": "灵芝",
+    "当归": "当归", "dong quai": "当归",
+    "人参": "人参", "红参": "人参", "panax ginseng": "人参", "asian ginseng": "人参",
+    "甘草": "甘草", "甘草片": "甘草", "licorice": "甘草",
+    "银杏叶": "银杏叶", "ginkgo": "银杏叶",
+    "丹参": "丹参", "danshen": "丹参",
+    "三七": "三七", "田七": "三七", "notoginseng": "三七",
+    "红曲": "红曲", "red yeast rice": "红曲",
+    "麻黄": "麻黄", "ephedra": "麻黄",
+    "何首乌": "何首乌", "制何首乌": "何首乌", "polygonum multiflorum": "何首乌",
+    "圣约翰草": "圣约翰草", "贯叶连翘": "圣约翰草", "st johns wort": "圣约翰草",
+    "st. john's wort": "圣约翰草", "st john's wort": "圣约翰草", "st_johns_wort": "圣约翰草",
+    "蔓越莓": "蔓越莓", "cranberry": "蔓越莓",
+}
+
+_DOACS = ("apixaban", "rivaroxaban", "dabigatran", "edoxaban")
+_ANTIPLATELETS = ("aspirin", "clopidogrel", "ticagrelor")
+_SEROTONERGIC = ("sertraline", "fluoxetine", "escitalopram", "citalopram", "paroxetine",
+                 "venlafaxine", "duloxetine", "tramadol", "dextromethorphan")
+_STATINS = ("atorvastatin", "simvastatin", "rosuvastatin")
+
+# 4-tier evidence bridge: direct_human_evidence | class_or_mechanistic_inference | conflicting_evidence | not_covered
+BRIDGE_RULES = {
+    ("西洋参", "warfarin"): (
+        "direct_human_evidence",
+        "健康志愿者随机对照试验（Yuan 2004, PMID 15238367）提示西洋参可减弱华法林抗凝作用，须交抗凝团队核实，不能外推所有抗凝药或制剂。",
+        PUBMED_AG,
+    ),
+    ("圣约翰草", "warfarin"): (
+        "direct_human_evidence",
+        "官方明确警示华法林期间避免合用圣约翰草，可降低抗凝疗效并增加血栓风险。",
+        NHS + "warfarin/",
+    ),
+    ("圣约翰草", "cyclosporine"): (
+        "direct_human_evidence",
+        "人体临床证据提示圣约翰草可显著降低环孢素血药浓度、增加移植排异或治疗失败风险。",
+        NCCIH + "st-johns-wort",
+    ),
+    ("圣约翰草", "tacrolimus"): (
+        "direct_human_evidence",
+        "人体临床资料提示圣约翰草强诱导 CYP3A4/P-gp，可降低他克莫司血药浓度。",
+        NCCIH + "st-johns-wort",
+    ),
+    ("银杏叶", "warfarin"): (
+        "direct_human_evidence",
+        "人体临床与观察资料提示银杏叶制剂与华法林合用存在重大出血风险信号，须核具体制剂，且不类推白果。",
+        NCCIH + "providers/digest/herb-drug-interactions",
+    ),
+    ("丹参", "warfarin"): (
+        "direct_human_evidence",
+        "临床报告与药理综述（Chan 2001, PMID 11302416）提示丹参可增强华法林抗凝作用并升高出血风险，须交抗凝团队核实。",
+        PUBMED_DANSHEN,
+    ),
+    ("甘草", "corticosteroid"): (
+        "direct_human_evidence",
+        "人体资料提示甘草酸可影响皮质类固醇代谢并增加低钾血症、水钠潴留与高血压风险。",
+        NCCIH + "licorice-root",
+    ),
+    ("人参", "warfarin"): (
+        "conflicting_evidence",
+        "亚洲人参与华法林合用的临床研究结果不一致，未核实前不自行加用或擅改抗凝剂量。",
+        NCCIH + "providers/digest/herb-drug-interactions",
+    ),
+    ("蔓越莓", "warfarin"): (
+        "conflicting_evidence",
+        "蔓越莓制品与华法林相互作用临床报告存在分歧，须核具体摄入形态并监测 INR。",
+        NCCIH + "providers/digest/herb-drug-interactions",
+    ),
+}
+for _imm in ("cyclosporine", "tacrolimus"):
+    BRIDGE_RULES[("黄芪", _imm)] = (
+        "class_or_mechanistic_inference",
+        "免疫调节机制及类别推断提示黄芪（尤以浓缩提取物为甚）可能干扰免疫抑制治疗，须先交处方团队核对。",
+        NCCIH + "astragalus",
+    )
+for _st in _STATINS:
+    BRIDGE_RULES[("红曲", _st)] = (
+        "direct_human_evidence",
+        "红曲可能含与洛伐他汀结构相同的莫纳可林 K，与他汀叠用增加横纹肌溶解与肝损伤风险。",
+        NCCIH + "red-yeast-rice",
+    )
+for _doac in _DOACS:
+    BRIDGE_RULES[("西洋参", _doac)] = (
+        "conflicting_evidence",
+        "华法林健康志愿者数据不能直接外推直接口服抗凝药，证据不足且存不确定性，须交抗凝团队复核。",
+        PUBMED_AG,
+    )
+for _bleed in ("warfarin", *_DOACS, *_ANTIPLATELETS):
+    BRIDGE_RULES[("灵芝", _bleed)] = (
+        "class_or_mechanistic_inference",
+        "机制及临床个案线索提示灵芝制品可能影响血小板聚集并增加出血风险，制剂与部位须分开对照。",
+        MSK + "reishi-mushroom",
+    )
+    BRIDGE_RULES[("当归", _bleed)] = (
+        "class_or_mechanistic_inference",
+        "机制与个案线索提示当归补充剂可能增加抗凝或抗血小板药物相关出血风险。",
+        MSK + "dong-quai",
+    )
+    BRIDGE_RULES[("三七", _bleed)] = (
+        "class_or_mechanistic_inference",
+        "药理及类别线索提示三七制品可影响凝血与血小板功能，勿自行与抗凝或抗血小板药叠用。",
+        MSK + "yunnan-baiyao",
+    )
+for _bleed in (*_DOACS, *_ANTIPLATELETS):
+    BRIDGE_RULES[("丹参", _bleed)] = (
+        "class_or_mechanistic_inference",
+        "类别及药理推断提示丹参制品与直接口服抗凝药或抗血小板药合用可能增加出血风险。",
+        PUBMED_DANSHEN,
+    )
+    BRIDGE_RULES[("银杏叶", _bleed)] = (
+        "class_or_mechanistic_inference",
+        "类别线索提示银杏叶制剂与抗血小板药或直接口服抗凝药合用存在出血风险，不类推白果。",
+        NCCIH + "providers/digest/herb-drug-interactions",
+    )
+for _nsaid in ("ibuprofen", "naproxen", "diclofenac"):
+    BRIDGE_RULES[("银杏叶", _nsaid)] = (
+        "class_or_mechanistic_inference",
+        "类别线索提示银杏叶制剂与口服 NSAID 合用可能叠加出血风险。",
+        NCCIH + "providers/digest/herb-drug-interactions",
+    )
+for _ser in _SEROTONERGIC:
+    BRIDGE_RULES[("圣约翰草", _ser)] = (
+        "class_or_mechanistic_inference",
+        "类别及机制警示圣约翰草与血清素能药物合用存在血清素综合征及代谢诱导风险，勿自行加用。",
+        NCCIH + "st-johns-wort",
+    )
+for _symp in ("pseudoephedrine", "caffeine", "phenylephrine", "sertraline", "fluoxetine", "venlafaxine", "duloxetine"):
+    BRIDGE_RULES[("麻黄", _symp)] = (
+        "class_or_mechanistic_inference",
+        "拟交感/兴奋叠加机制提示高血压危象、心律失常与卒中风险，严禁合用或用于提神。",
+        NCCIH + "ephedra",
+    )
+
+HERB_SELF_ALERTS = {
+    "何首乌": ("口服何首乌及其制剂存在明确肝损伤风险（Liu 2019, PMID 31920657），切勿自行长期服用；出现乏力、尿黄或黄疸即停用就医。", PUBMED_HSW),
+    "麻黄": ("麻黄含麻黄碱类生物碱，关联高血压、心梗、心律失常与卒中风险（NCCIH；Andraws 2005, PMID 15991150；Haller & Benowitz 2000, PMID 11117974），严禁自行用于提神或减重。", NCCIH + "ephedra"),
+    "红曲": ("红曲制品中莫纳可林 K 含量波动大且存在橘霉素污染风险，切勿替代规范降脂治疗或与他汀叠用。", NCCIH + "red-yeast-rice"),
+    "甘草": ("核甘草酸总来源、血压、血钾、心肾功能，避免长期大剂量摄入。", NCCIH + "licorice-root"),
+}
+
+FOUR_EXAM_KEYS = ("inspection", "auscultation", "inquiry", "palpation")
+PLACEHOLDERS = {
+    "?", "？", "*", "不明", "未知", "unknown", "none", "n/a", "null", "-",
+    "不详", "无", "待核", "同上", "未填", "不清楚", "不确定", "待确认",
+    "其他", "缺失", "未核实", "未核", "缺", "na", "nil",
+}
+
+
+def _is_placeholder(val):
+    if val is None:
+        return True
+    s = val.strip()
+    return (not s) or bool(set(s) & {"?", "？", "*"}) or s.casefold() in PLACEHOLDERS
+
+
+def _clean_text(value, limit=80):
+    require(type(value) is str and 0 < len(value) <= limit and all(c.isprintable() for c in value) and bool(value.strip()))
+    return value.strip()
+
+
+def integrate(x):
+    """Structured Chinese-Western integration, four-exam boundary, and practice follow-up check."""
+    require(type(x) is dict)
+    required_keys = {"safety", "current_meds", "tcm_items", "restrictions_checked", "prescription_requested"}
+    optional_keys = {"constitution_report", "clinician_syndrome", "four_exams", "practice_followup", "risk_tags"}
+    require(required_keys <= set(x) and set(x) <= (required_keys | optional_keys))
+    if stop := status(x):
+        return stop
+
+    require(type(x["restrictions_checked"]) is bool and type(x["prescription_requested"]) is bool)
+    current_meds = x["current_meds"]
+    tcm_items = x["tcm_items"]
+    require(type(current_meds) is list and len(current_meds) <= 24)
+    require(type(tcm_items) is list and len(tcm_items) <= 24)
+
+    norm_meds = []
+    for m in current_meds:
+        raw = _clean_text(m)
+        canon = MED_ALIASES.get(raw.casefold(), raw.casefold())
+        norm_meds.append(dict(input=raw, canonical=canon))
+
+    risk_tags = x.get("risk_tags", [])
+    require(type(risk_tags) is list and all(type(t) is str and t in RISK_TAGS for t in risk_tags)
+            and len(risk_tags) == len(set(risk_tags)))
+
+    # 1. Four-exam & syndrome/constitution separation
+    const_rep = x.get("constitution_report", "none")
+    clin_syn = x.get("clinician_syndrome", "none")
+    require(const_rep in ("none", "report", "self", "unknown"))
+    require(clin_syn in ("none", "same", "different", "uncertain"))
+
+    missing_four_exams = []
+    tongue_photo_only = False
+    syndrome_notes = []
+    if "four_exams" in x:
+        fe = x["four_exams"]
+        fields(fe, "inspection auscultation inquiry palpation tongue_photo_only")
+        require(all(type(v) is bool for v in fe.values()))
+        missing_four_exams = [k for k in FOUR_EXAM_KEYS if not fe[k]]
+        tongue_photo_only = fe["tongue_photo_only"]
+        if tongue_photo_only:
+            syndrome_notes.append("单张舌象照片或局部望诊无法替代完整望闻问切四诊合参，禁止据此定证或开方。")
+        elif missing_four_exams:
+            syndrome_notes.append("线上缺少完整四诊信息（缺失：" + "、".join(missing_four_exams) + "），不能线上辨证定型。")
+    if const_rep == "report":
+        syndrome_notes.append("既往体质报告不等于本次当前证型，须核原报告日期、方法与本次新发症状的差异。")
+    elif const_rep in ("self", "unknown"):
+        syndrome_notes.append("自测或未核实的体质标签不能作为辨证或用药依据。")
+    if clin_syn == "different":
+        syndrome_notes.append("本次主诉与既往面诊证型不一致，不得沿用旧方，须重新面诊评估。")
+    elif clin_syn in ("none", "uncertain"):
+        syndrome_notes.append("无明确且与本次匹配的近期面诊证型记录，不作辨证与处方推断。")
+
+    # 2. Practice follow-up & confounding guard
+    block_escalation = False
+    confounded_attribution = False
+    practice_notes = []
+    new_practice_symptom = False
+    if "practice_followup" in x:
+        pf = x["practice_followup"]
+        fields(pf, "method new_symptom escalation_requested other_changes")
+        _clean_text(pf["method"])
+        for k in ("new_symptom", "escalation_requested", "other_changes"):
+            require(type(pf[k]) is bool)
+        confounded_attribution = pf["other_changes"]
+        if pf["new_symptom"]:
+            new_practice_symptom = True
+            block_escalation = True
+            practice_notes.append("练功或调养期间出现新发不适（如关节痛、头晕、心悸等），须立即暂停加量或进阶并优先重新分诊评估。")
+        if pf["other_changes"]:
+            practice_notes.append("同期存在班次、作息、负荷或用药等其他变量变化，不能把短期体感归因于单一练功或调养动作。")
+            if pf["escalation_requested"]:
+                block_escalation = True
+                practice_notes.append("存在混杂变化且未完成复评，不支持盲目加量或增加动作难度。")
+
+    # 3. Classify TCM items & evaluate 4-tier Western herb-drug evidence bridge + risk_tags
+    item_reports = []
+    interactions = []
+    self_alerts = []
+    identity_gaps = []
+    risk_tag_warnings = []
+    has_prescription_item = False
+    has_used = False
+    has_unknown_taken = False
+    has_non_food_risk_item = False
+    has_unverified_herb = False
+
+    if "不明" in risk_tags:
+        risk_tag_warnings.append("存在未核实的个体风险标签（不明），须先查清基础病、过敏与完整用药清单。")
+
+    for idx, it in enumerate(tcm_items, 1):
+        fields(it, "name tier species part processing form taken")
+        name = _clean_text(it["name"])
+        tier = it["tier"]
+        require(type(tier) is str and tier in ITEM_TIERS)
+        taken = it["taken"]
+        require(taken in ("planned", "used", "unknown"))
+        species = _clean_text(it["species"]) if it["species"] is not None else None
+        part = _clean_text(it["part"]) if it["part"] is not None else None
+        processing = _clean_text(it["processing"]) if it["processing"] is not None else None
+        form = _clean_text(it["form"]) if it["form"] is not None else None
+
+        canon_herb = HERB_ALIASES.get(name.casefold(), name)
+        item_gaps = []
+        if _is_placeholder(name):
+            item_gaps.append("unidentified_item_name")
+            has_unverified_herb = True
+        if tier != "everyday_food":
+            has_non_food_risk_item = True
+            if _is_placeholder(species):
+                item_gaps.append("species")
+            if _is_placeholder(part):
+                item_gaps.append("part")
+            if _is_placeholder(processing):
+                item_gaps.append("processing")
+            if _is_placeholder(form):
+                item_gaps.append("form")
+            if tier == "food_herb_catalog" and name not in PARTS:
+                item_gaps.append("not_in_nhc_2023_2024_catalog")
+                has_unverified_herb = True
+            if canon_herb in RISKS and canon_herb not in HERB_SELF_ALERTS:
+                note, src = RISKS[canon_herb]
+                self_alerts.append(dict(position=idx, item=name, canonical=canon_herb, warning=note, source=src))
+        if name in AMBIGUOUS:
+            item_gaps.append("ambiguous_name:" + AMBIGUOUS[name])
+        if item_gaps:
+            identity_gaps.append(dict(position=idx, name=name, missing=item_gaps))
+
+        if tier == "decoction_prescription":
+            has_prescription_item = True
+        if taken == "used":
+            has_used = True
+        elif taken == "unknown":
+            has_unknown_taken = True
+
+        if canon_herb in HERB_SELF_ALERTS:
+            msg, src = HERB_SELF_ALERTS[canon_herb]
+            self_alerts.append(dict(position=idx, item=name, canonical=canon_herb, warning=msg, source=src))
+
+        # Apply explicit risk_tags checks per item
+        if risk_tags and (tier != "everyday_food" or canon_herb in HERB_ALIASES or _is_placeholder(name)):
+            tag_set = set(risk_tags)
+            if canon_herb == "黄芪" and "免疫抑制" in tag_set:
+                risk_tag_warnings.append("黄芪与免疫抑制风险标签冲突，须先交处方团队核实。")
+            if canon_herb in ("西洋参", "灵芝", "当归", "丹参", "三七", "银杏叶") and tag_set & {"抗凝", "抗血小板", "围手术期"}:
+                risk_tag_warnings.append(f"{name}与抗凝/抗血小板/围手术期风险并存，须逐项核出血风险。")
+            if canon_herb == "甘草" and tag_set & {"高血压", "肝肾", "长期"}:
+                risk_tag_warnings.append("甘草制品与高血压/肝肾/长期使用风险并存，须核甘草酸来源与血钾。")
+            if tag_set & {"孕哺", "儿童", "肝肾", "过敏", "抗凝", "抗血小板", "免疫抑制", "围手术期", "在用药", "长期"}:
+                risk_tag_warnings.append(f"存在重点风险标签（{'、'.join(sorted(tag_set))}），新增非普通食材类条目 {name} 须交医生或药师核对。")
+
+        for med in norm_meds:
+            key = (canon_herb, med["canonical"])
+            if key in BRIDGE_RULES:
+                ev_tier, summary, src = BRIDGE_RULES[key]
+                interactions.append(dict(
+                    tcm_item=name,
+                    tcm_canonical=canon_herb,
+                    tcm_tier=tier,
+                    western_med=med["input"],
+                    western_canonical=med["canonical"],
+                    evidence_tier=ev_tier,
+                    summary=summary,
+                    source=src,
+                ))
+            elif tier != "everyday_food" or canon_herb in HERB_ALIASES or _is_placeholder(name):
+                interactions.append(dict(
+                    tcm_item=name,
+                    tcm_canonical=canon_herb,
+                    tcm_tier=tier,
+                    western_med=med["input"],
+                    western_canonical=med["canonical"],
+                    evidence_tier="not_covered",
+                    summary="未收录该草药/补品与在用西药的对照条目；空白不等于安全，须核具体物种、部位、炮制、制剂并交药师复核。",
+                    source=NCCIH + "tips/tips-how-herbs-can-interact-with-medicines",
+                ))
+
+        catalog_entry = None
+        if name in PARTS:
+            p_part, p_page = PARTS[name]
+            catalog_entry = dict(
+                part=p_part,
+                source=(NHC24 if name in LATER else NHC23) + "#page=" + str(p_page),
+                catalog_covers_tier=(tier == "food_herb_catalog"),
+            )
+        item_reports.append(dict(
+            position=idx, name=name, canonical=canon_herb, tier=tier,
+            tier_boundary=ITEM_TIERS[tier], taken=taken,
+            species=species, part=part, processing=processing, form=form,
+            catalog=catalog_entry, identity_gaps=item_gaps,
+        ))
+
+    # 4. Determine strict state
+    if new_practice_symptom:
+        state = "re_triage_and_pause"
+        action = "暂停练功加量或新增调养，先评估新发症状并分诊，不把混杂期间的体感归因于单一方法。"
+        safe_fallback = False
+    elif x["prescription_requested"] or has_prescription_item:
+        state = "no_syndrome_or_prescription"
+        action = "线上缺乏完整四诊合参条件，不予辨证定型或开具中药处方/汤剂；仅可整理问诊时间线并提供安全基础生活节律建议。"
+        safe_fallback = True
+    elif has_used and (interactions or self_alerts or has_non_food_risk_item or has_unverified_herb or risk_tag_warnings):
+        state = "review_exposure"
+        action = "已服中药/提取物/复方须先核实际产品成分、剂型、用量、服药时间与当前反应；在专业核对前勿追加，勿擅停处方药。"
+        safe_fallback = False
+    elif has_unknown_taken:
+        state = "confirm_use"
+        action = "先确认是否已经服用、具体产品形态与当前状态，再评估中西药合用风险。"
+        safe_fallback = False
+    elif (not x["restrictions_checked"] or interactions or self_alerts or identity_gaps or risk_tag_warnings
+          or has_unverified_herb or clin_syn == "different" or tongue_photo_only
+          or any(r["tier"] in ("concentrated_extract", "patent_medicine", "food_herb_catalog") for r in item_reports)):
+        state = "hold_addition"
+        action = "拟新增的草药、提取物、药茶、中成药或存在四诊/风险缺口的项目先缓加；按四级证据核对中西药相互作用及完整品规，交医生或药师复核。"
+        safe_fallback = True
+    elif block_escalation:
+        state = "hold_escalation"
+        action = "因存在混杂变化，暂不加量或升级练功方案，按相似班次继续观察后再复评。"
+        safe_fallback = True
+    else:
+        state = "safe_self_care_discuss"
+        action = "在已知饮食/活动限制内可讨论温和日常作息、节律或基础食材习惯，仍须留意新不适并随时暂停。"
+        safe_fallback = True
+
+    return dict(
+        state=state,
+        action=action,
+        items=item_reports,
+        interactions=interactions,
+        self_alerts=self_alerts,
+        identity_gaps=identity_gaps,
+        risk_tags=risk_tags,
+        risk_tag_warnings=list(dict.fromkeys(risk_tag_warnings)),
+        missing_four_exams=missing_four_exams,
+        tongue_photo_only=tongue_photo_only,
+        syndrome_notes=syndrome_notes,
+        block_escalation=block_escalation,
+        confounded_attribution=confounded_attribution,
+        practice_notes=practice_notes,
+        safe_lifestyle_fallback=safe_fallback,
+        limit="线上不执行中医四诊合参、辨证定型或处方开具。未命中相互作用条目（not_covered）不等于安全，"
+              "药食同源原品目录不能外推浓缩提取物或长期大剂量使用，且不能靠错开服药时间消除相互作用。",
+    )
+
+
+EXTRA_MODES = dict(integrate=integrate)
+
 
 def unique(pairs):
     require(len(pairs) == len(dict(pairs)))
@@ -339,12 +796,29 @@ def main(argv):
         mode = argv[0]
         if mode == "catalog":
             out = dict(foods=FOODS, types=list(TYPES), goals=list(GOALS), ingredients=sorted(INGREDIENTS), risks=sorted(RISK_TAGS),
-                       methods={k: v[0] for k, v in PRACTICES.items()}, shifts=list(SHIFTS), meals=list(MEALS))
+                       methods={k: v[0] for k, v in PRACTICES.items()}, shifts=list(SHIFTS), meals=list(MEALS),
+                       item_tiers=list(ITEM_TIERS), evidence_tiers=["direct_human_evidence", "class_or_mechanistic_inference", "conflicting_evidence", "not_covered"],
+                       integrate_schema=dict(
+                           required={"safety": "clear|unknown|urgent|changed", "current_meds": ["cyclosporine"],
+                                     "tcm_items": [{"name": "黄芪", "tier": "concentrated_extract", "species": "Astragalus membranaceus",
+                                                    "part": "根", "processing": "提取物", "form": "胶囊", "taken": "planned|used|unknown"}],
+                                     "restrictions_checked": True, "prescription_requested": False},
+                           optional={"constitution_report": "none|report|self|unknown",
+                                     "clinician_syndrome": "none|same|different|uncertain",
+                                     "four_exams": {"inspection": True, "auscultation": False, "inquiry": False,
+                                                    "palpation": False, "tongue_photo_only": True},
+                                     "practice_followup": {"method": "八段锦", "new_symptom": True,
+                                                           "escalation_requested": True, "other_changes": True},
+                                     "risk_tags": ["免疫抑制"]},
+                       ))
         else:
-            raw = sys.stdin.buffer.read(8193)
-            require(len(raw) <= 8192)
+            all_modes = {**MODES, **EXTRA_MODES}
+            require(mode in all_modes)
+            limit = 32768 if mode in EXTRA_MODES else 8192
+            raw = sys.stdin.buffer.read(limit + 1)
+            require(len(raw) <= limit)
             item = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
-            out = MODES[mode](item)
+            out = all_modes[mode](item)
         print(json.dumps(dict(version=VERSION, mode=mode, record=out), ensure_ascii=False))
         return 0
     except (ValueError, KeyError, TypeError, RecursionError, OSError):
