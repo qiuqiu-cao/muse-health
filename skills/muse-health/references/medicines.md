@@ -1,5 +1,18 @@
 ## 药品与选择
 
+### 只有商品名时先列待核问题
+
+完整版可将下列匿名对象传给 `clinical.py name_check`，并将同一对象作为 `review.py reconcile` 的 `name_check`。单文件版只用手工核对，不声称调用过脚本或数据库。
+
+```json
+{"market":"US","current":["Eliquis (apixaban)"],"planned":["Advil"]}
+```
+
+只用已明确的购买地。美国以外填 `other`，不明填 `unknown`。同一批含多个市场时分别核对。此步骤仅列核查对象，永远暂缓。快照按 [NLM 精确检索](https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.findRxcuiByString.html)和[关联成分](https://lhncbc.nlm.nih.gov/RxNav/APIs/api-RxNorm.getRelatedByType.html)整理。商品名概念与成分的关联不能确认具体品规。多成分、括号冲突或词表未收录时不能自行补全。只给用户最关键的问题，别显示内部代码。
+
+拿到当地现行说明书与手头产品后，逐项核对全部有效成分、剂型、规格及已用时间和量，拆开复方和日夜子项。仅在原疑问全部解决且记录依据后，下一轮移除待核项，重新提交完整 products、rx 与必要的 OCR、暴露和禁忌核对。禁止把候选值自动填入这些字段。未命中也不能说明安全。
+
+
 药盒及当地说明书核对时，遇到未知占位符，或仅一边写有剂型、途径、持有人，须先核实缺项。两边都没提供的可选字段不算核实。过敏史未问、过敏原未知和已明确无相关过敏分开记录。候选列表仅作初筛，缺少个体核对时不转为购买建议。
 
 ### 先识别实物，再考虑建议

@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-VERSION = "15.0.0-rc4"
+VERSION = "15.0.0-rc5"
 HERE = Path(__file__).resolve().parent
 
 
@@ -36,11 +36,11 @@ def companion(name, digest):
     return module
 
 
-cl = companion("clinical", "ce155ada1286fa2d2da65f54a572845b7219c3330364064a091de52b349ab7db")
-tcm = companion("tcm", "03cf4f9a02095a663f0403aed9d98a95e93552967bbb8834db4a8eede2a175f7")
+cl = companion("clinical", "1b622858619aea5c9db61ee14712b984d4e7efc54bc5f21c71e87e6b01d726e1")
+tcm = companion("tcm", "01d97192e89c051929772b15b043d26524945a76d625dfa9f62dfb188fc29302")
 im = companion("imaging", "2182693e8119c40f142a7eb43d038bca5087ed075cca6cbe5fae2ee2cf51d787")
 evl = companion("evidence_ledger", "ff9a4c148b1519caf915582f5a2e13953e9bc23486bd1c994fad5a38045b987b")
-tdx = companion("triage_dx", "743c95141b71f50c82c4e2ef56dba4158f776d7846f409697ac145abd54c13c3")
+tdx = companion("triage_dx", "bc8ea02e2ea1d23c27ff535272fd33068c614e915382f4220a438b573d10e6ad")
 lp = companion("lab_panel", "dd99e5ca3f02d1969a8bfb6f97fccf7f6d2f0bbe861effb7b5a78fa5714d0a62")
 pf = companion("profile_followup", "c87f956483fc3823f7a7bcd1b593ab22c26aa69005866ce78a3c7754ba9b256c")
 
@@ -229,7 +229,7 @@ SUPPORT_STATES = ("direct", "indirect", "conflicts", "unknown")
 REVIEW_KEYS = ("identity", "evidence", "need", "person", "exposure", "interactions", "work")
 RX_CLEAR_CLAIM_KINDS = ("medication_advice", "interaction_review", "rx_pair_review")
 ALLOWED_TOP = {
-    "consult", "facts", "products", "rx", "exposure", "exposure_multi",
+    "consult", "facts", "products", "name_check", "rx", "exposure", "exposure_multi",
     "diagnosis", "lab", "work", "tcm", "imaging", "evidence", "claims", "claimed_reviews",
     "triage_dx", "lab_panel", "profile", "ocr_verify", "otc_compare", "tcm_v15", "evidence_ids",
 }
@@ -398,7 +398,9 @@ def _symptom_signal(fact):
     if (fact["status"] not in ("affirmed", "unknown", "conflict")
             or fact["source"] not in ("user", "clinician") or _event_group(fact) != "symptom"):
         return None
-    signal = tdx.headache_signal(fact["value"])
+    speech = tdx.speech_signal(fact["value"])
+    head = tdx.headache_signal(fact["value"])
+    signal = "urgent" if "urgent" in (speech, head) else (speech or head)
     if signal and (fact["status"] != "affirmed" or fact.get("occurrence") != "actual"):
         return "clarify"
     return signal
@@ -587,6 +589,9 @@ def _detect_subcheck_urgent(data, suppress_echo=False):
     tv15_in = data.get("tcm_v15")
     if type(tv15_in) is dict and type(tv15_in.get("payload")) is dict and tv15_in["payload"].get("safety") == "urgent":
         reasons.append(("tcm_v15_urgent", ["urgent"], [], "中医调养核查关联紧急安全状态，请立即停止调养并优先急症处理。"))
+    if type(tv15_in) is dict and type(tv15_in.get("payload")) is dict:
+        if "urgent" in tdx.current_signals(tv15_in["payload"].get("current_symptoms")):
+            reasons.append(("tcm_current_danger", ["urgent"], [], "当前症状出现危险信号，立即联系当地急救或急诊，不等调养或选药。"))
     return reasons
 
 
@@ -735,6 +740,7 @@ def _audit_optional_fields_for_urgent(data, facts_by_id, facts_valid):
         need(type(obj) is list and 1 <= len(obj) <= 32 and all(type(x) is str and bool(x.strip()) for x in obj))
 
     _probe("products", _chk_products)
+    _probe("name_check", cl.name_check)
     _probe("rx", _validate_rx_input)
     _probe("exposure", cl.exposure)
     _probe("exposure_multi", cl.exposure_multi)
@@ -949,6 +955,7 @@ def _reconcile(data):
 
     # Review active, attributable symptom facts even when the optional
     # structured triage omitted a confirmed danger signal.
+    uncertain_speech = False
     uncertain_headache = False
     for fid, fact in facts_by_id.items():
         if fid in superseded_ids or fact["subject"] != subject:
@@ -958,7 +965,10 @@ def _reconcile(data):
             if fid not in active_danger_ids:
                 active_danger_ids.append(fid)
         elif signal:
-            uncertain_headache = True
+            if tdx.speech_signal(fact["value"]):
+                uncertain_speech = True
+            if tdx.headache_signal(fact["value"]):
+                uncertain_headache = True
 
     # 3. Urgent safety precedence short-circuit:
     # Any reliable urgent signal takes precedence over malformed optional downstream fields,
@@ -1019,6 +1029,9 @@ def _reconcile(data):
     need(set(data) <= ALLOWED_TOP)
     re_triage_flag = consult["safety"] in ("unknown", "changed")
 
+    if uncertain_speech:
+        re_triage_flag = True
+        add_gap("speech_context_unclear", question=tdx._SPEECH_CHECK)
     if uncertain_headache:
         re_triage_flag = True
         add_gap("headache_context_unclear",
@@ -1600,7 +1613,13 @@ def _reconcile(data):
         checks["evidence"] = ev_summary
 
     # 7. Raw medication interaction verification (rx) with live semantic endpoint binding
-    rx_gap_exists = False
+    rx_gap_exists = "name_check" in data
+    if rx_gap_exists:
+        pending = cl.name_check(data["name_check"])
+        checks["name_check"] = (dict(state="hold", verified=False, redacted=True)
+                                if privacy_directive["suppress_chat_echo"] else pending)
+        add_gap("unverified_product_names", question=pending["question"])
+
     if "rx" in data:
         rx_out, slot_products = _validate_rx_input(data["rx"])
         checks["rx"] = rx_out
@@ -1946,7 +1965,8 @@ def _reconcile(data):
                     question="全科分诊提示需重新核实紧迫性或补充关键危险/人群边界，请先确认后再讨论常规处理。")
         elif tdx_out["state"] == "hold":
             add_gap("triage_dx_hold", items=tdx_out.get("missing_critical_info", []),
-                    question=("若本次突发剧烈头痛或迅速达峰，立即求助急诊，不等待追问。否则先核发病时间、对象及起病速度。"
+                    question=(tdx._SPEECH_CHECK if "rest_vs_exertion_and_speech" in tdx_out.get("missing_critical_info", []) else
+                              "若本次突发剧烈头痛或迅速达峰，立即求助急诊，不等待追问。否则先核发病时间、对象及起病速度。"
                               if "onset_speed_and_pattern" in tdx_out.get("missing_critical_info", []) else
                               "全科问诊尚缺会改变就医或用药决定的关键基础信息（如年龄、孕哺或警示症状），请先补问。"))
 
@@ -1981,6 +2001,8 @@ def _reconcile(data):
             # The standalone comparator is a preliminary filter. Reconcile its
             # input with the current profile before showing any personal shortlist.
             reasons = ["missing_" + k for k in otc_out["screening_missing"]]
+            if "name_check" in data:
+                reasons.append("unverified_product_names")
             # A later module can still revoke the shortlist (see final_state).
             entered_now = {cl.ingredient(v) for v in otc_in["current_meds"]}
             for field, fact in safety_events:
@@ -2322,6 +2344,7 @@ def schema_catalog():
             "consult.runtime": {"mode": "full_tools|single_file_offline", "network": False, "tools_run": []},
             "facts[].supersedes": "仅限同对象更正旧事实 ID（拒绝缺失目标、跨人、循环、自引用；普通随时间变化勿填 supersedes）",
             "products": "若提供 products，每项必填 product_id/subject/fact_id/product_check（medication 目标需补齐完整品规核对）",
+            "name_check": {"market": "US|other|unknown", "current": ["Eliquis"], "planned": ["Advil"]},
             "rx": {"current": [["x1"]], "planned": [["x2"]],
                    "current_products": ["PROD1"], "planned_products": ["PROD2"]},
             "exposure": {"events": [{"event": 1, "ago": 120, "state": "taken", "mg": "500", "units": "1"}]},

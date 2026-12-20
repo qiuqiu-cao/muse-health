@@ -8,7 +8,7 @@
 
 RC2 验收可加 `--candidate-zip <ZIP>`。程序对照本次源代码安装清单检查每个条目，再从核实后的临时目录执行回放。未指定时从本地源码安装。可选 `--cache <目录> --registry <登记快照目录>`。指定的核验失败时退出码非零，按组检查 fail、not_run 与 skipped_count。
 
-## 15.0（候选版 `15.0.0-rc4`）统一离线测试入口、能力盘点与跨模块验收
+## 15.0（候选版 `15.0.0-rc5`）统一离线测试入口、能力盘点与跨模块验收
 
 v15 新增统一测试调度器 `bench/run_v15_suite.py`、自动代码内省盘点工具 `bench/inventory_and_maturity.py`、公开资料差异降级回滚工具 `bench/source_update_diff.py` 以及 8 套新增专项测试（全部纯合成匿名输入，零真实病历）：
 

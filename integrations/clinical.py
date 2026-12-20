@@ -5,7 +5,7 @@ import re
 import sys
 from fractions import Fraction
 
-VERSION = "15.0.0-rc4"
+VERSION = "15.0.0-rc5"
 NCCIH = "https://www.nccih.nih.gov/health/"
 NHS = "https://www.nhs.uk/medicines/"
 FDA = "https://www.fda.gov/"
@@ -127,9 +127,9 @@ NAMES = {
     "danshen": "丹参", "notoginseng": "三七", "red_yeast_rice": "红曲",
     "ephedra": "麻黄", "polygonum_multiflorum": "何首乌 制何首乌",
     "loperamide": "洛哌丁胺 盐酸洛哌丁胺",
-    "domperidone": "多潘立酮 吗丁啉",
+    "domperidone": "多潘立酮",
     "smectite": "蒙脱石散 双八面体蒙脱石",
-    "hydrotalcite": "铝碳酸镁 达喜",
+    "hydrotalcite": "铝碳酸镁",
     "alginate_antacid": "海藻酸钠抗酸复方",
     "oral_rehydration_salts": "口服补液盐 ors",
     "carbocisteine": "羧甲司坦",
@@ -144,7 +144,7 @@ NAMES = {
     "spironolactone": "螺内酯",
     "digoxin": "地高辛",
     "lithium": "锂盐 碳酸锂",
-    "prednisolone": "泼尼松龙 泼尼松",
+    "prednisolone": "泼尼松龙",
     "azathioprine": "硫唑嘌呤",
 }
 ALIASES = {a: name for name, names in NAMES.items() for a in [name, *names.split()]}
@@ -1232,7 +1232,149 @@ def compare_otc(obj):
     )
 
 
-MODES = dict(criteria=criteria, lr=lr, rx=rx, exposure=exposure,
+# RxNorm public BN -> IN links, maintained by bench/rxnorm_snapshot.py.
+# Only candidate prompts. No brand is ever added to ALIASES, INDEX or dosing.
+# This product uses publicly available data from the U.S. National Library of Medicine
+# (NLM), National Institutes of Health, Department of Health and Human Services;
+# NLM is not responsible for the product and does not endorse or recommend this or any other product.
+US_BRAND_LINKS = {
+    "advil": ('153010', (('ibuprofen', '5640'),)),
+    "afrin": ('215051', (('oxymetazoline', '7812'),)),
+    "aldactone": ('151317', (('spironolactone', '9997'),)),
+    "aleve": ('215101', (('naproxen', '7258'),)),
+    "allegra": ('324026', (('fexofenadine', '87636'),)),
+    "ambien": ('131725', (('zolpidem', '39993'),)),
+    "ativan": ('202479', (('lorazepam', '6470'),)),
+    "augmentin": ('151392', (('amoxicillin', '723'), ('clavulanate', '48203'))),
+    "bactrim": ('151399', (('sulfamethoxazole', '10180'), ('trimethoprim', '10829'))),
+    "benadryl": ('203457', (('diphenhydramine', '3498'),)),
+    "biaxin": ('203729', (('clarithromycin', '21212'),)),
+    "brilinta": ('1116636', (('ticagrelor', '1116632'),)),
+    "celebrex": ('215927', (('celecoxib', '140587'),)),
+    "celexa": ('215928', (('citalopram', '2556'),)),
+    "cipro": ('203563', (('ciprofloxacin', '2551'),)),
+    "claritin": ('203576', (('loratadine', '28889'),)),
+    "coumadin": ('202421', (('warfarin', '11289'),)),
+    "cozaar": ('151558', (('losartan', '52175'),)),
+    "crestor": ('320864', (('rosuvastatin', '301542'),)),
+    "cymbalta": ('482574', (('duloxetine', '72625'),)),
+    "depakote": ('216459', (('valproate', '40254'),)),
+    "diflucan": ('202813', (('fluconazole', '4450'),)),
+    "dilantin": ('202740', (('phenytoin', '8183'),)),
+    "effexor": ('151692', (('venlafaxine', '39786'),)),
+    "eliquis": ('1364436', (('apixaban', '1364430'),)),
+    "enbrel": ('216891', (('etanercept', '214555'),)),
+    "entresto": ('1656341', (('sacubitril', '1656328'), ('valsartan', '69749'))),
+    "excedrin": ('217020', (('acetaminophen', '161'), ('aspirin', '1191'), ('caffeine', '1886'))),
+    "farxiga": ('1486972', (('dapagliflozin', '1488564'),)),
+    "flomax": ('190283', (('tamsulosin', '77492'),)),
+    "flonase": ('83373', (('fluticasone', '41126'),)),
+    "fosamax": ('114265', (('alendronate', '46041'),)),
+    "glucophage": ('151827', (('metformin', '6809'),)),
+    "glucotrol": ('203680', (('glipizide', '4821'),)),
+    "humira": ('353484', (('adalimumab', '327361'),)),
+    "imodium": ('151889', (('loperamide', '6468'),)),
+    "indocin": ('203365', (('indomethacin', '5781'),)),
+    "januvia": ('638596', (('sitagliptin', '593411'),)),
+    "jardiance": ('1545659', (('empagliflozin', '1545653'),)),
+    "klonopin": ('202585', (('clonazepam', '2598'),)),
+    "lasix": ('202991', (('furosemide', '4603'),)),
+    "lexapro": ('352741', (('escitalopram', '321988'),)),
+    "lipitor": ('153165', (('atorvastatin', '83367'),)),
+    "lyrica": ('593441', (('pregabalin', '187832'),)),
+    "mobic": ('152699', (('meloxicam', '41493'),)),
+    "motrin": ('202488', (('ibuprofen', '5640'),)),
+    "mucinex": ('352777', (('guaifenesin', '5032'),)),
+    "neurontin": ('196498', (('gabapentin', '25480'),)),
+    "nexium": ('284799', (('esomeprazole', '283742'),)),
+    "norco": ('218772', (('acetaminophen', '161'), ('hydrocodone', '5489'))),
+    "norvasc": ('58927', (('amlodipine', '17767'),)),
+    "panadol": ('202432', (('acetaminophen', '161'),)),
+    "pepcid": ('196458', (('famotidine', '4278'),)),
+    "percocet": ('42844', (('acetaminophen', '161'), ('oxycodone', '7804'))),
+    "plavix": ('174742', (('clopidogrel', '32968'),)),
+    "pradaxa": ('1037046', (('dabigatran etexilate', '1037042'),)),
+    "prilosec": ('203345', (('omeprazole', '7646'),)),
+    "protonix": ('261624', (('pantoprazole', '40790'),)),
+    "prozac": ('58827', (('fluoxetine', '4493'),)),
+    "singulair": ('153889', (('montelukast', '88249'),)),
+    "sudafed": ('203302', (('pseudoephedrine', '8896'),)),
+    "synthroid": ('224920', (('levothyroxine', '10582'),)),
+    "tamiflu": ('261657', (('oseltamivir', '260101'),)),
+    "tegretol": ('203029', (('carbamazepine', '2002'),)),
+    "topamax": ('220343', (('topiramate', '38404'),)),
+    "tylenol": ('202433', (('acetaminophen', '161'),)),
+    "ultram": ('220606', (('tramadol', '10689'),)),
+    "valium": ('202472', (('diazepam', '3322'),)),
+    "valtrex": ('152490', (('valacyclovir', '73645'),)),
+    "voltaren": ('202976', (('diclofenac', '3355'),)),
+    "vytorin": ('495215', (('ezetimibe', '341248'), ('simvastatin', '36567'))),
+    "wellbutrin": ('42568', (('bupropion', '42347'),)),
+    "xanax": ('202363', (('alprazolam', '596'),)),
+    "xarelto": ('1114199', (('rivaroxaban', '1114195'),)),
+    "xyzal": ('398335', (('levocetirizine', '356887'),)),
+    "zestril": ('196472', (('lisinopril', '29046'),)),
+    "zithromax": ('196474', (('azithromycin', '18631'),)),
+    "zocor": ('196503', (('simvastatin', '36567'),)),
+    "zoloft": ('82728', (('sertraline', '36437'),)),
+    "zyrtec": ('58930', (('cetirizine', '20610'),)),
+}
+
+
+def _name_candidate(value, market):
+    token = _short_token(value, 120).casefold()
+    exact = ALIASES.get(token)
+    if token in {"吗丁啉", "达喜"}:
+        return dict(kind="local_label_required")
+    if exact:
+        return dict(kind="ingredient_token", candidate=exact)
+    if market != "US":
+        return dict(kind="local_label_required")
+    match = re.fullmatch(r"([a-z0-9 -]+?)\s*[(（]([^()（）]+)[)）]", token)
+    outer, inner = (p.strip() for p in match.groups()) if match else (token, None)
+    link = US_BRAND_LINKS.get(outer)
+    if not link:
+        # Unknown brands, negatives and unstructured parentheses are not evidence.
+        return dict(kind="unknown")
+    brand_id, ingredients = link
+    source = dict(brand_rxcui=brand_id, source="NLM RxNorm BN→IN")
+    if len(ingredients) != 1:
+        return dict(kind="multiple_links_check_all_components", **source)
+    name, iid = ingredients[0]
+    candidate = ALIASES.get(name)
+    if inner is not None and inner != name and (not candidate or ALIASES.get(inner) != candidate):
+        return dict(kind="conflict_or_incomplete", **source)
+    if not candidate:
+        return dict(kind="not_in_local_index", **source)
+    return dict(kind="us_brand_lead", candidate=candidate, ingredient_rxcui=iid, **source)
+
+
+def name_check(obj):
+    """Never turn a product string into a verified medication."""
+    fields(obj, "market current planned")
+    market = obj["market"]
+    require(market in ("US", "other", "unknown"))
+    items = []
+    for group, prefix in (("current", "C"), ("planned", "P")):
+        names = obj[group]
+        require(type(names) is list and len(names) <= 16)
+        for i, name in enumerate(names, 1):
+            items.append(dict(ref=f"{prefix}{i}", **_name_candidate(name, market)))
+    require(bool(items))
+    leads = []
+    for a, b in itertools.combinations(items, 2):
+        if "candidate" not in a or "candidate" not in b:
+            continue
+        left, right = a["candidate"], b["candidate"]
+        if left == right or rx(dict(current=[[left]], planned=[[right]]))["flagged"]:
+            leads.append(dict(refs=[a["ref"], b["ref"]],
+                              verify="possible_duplicate" if left == right else "review_pair"))
+    return dict(state="hold", verified=False, items=items, review_leads=leads,
+                question="请核购买地、每个产品和日夜子项的完整有效成分、剂型、规格、已用量和时间，再对照当地现行说明书。",
+                limit="仅按名称生成待核问题。美国商品名关联不证明手中产品身份；未提示也不能判安全。禁止据此计量、选药、加药或停药。")
+
+
+MODES = dict(name_check=name_check, criteria=criteria, lr=lr, rx=rx, exposure=exposure,
              exposure_multi=exposure_multi, workfit=workfit, habit=habit,
              ocr_verify=ocr_verify, compare_otc=compare_otc)
 
@@ -1288,6 +1430,7 @@ def main(argv):
                         "first_dose": True, "sleep_deprived": False,
                         "demands_zero_drowsiness_guarantee": False,
                     },
+                    name_check={"market": "US", "current": ["Eliquis"], "planned": ["Advil"]},
                     rx={"current": [["华法林"]], "planned": [["布洛芬"]]},
                 ),
             )

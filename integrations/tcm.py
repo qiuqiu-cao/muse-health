@@ -1,8 +1,12 @@
 """Offline TCM self-care prompts for structured review. No diagnosis, prescription or storage."""
 import json
 import sys
+import re
+import hashlib
+from pathlib import Path
+from functools import lru_cache
 
-VERSION = "15.0.0-rc4"
+VERSION = "15.0.0-rc5"
 NCCIH = "https://www.nccih.nih.gov/health/"
 MSK = "https://www.mskcc.org/cancer-care/integrative-medicine/herbs/"
 NHS = "https://www.nhs.uk/medicines/"
@@ -940,8 +944,34 @@ ZANGFU_LIST = ("心", "肝", "脾胃", "肺", "肾")
 QIXUE_LIST = ("气虚", "气滞", "血虚", "血瘀", "阴液不足", "痰湿", "湿热")
 
 
+@lru_cache(maxsize=1)
+def _triage_screen():
+    # Run only the hash-pinned installed sibling. Do not use sys.path or a .pyc.
+    path = Path(__file__).resolve().with_name("triage_dx.py")
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 128 * 1024:
+            return None
+        source = path.read_bytes()
+        if hashlib.sha256(source).hexdigest() != "bc8ea02e2ea1d23c27ff535272fd33068c614e915382f4220a438b573d10e6ad":
+            return None
+    except OSError:
+        return None
+    namespace = {"__name__": "_tcm_triage", "__file__": str(path)}
+    exec(compile(source, str(path), "exec"), namespace)
+    return namespace["current_signals"]
+
+
 def syndrome_review(x):
     """15.3 #2: Separate prior constitution, current symptoms, clinician syndrome, and tentative hypothesis."""
+    if type(x) is dict:
+        screen = _triage_screen()
+        signals = screen(x.get("current_symptoms")) if screen else {"clarify"}
+        if "urgent" in signals:
+            return dict(state="urgent_action", prescription_blocked=True,
+                        action="立即联系当地急救或急诊，停止调养安排，不等补问。")
+        if signals:
+            return dict(state="triage_first", prescription_blocked=True,
+                        action="若当前严重气促或突发剧烈头痛，立即呼救。先核实当前危险，再谈调养。")
     require(type(x) is dict)
     req = {"safety", "prior_constitution", "current_symptoms", "clinician_syndrome"}
     opt = {"tongue_photo_only", "clues_supporting", "clues_against", "similar_patterns_to_distinguish", "equates_modern_dx"}
@@ -988,11 +1018,48 @@ def syndrome_review(x):
     if pc["source"] == "self":
         warnings.append("自测体质标签未经规范评估，不可作为辨证或用药依据。")
 
-    distinguish_qs = x.get("similar_patterns_to_distinguish") or [
-        "区分虚实寒热：怕冷喜温、食少便溏偏虚寒，还是口苦烦热、舌苔黄腻偏湿热？",
-        "区分兼夹主次：当前最影响工作与睡眠的是餐后困胀（脾虚/痰湿）还是夜间难眠烦躁（气郁/阴虚）？",
-    ]
-    can_use_prior = pc["source"] == "report" and clin["match_current"] == "same" and not tongue_only and not equates_modern
+    def usable(text):
+        if text is None:
+            return False
+        token = "".join(text.split()).rstrip("。.,，!！;；:：").casefold()
+        return bool(re.search(r"[a-z0-9一-鿿]", token)) and not (
+            _is_placeholder(token)
+            or token in {"不知道", "不记得", "记不清", "否", "是", "0", "同前", "不适用", "无记录", "暂无",
+                         "无资料", "无诊断", "忘了", "缺少", "不清楚", "没有", "没记录", "无症状", "不确定"}
+            or token in {"notprovided", "notknown", "notrecorded", "notavailable", "notasked", "norecord", "missing", "unsure"}
+            or token.startswith(("无此", "无医", "无辨", "无原", "无证", "无面", "无相", "待", "暂无", "还未", "尚未", "未", "没问", "没有", "没做", "没看", "没诊", "没记"))
+            or re.fullmatch(r"x[0-9]+", token))
+
+    missing = []
+    questions = []
+    if not pc["types"] or pc["source"] != "report" or not usable(pc["date"]) or not re.search(r"[0-9]{4}|年|月|日|今天|昨天", pc["date"]):
+        missing.append("prior_record")
+        questions.append("以前有正式体质报告吗？有的话请核对日期和原文，没有可跳过。")
+    # Require actual pattern content after stripping the form's field name.
+    # This is a completeness check only, never an automated pattern diagnosis.
+    recorded = re.sub(r"证型|证候|辨证|诊断|医生|记录|原话|[：:，,。\s]", "", clin["recorded"] or "")
+    if (not usable(recorded) or clin["match_current"] != "same"
+            or not re.search(r"[虚实阴阳寒热瘀湿痰郁燥气血风滞逆亏盛弱阻闭脱火]", recorded)
+            or re.search(r"^(?:无|非|不|待|没|未)|不详|不明|未定|不确定|暂无|缺失|未见|未提供|未确认|未知|说不准",
+                         recorded)):
+        missing.append("clinician_record")
+        questions.insert(0, "医生原话是什么，当时和这次的症状、用药背景相同吗？没有记录也可以直接说明。")
+    if not cs or not all(usable(v) for v in cs):
+        missing.append("current_symptoms")
+        questions.insert(0, "这次最困扰你的具体表现是什么，什么时候开始，影响进食、睡眠或活动吗？")
+    def clues(box):
+        return {"".join(v.split()).casefold().rstrip("。.,，!！;；:：") for values in box.values() for v in values if usable(v)}
+    if clues(supp) & clues(against):
+        missing.append("contradictory_clue")
+        questions.insert(0, "同一表现被同时列为支持和反对线索，请先核对时间、部位和是否已更正。")
+    if missing:
+        warnings.append("记录不完整、时间不符或线索冲突，暂不沿用既往证型，不能据此推荐方药。")
+    questions.extend(q for q in (sim_p or []) if usable(q))
+    if not questions:
+        questions = ["哪些表现与上次不同，最近的饮食、睡眠或用药有变化吗？",
+                     "哪些情况会加重或缓解，是否有与原判断不符的表现？"]
+    distinguish_qs = list(dict.fromkeys(questions))[:3]
+    can_use_prior = not missing and not tongue_only and not equates_modern
     state = "review_with_clinician_record" if can_use_prior else "tentative_clues_only_no_rx"
 
     return dict(
@@ -1003,6 +1070,7 @@ def syndrome_review(x):
             clinician_confirmed_syndrome=clin,
             assistant_hypothesis=dict(supporting_clues=supp, contradicting_clues=against, status="tentative_unconfirmed"),
         ),
+        record_gaps=missing,
         differentiating_questions=distinguish_qs,
         tcm_equals_modern_dx_blocked=True,
         prescription_blocked=True,

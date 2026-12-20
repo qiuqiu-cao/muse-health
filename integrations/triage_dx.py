@@ -9,7 +9,7 @@ import re
 import unicodedata
 import sys
 
-VERSION = "15.0.0-rc4"
+VERSION = "15.0.0-rc5"
 LIMIT_BYTES = 65536
 
 SAFETIES = ("clear", "urgent", "unknown", "changed")
@@ -744,6 +744,103 @@ def headache_signal(value, *, onset=False):
     return None
 
 
+# NHS Shortness of breath, "Immediate action required".
+# An unrestricted narrative cannot count as a completed breathing screen.
+_SEVERE = re.compile(
+    r"喘(?:不过|不上)气(?:来)?|上气不接下气|呼吸(?:非常|极度|十分|特别|严重)(?:困难|费力)|严重呼吸困难")
+_BREATH_CONTEXT = re.compile(
+    r"喘|呼吸.{0,4}(?:困难|费力)|上气不接下气|气短|气促|unable_to_speak_full_sentences")
+_SPEECH_LOSS = re.compile(
+    r"(?:连)?(?:一(?:整)?句(?:完整的)?话|整句(?:话)?|话)?(?:也|都)?"
+    r"(?:(?:说|讲)不(?:出|完|了|上|成|来)|(?:不能|无法|没法|很难|难以)(?:正常)?(?:说|讲))"
+    r"(?:来|了|出|完)?(?:一整句话|一句完整的话|一句话|一句|话|整句话|整句|完整句子|完整的句子|完整的话|整句子|完整一句话|话来|句|句子|完整句|一句完整句子)?"
+    r"|说话断断续续|(?:没法|不能|无法)(?:正常)?开口|只能(?:说|讲)(?:出)?(?:几|两三|一两|[一二三四五1-5])个?字")
+_CURRENT = re.compile(r"^(?:我|现在|目前|已经|此刻|这次|突然|刚刚|今天|正在|刚才|又|还在|开始|,){0,8}")
+_BREATH_PREFIX = re.compile(
+    r"^(?:喘气?|气喘|气短|气促|呼吸困难)(?:得|的|到)?(?:我)?(?:已经)?(?:,)?(?:都)?")
+_ACTION_REQUEST = re.compile(
+    r"(?:[,。;!]+)?(?:请问|我)?(?:怎么办|该怎么办|怎么处理|怎么缓解|要不要|能否|能不能|可以|需要|"
+    r"能先|先喝|先吃|先用|吃什么|喝什么|买什么|先睡|帮我|能等|还能|要去)[^,。;!]{0,48}[?。!]*$")
+
+
+def speech_signal(value):
+    if not isinstance(value, str):
+        return None
+    text = re.sub(r"\s+", "", _answer_token(value))
+    if text == "unable_to_speak_full_sentences":
+        return "urgent"
+    if not _BREATH_CONTEXT.search(text):
+        return None
+    if re.fullmatch(r"(?:我|目前|现在)*(?:没有|无|不)(?:气喘|气促|气短|喘|呼吸困难)(?:,?能说完整句子)?", text):
+        return None
+    # Strip a trailing action request only. Keep attribution, negation, time
+    # and hypothetical wording in the symptom clause.
+    now = _CURRENT.sub("", text, count=1)
+    request = _ACTION_REQUEST.search(now)
+    if request and not re.search(r"过去|以前|去年|不是|没有|如果|假如|说错|打错|更正|家人", request[0]):
+        now = now[:request.start()]
+    # Evaluate the symptom as well as its first complete clause. The next
+    # clause may describe a companion, an unrelated negative or another goal.
+    def severe_clause(clause):
+        clause = clause.rstrip("了")
+        severe = _SEVERE.match(clause)
+        prefix = severe or _BREATH_PREFIX.match(clause)
+        if prefix:
+            tail = clause[prefix.end():].lstrip("了,")
+            if (severe and not tail) or _SPEECH_LOSS.fullmatch(tail.removeprefix("得")):
+                return True
+        return bool(re.fullmatch(r"(?:一句话都说不完|说不出话|说不完整句话),?(?:喘得厉害|喘不上气|呼吸困难)", clause))
+
+    clauses = re.split(r"[,。;!]+", now)
+    if severe_clause(now):
+        return "urgent"
+    for count in (1, 2):
+        if len(clauses) <= count or not severe_clause(",".join(clauses[:count])):
+            continue
+        # Only a complete correction of this very episode can qualify an
+        # already affirmative danger signal. Never search arbitrary suffixes
+        # for another date, a companion or the absence of a different symptom.
+        correction = r"(?:(?:其实|更正|刚才|我|这|那|说的|指的|是|在|发生在|说错了|打错了)){0,5}"
+        past = (r"(?:过去|昨天|昨日|前天|去年|以前|之前|上周|上个月|上次|"
+                r"[0-9一二三四五六七八九十两几]+(?:个)?(?:年|月|天|周|日|小时)前)"
+                r"(?:的事|的情况|发生的|的症状|那次|的发作|的表现)?")
+        owner = (r"(?:我|我的)?(?:爸|妈|家人|父亲|母亲|孩子|儿子|女儿|老人|朋友|同事|丈夫|妻子|他|她|别人)"
+                 r"(?:的症状|的情况|的表现|的事|说的|发作的|喘的)")
+        denied = (r"(?:没|没有|未|并未|不曾|从未)(?:真的|实际)?(?:发生|出现|有过|这么说)(?:过|过这种情况)?"
+                  r"|(?:说错|打错|已缓解|已经好了|现在没事|现在不喘|不是现在|不是我|假设)(?:了)?")
+        if re.fullmatch(correction + "(?:" + past + "|" + owner + "|" + denied + ")",
+                        ",".join(clauses[count:]).rstrip(",。!")):
+            return "clarify"
+        return "urgent"
+    # Do not treat unparsed speech limitations as a negative screen.
+    # An isolated stable symptom has no speech information to classify.
+    if (_SEVERE.search(text) or _SPEECH_LOSS.search(text)
+            or re.search(r"说|讲|句|言语|开口|严重|费力|憋|不能|不行|喘不上|喘不过|unable_to_speak", text)):
+        return "clarify"
+    return None
+
+
+_SPEECH_CHECK = ("若当前喘得说不出话或说不完整句，立即拨打当地急救电话，不等回复。"
+                 "若并非当前危险，请确认是谁、何时发生，现在静坐是否也喘、能否说完整句。")
+
+
+def current_signals(values):
+    """Reuse the same high-risk checks on explicit current symptom lists."""
+    if type(values) is str:
+        values = [values]
+    if type(values) is not list:
+        return set()
+    signals = set()
+    for value in values:
+        if type(value) is str:
+            if _answer_token(value).replace(" ", "") in _EXACT or _answer_token(value) in _RED:
+                signals.add("urgent")
+            for signal in (speech_signal(value), headache_signal(value)):
+                if signal:
+                    signals.add(signal)
+    return signals
+
+
 def _fact_alerts(data):
     facts = data.get("known_facts")
     signals = set()
@@ -755,6 +852,8 @@ def _fact_alerts(data):
             if (chief == "headache" and
                     headache_signal(val, onset=key == "onset_speed_and_pattern") == "urgent"):
                 signals.add("thunderclap_headache")
+            if speech_signal(val) == "urgent":
+                signals.add("unable_to_speak_full_sentences")
             code = _EXACT.get(token.replace(" ", ""), token)
             if code in _RED:
                 signals.add(code)
@@ -981,14 +1080,49 @@ def _assess(data: dict) -> dict:
             headache_signal(v, onset=k == "onset_speed_and_pattern") == "clarify"
             for k, v in known_facts.items()):
         answered_keys.discard("onset_speed_and_pattern")
+    duration_only = (cc_key == "cough" and "red_flags_and_duration" in known_facts
+                     and _answer_token(known_facts["red_flags_and_duration"]) in _NO)
+    # A binary acknowledgement does not answer an open-ended compound question.
+    for q in cc["discriminating_questions"]:
+        key = q["fact_key"]
+        if duration_only and key == "red_flags_and_duration":
+            continue
+        if key in answered_keys and key not in _URGENT_QUESTIONS.get(cc_key, ()):
+            value = known_facts[key]
+            if (not isinstance(value, str) or _answer_token(value) in _YES | {
+                    "no", "否", "false", "0", "不知道啊", "记不太清", "说不准", "还没问",
+                    "不太确定", "没问过", "可能", "maybe", "看情况", "不太清楚", "好像没有"}):
+                answered_keys.discard(key)
+    speech_uncertain = any(speech_signal(v) == "clarify" for v in known_facts.values())
+    if cc_key == "dyspnea":
+        # Split the ambiguous yes/no double question. Only explicit negative/positive
+        # compound codes can close it. Other text may include a negation or another person.
+        speech_key = "rest_vs_exertion_and_speech"
+        if known_facts.get(speech_key) not in ("exertion_only_speaks_full_sentences",
+                                               "no_rest_dyspnea_speaks_full_sentences"):
+            answered_keys.discard(speech_key)
+            speech_uncertain = True
     unanswered = [q for q in cc["discriminating_questions"] if q["fact_key"] not in answered_keys]
     if cc_key == "headache":
         unanswered = [
             dict(q, question="若本次突发剧烈头痛或短时间达峰，请立即求助急诊，不等追问。若指的是过去或其他人，请确认这次是谁、何时开始、多久最痛。")
             if q["fact_key"] == "onset_speed_and_pattern" else q for q in unanswered]
+    duration = known_facts.get("cough_duration")
+    if duration_only and not (isinstance(duration, str) and re.fullmatch(
+            r"(?:刚刚|今天|昨天|今早|今晨|昨晚|今夜|昨日|昨日起|(?:持续|已经|约|大约)?"
+            r"(?:半|[0-9一二三四五六七八九十两数几]+)(?:个)?"
+            r"(?:分钟|小时|天|日|周|星期|月|年|[_ ]?(?:minutes?|hours?|days?|weeks?|months?|years?|[hdw]))(?:左右|了)?)",
+            _answer_token(duration))):
+        answered_keys.discard("cough_duration")
+        unanswered.insert(0, _q("COUGH_DURATION", "cough_duration", "咳嗽持续多久了？",
+                                "一次否认危险信号不能说明咳嗽的持续时间。"))
     safety_questions = []
     # Explicit negatives only. An unresolved flag is not an affirmative emergency.
-    if "red_flags_present" not in data or any(
+    if speech_uncertain:
+        safety_questions.append(_q("SPEECH", "rest_vs_exertion_and_speech", _SPEECH_CHECK,
+                                   "先确认当前是否存在重度呼吸困难，再讨论病因。"))
+        unanswered = [q for q in unanswered if q["fact_key"] != "rest_vs_exertion_and_speech"]
+    if safety in ("unknown", "changed") or "red_flags_present" not in data or any(
         (key in _RED or key in _URGENT_QUESTIONS.get(cc_key, ()))
         and _answer_token(val) not in _NO
         for key, val in known_facts.items()

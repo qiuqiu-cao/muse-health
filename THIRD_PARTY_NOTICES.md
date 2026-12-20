@@ -46,3 +46,9 @@
 - [RadLex](https://radlex.org/)、[HL7 FHIR R4 DiagnosticReport](https://hl7.org/fhir/R4/diagnosticreport.html)
 
 注：`https://www.rsna.org/practice-tools/data-tools-and-standards/radreport-template-library` 于 2026-12-19 实测返回 HTTP 404，已不作为现行引用；`https://highdicom.readthedocs.io/en/stable/tid1500parsing.html` 遇 HTTP 429 限流，API 签名直接通过本地已安装的 `highdicom 0.29.1` 实测核验。
+
+## NLM RxNorm
+
+This product uses publicly available data from the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.
+
+[RxNav terms](https://lhncbc.nlm.nih.gov/RxNav/TermsofService.html) · [RxNorm](https://www.nlm.nih.gov/research/umls/rxnorm/). The offline excerpt contains brand and ingredient identifiers for reference only. No live requests during name checking.
