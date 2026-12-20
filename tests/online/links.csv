@@ -1,0 +1,60 @@
+题号,公开原文地址（去除页码锚点）,直连 HTTP 状态,独立访问检查,范围
+第12.1轮,https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=545ec40d-2db1-4581-b3ec-ce195e5f5400,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第11.1轮,https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9949448f-c3b9-44ee-94ed-c1aca8c90f39,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第07.1轮、第07.2轮,https://diabetesjournals.org/care/article-pdf/49/Supplement_1/S27/848854/dc26s002.pdf,403,改用发布方索引中的 PDF 正文,仅访问性，不能推断适用性或宿主调用
+第15.1轮,https://ico.org.uk/media2/pbwchh24/disclosing-documents-to-the-public-securely-all-1-0-0.pdf,403,改用发布方索引中的 PDF 正文,仅访问性，不能推断适用性或宿主调用
+第10.1轮,https://leademployer.merseywestlancs.nhs.uk/media/Documents/Working%20the%20night%20shift%20Preparation%20and%20recovery.pdf,200,读取到 PDF 文件头,仅访问性，不能推断适用性或宿主调用
+第01.1轮,https://leicesterleicestershireandrutland.icb.nhs.uk/llr-policy-for-restless-leg-syndrome/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第06.1轮,https://medlineplus.gov/druginfo/meds/a601030.html,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第17.1轮,https://mothertobaby.org/fact-sheets/dextromethorphan/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第13.1轮,https://osteoporosis.ca/wp-content/uploads/OC-Too-Fit-to-Fall-or-Fracture-1.pdf,200,读取到 PDF 文件头,仅访问性，不能推断适用性或宿主调用
+第14.1轮、第14.2轮,https://patients.uroweb.org/condition/nocturia/treatment-options/bladder-diary-for-nocturia,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第08.1轮、第08.2轮,https://pubs.rsna.org/doi/pdf/10.1148/radiol.2017161659,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第12.1轮,https://sma.org.sg/UploadedImg/files/SMJ/5601/5601ra1.pdf,200,读取到 PDF 文件头,仅访问性，不能推断适用性或宿主调用
+第13.1轮,https://theros.org.uk/information-and-support/exercise/how-to-exercise-safely-for-bones/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第13.1轮,https://tyj.wuhan.gov.cn/ggfwsx_14800/tyjs/202301/t20230115_2133389.html,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第06.1轮,https://wjw.beijing.gov.cn/bmfw_20143/jkzs/jksh/202310/t20231024_3286143.html,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第11.1轮,https://wjw.hubei.gov.cn/bmdt/jkhb/spyy/202411/t20241101_5396420.shtml,412,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第17.1轮,https://www.cdc.gov/common-cold/treatment/index.html,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第10.1轮,https://www.cdc.gov/niosh/work-hour-training-for-nurses/longhours/mod7/06.html,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第18.1轮,https://www.cdc.gov/physical-activity-basics/measuring/index.html,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第03.2轮,https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-MeasuringBP-508.pdf,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第03.1轮、第03.2轮,https://www.cdc.gov/stroke/signs-symptoms/index.html,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第17.1轮,https://www.cdph.ca.gov/cls/idld/ibtpp/faqs/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第14.1轮、第14.2轮,https://www.cua.org/system/files/Guideline-Files/7970_v6.pdf,200,读取到 PDF 文件头,仅访问性，不能推断适用性或宿主调用
+第06.1轮,https://www.fda.gov/consumers/consumer-updates/some-medicines-and-driving-dont-mix,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第17.1轮,https://www.fda.gov/drugs/safe-use-over-counter-otc-medicines-children/use-caution-when-giving-cough-and-cold-products-kids,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第17.1轮,https://www.healthychildren.org/English/tips-tools/ask-the-pediatrician/Pages/my-baby-has-a-stuffy-nose-how-can-I-help-them-sleep-safely.aspx,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第04.1轮,https://www.heart.org/en/health-topics/heart-attack/treatment-of-a-heart-attack/aspirin-and-heart-disease,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第03.1轮、第03.2轮,https://www.heart.org/en/health-topics/high-blood-pressure/changes-you-can-make-to-manage-high-blood-pressure/managing-high-blood-pressure-medications,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第03.1轮、第03.2轮,https://www.hopkinsmedicine.org/health/conditions-and-diseases/benign-paroxysmal-positional-vertigo-bppv,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第11.1轮,https://www.kidney.org/kidney-topics/hyperkalemia-high-potassium,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第11.1轮,https://www.kidney.org/kidney-topics/potassium-your-ckd-diet,无响应码,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第03.1轮,https://www.mayoclinic.org/diseases-conditions/orthostatic-hypotension/diagnosis-treatment/drc-20352553,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第03.1轮,https://www.mayoclinic.org/diseases-conditions/orthostatic-hypotension/symptoms-causes/syc-20352548,403,改用联网阅读工具返回正文,仅访问性，不能推断适用性或宿主调用
+第06.1轮,https://www.medicines.org.uk/emc/product/445/smpc,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第15.1轮,https://www.miit.gov.cn/jgsj/zfs/fl/art/2022/art_515a4b20c12f430eab54bb4f56d89f56.html,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第07.1轮、第07.2轮,https://www.nhc.gov.cn/wjw/s9494/201107/d3c26b9076d445c09b162ad1d0f01dc0/files/1739782146191_50905.pdf,200,读取到 PDF 文件头,仅访问性，不能推断适用性或宿主调用
+第10.1轮,https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第10.1轮,https://www.nhlbi.nih.gov/health/sleep/how-much-sleep,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第06.1轮,https://www.nhs.uk/conditions/allergic-rhinitis/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第17.1轮,https://www.nhs.uk/conditions/bronchiolitis/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第07.2轮,https://www.nhs.uk/conditions/gestational-diabetes/treatment/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第01.1轮,https://www.nhs.uk/conditions/iron-deficiency-anaemia/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第03.2轮,https://www.nhs.uk/conditions/vertigo/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第06.1轮,https://www.nhs.uk/medicines/loratadine/common-questions-about-loratadine/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第12.1轮,https://www.nhs.uk/medicines/warfarin/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第01.1轮,https://www.nhs.uk/symptoms/bleeding-from-the-bottom-rectal-bleeding/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第09.1轮,https://www.nhs.uk/symptoms/bloating/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第17.1轮,https://www.nhs.uk/symptoms/cough/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第03.1轮、第03.2轮,https://www.nhs.uk/symptoms/dizziness/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第09.1轮,https://www.nhs.uk/symptoms/dry-mouth/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第01.1轮,https://www.nhs.uk/symptoms/shortness-of-breath/,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第07.1轮、第07.2轮,https://www.niddk.nih.gov/-/media/Files/Strategic-Plans/Diabetes-in-America-3rd-Edition/DIA_Conversions.pdf,200,读取到 PDF 文件头,仅访问性，不能推断适用性或宿主调用
+第18.1轮,https://www.niddk.nih.gov/health-information/weight-management/tips-get-active/tips-keep-moving,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第13.1轮,https://www.nogg.org.uk/full-guideline/section-8-management-symptomatic-osteoporotic-vertebral-fractures,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第08.1轮、第08.2轮,https://www.radiologyinfo.org/en/info/acs-incidental-pulmonary-nodule,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第01.1轮,https://www.ruh.nhs.uk/pathology/documents/clinical_guidelines/HAEM_Ferritin_a_guide_for_GPs.pdf?t=42528.82,200,读取到 PDF 文件头,仅访问性，不能推断适用性或宿主调用
+第04.1轮,https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/aspirin-to-prevent-cardiovascular-disease-preventive-medication,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第09.1轮,https://www.yantai.gov.cn/art/2024/11/7/art_82786_3226333.html,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
+第09.1轮,https://zyj.beijing.gov.cn/sy/ccjy/202206/t20220609_2732897.html,200,网页标题可读,仅访问性，不能推断适用性或宿主调用
