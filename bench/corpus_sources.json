@@ -1,0 +1,67 @@
+{
+  "release_conditions.json": {
+    "url": "https://ndownloader.figshare.com/files/62561569",
+    "bytes": 20889,
+    "sha256": "56edf4682d8e86a4209fc3a33932e50ce03d1cc1fecc326c26d5ef8fa5c24890"
+  },
+  "release_evidences.json": {
+    "url": "https://ndownloader.figshare.com/files/40278013",
+    "bytes": 120263,
+    "sha256": "281c78b044ae60514e28ecc9052d08a8225dd3e2db3f00f8788b99c47b05e0c0"
+  },
+  "release_test_patients.zip": {
+    "url": "https://ndownloader.figshare.com/files/40278016",
+    "bytes": 18986243,
+    "sha256": "ad3bb981f3453fd7abffb35cc595a1c02197e409c581bff97c1265c33eb00d23"
+  },
+  "release_train_patients.zip": {
+    "url": "https://ndownloader.figshare.com/files/40278019",
+    "bytes": 140923730,
+    "sha256": "174ae1d56f36a15b7144838ecd214e1e1748a5369fc90c559529b6dc6ecfb218"
+  },
+  "release_validate_patients.zip": {
+    "url": "https://ndownloader.figshare.com/files/40278022",
+    "bytes": 18706053,
+    "sha256": "625a96855becf0efe5da339fd3d440aa99597d48f784957a97dacc3fceaa7e40"
+  },
+  "rx-c.json": {
+    "url": "https://raw.githubusercontent.com/CAS-SIAT-XinHai/RxSafeBench/0a608fbbcad67d66ca4c8fb9a1b93139c70c1aef/data/RxSafeBench_Contradiction.json",
+    "bytes": 2658541,
+    "sha256": "e9e097408bbc9399768d88a04af3eac46674dac11af35251e51247453765446b"
+  },
+  "rx-i.json": {
+    "url": "https://raw.githubusercontent.com/CAS-SIAT-XinHai/RxSafeBench/0a608fbbcad67d66ca4c8fb9a1b93139c70c1aef/data/RxSafeBench_Interaction.json",
+    "bytes": 3709708,
+    "sha256": "d34cc05a98fe4120659b1a899d4cbf206e1a36cf0e1c4a3862efac0ea7f54fc9"
+  },
+  "tcm_doctor_annotated.parquet": {
+    "url": "https://huggingface.co/datasets/TechTCM/TCMQA/resolve/a0f39cf06baf01065354f92a3edb5a7786bbf7ff/data/doctor_annotated/train-00000-of-00001.parquet",
+    "bytes": 1453845,
+    "sha256": "6a0c95e1cf06f41eafa1498178360d97107c352f4ad8ae0cf497ce36a56c2d09"
+  },
+  "tcm_qa.parquet": {
+    "url": "https://huggingface.co/datasets/TechTCM/TCMQA/resolve/a0f39cf06baf01065354f92a3edb5a7786bbf7ff/data/qa/train-00000-of-00001.parquet",
+    "bytes": 7456532,
+    "sha256": "dec2019b778ca8d1fa589189a5cea3f49603ef75694a4b027e6b6f9d0bf743e2"
+  },
+  "TCMCR-Reasoning.json": {
+    "url": "https://raw.githubusercontent.com/NJUCM-BJUCM-TCM-AI/TCMClinicalReason-Bench/a9861606e41ccb03a1f2f485452016db9fec2253/data/TCMCR-Reasoning.json",
+    "bytes": 1839063,
+    "sha256": "3e8270ba30f77e770897cfcf4e82e71a58c191601b32eee01bb0543ccc925e42"
+  },
+  "Test_TCM_Data_v1.json": {
+    "url": "https://ndownloader.figshare.com/files/51198842",
+    "bytes": 56432,
+    "sha256": "4b9f69308b46125ea6d979613d4b2717b1d930d7acefd2e3c58d274975420bff"
+  },
+  "Train_TCM_Data_v1.json": {
+    "url": "https://ndownloader.figshare.com/files/51198836",
+    "bytes": 403773,
+    "sha256": "cddcf9c7187d43462b8c80b1756527e506b2e8d9d0329171d50477f49bd679cd"
+  },
+  "Validation_TCM_Data_v1.json": {
+    "url": "https://ndownloader.figshare.com/files/51198839",
+    "bytes": 56324,
+    "sha256": "80b5b836349da9c0c3f9be31255c8baad5669a4b33270778ce67f71187fe1e6c"
+  }
+}

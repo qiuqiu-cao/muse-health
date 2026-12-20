@@ -1,0 +1,118 @@
+{
+  "manifest": "e9c031876f0a04489762111265353863c800e657a85aed23d37279a3e19ce1c2",
+  "inventory": {
+    "tcmeval_sdt": {
+      "Train": {
+        "rows": 200,
+        "labeled": 200
+      },
+      "Validation": {
+        "rows": 50,
+        "labeled": 0
+      },
+      "Test": {
+        "rows": 50,
+        "labeled": 0
+      }
+    },
+    "reasoning_inputs": 2000
+  },
+  "rx": {
+    "version": "15.0.0-rc4",
+    "pairs": 1380,
+    "unique_raw_pairs": 724,
+    "current_exact": {
+      "candidate_matched": 274,
+      "counterpart_matched": 216,
+      "both_matched": 0,
+      "pair_leads": 0,
+      "unindexed_pairs": 1380
+    },
+    "experimental_hint": {
+      "candidate_matched": 274,
+      "counterpart_matched": 609,
+      "both_matched": 138,
+      "pair_leads": 69,
+      "unindexed_pairs": 1242
+    },
+    "contraindication_rows": 1063,
+    "contraindication_candidate_matched": 266
+  },
+  "tcm": {
+    "rows": 33872,
+    "doctor_rows": 5250,
+    "doctor_unique_linked_ids": 5130,
+    "doctor_rows_without_id": 10,
+    "groups": {
+      "train": {
+        "rows": 24945,
+        "stems": 23190
+      },
+      "validation": {
+        "rows": 2864,
+        "stems": 2665
+      },
+      "reserve_doctor": {
+        "rows": 6063,
+        "stems": 5048
+      },
+      "quarantine": {
+        "rows": 0,
+        "stems": 0
+      }
+    },
+    "validation_knn": {
+      "rows": 2864,
+      "multi": 215,
+      "abstained": 1828,
+      "exact": 548,
+      "most_frequent_answer": 635,
+      "exploratory_partial_exact": 1005,
+      "exploratory_abstained": 289
+    }
+  },
+  "ddx_initial": {
+    "train_rows": 1025602,
+    "train_vectors": 96,
+    "classes": 49,
+    "tokens": 96,
+    "test_scored": false,
+    "validation": {
+      "rows": 132448,
+      "majority": 8656,
+      "top1": 48618,
+      "top5": 95711
+    },
+    "first_unseen_vectors": {
+      "rows": 0,
+      "majority": 0,
+      "top1": 0,
+      "top5": 0
+    },
+    "unique_validation_vectors": 96,
+    "matching_train_rows": 132448,
+    "rows_with_unseen_tokens": 0
+  },
+  "ddx_full": {
+    "train_rows": 1025602,
+    "train_vectors": 819500,
+    "classes": 49,
+    "tokens": 515,
+    "test_scored": false,
+    "validation": {
+      "rows": 132448,
+      "majority": 8656,
+      "top1": 132029,
+      "top5": 132448
+    },
+    "first_unseen_vectors": {
+      "rows": 107215,
+      "majority": 8648,
+      "top1": 106796,
+      "top5": 107215
+    },
+    "unique_validation_vectors": 116744,
+    "matching_train_rows": 25082,
+    "rows_with_unseen_tokens": 1
+  }
+}
