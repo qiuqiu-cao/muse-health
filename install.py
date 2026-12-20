@@ -13,8 +13,9 @@ from pathlib import Path
 BASE = "https://raw.githubusercontent.com/qiuqiu-cao/muse-health/"
 ROOT = Path(__file__).resolve().parent
 MAX = 2_500_000
-FILES = {"SKILL.md": ("skills/muse-health/SKILL.md", "7404a836e5ecb508fa6e66f80d2a3d28a2acaba6f1e563beded3ed1b10e4e1ad")}
+FILES = {"SKILL.md": ("skills/muse-health/SKILL.md", "939d131b1e7b4a1fb07b4ae8e053c47945434f182d2d1b0032d7e45ec1ef45f8")}
 PREVIOUS = {
+    "7404a836e5ecb508fa6e66f80d2a3d28a2acaba6f1e563beded3ed1b10e4e1ad",  # RC8 online
     "24ffa9d7d3f8d5959de3b495e42f1bea836ee7742cb8d1236cca5b3f6426cb55",  # RC7 online
     "6faa3d232046b8ffb70ba35a0e3ce0c0b5e04af623d9f14fb530ed73e9e7d819",  # RC6 modular
     "f3431d209243e1c9114cd078e358a62f956774166728ccba0694ea1d1c5427ce",  # 15.0.0-rc6 text-only
@@ -190,7 +191,7 @@ def main():
         verify(opts.target)
     else:
         install(opts.target, ref=opts.ref, upgrade=opts.upgrade)
-    print("muse-health 15.0.0-rc8 | online SKILL.md verified | Muse runtime and clinical sources unverified")
+    print("muse-health 15.0.0-rc9 | online SKILL.md verified | Muse runtime and clinical sources unverified")
 
 
 if __name__ == "__main__":

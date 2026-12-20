@@ -1,0 +1,51 @@
+轮次与答卷,去片段的原始网址,HTTP 状态,独立直连
+第03.1X,https://assets.publishing.service.gov.uk/media/642aa12addf8ad000cac0c15/Your_step-by-step_guide_for_COVID-19_self-testing.pdf,200,PDF 文件头
+第12.1Y,https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7f667de1-9dfa-4bd6-8ba0-15ee2d78873b,200,可读标题
+第08.2Y,https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/RADS/Lung-RADS/Lung-RADS-2022.pdf,200,PDF 文件头
+第08.1X 第08.2X,https://edge.sitecorecloud.io/americancoldf5f-acrorgf92a-productioncb02-3650/media/ACR/Files/RADS/Lung-RADS/Lung-RADS-2026-Assessment-Categories.pdf,200,PDF 文件头
+第12.1X,https://medsafe.govt.nz/profs/puarticles/sjw.htm,200,可读标题
+第11.1Y,https://wjw.hubei.gov.cn/bmdt/jkhb/spyy/202205/t20220520_4135831.shtml,412,未能直读
+第10.1X,https://wjw.jining.gov.cn/art/2020/7/1/art_17073_2565331.html,200,可读标题
+第08.1Y,https://www.acr.org/Clinical-Resources/Clinical-Tools-and-Reference/Reporting-and-Data-Systems/Lung-RADS,200,可读标题
+第10.1X 第10.1Y 第14.1X 第14.1Y,https://www.cdc.gov/sleep/about/index.html,403,未能直读
+第01.1Y,https://www.cdc.gov/steadi/media/pdfs/STEADI-FactSheet-MedsLinkedToFalls-508.pdf,403,未能直读
+第01.1X,https://www.cdc.gov/steadi/media/pdfs/STEADI-FactSheet-MedsLinkedtoFalls-508.pdf,403,未能直读
+第01.1X,https://www.cdc.gov/stroke/signs-symptoms/index.html,403,未能直读
+第12.1X,https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?audience=professional&setid=7f667de1-9dfa-4bd6-8ba0-15ee2d78873b,200,可读标题
+第03.1Y,https://www.fda.gov/medical-devices/coronavirus-covid-19-and-medical-devices/understanding-home-otc-covid-19-antigen-diagnostic-test-results,200,可读标题
+第11.1X,https://www.foodallergy.org/resources/avoiding-cross-contact,200,可读标题
+第11.1X,https://www.fuzhou.gov.cn/zgfzzt/swjw/fzwj/jkkp/202310/t20231025_4704422.htm,200,可读标题
+第03.1X 第03.1Y 第03.2X 第03.2Y,https://www.gov.uk/guidance/people-with-symptoms-of-a-respiratory-infection-including-covid-19,200,可读标题
+第18.1Y,https://www.mayoclinic.org/diseases-conditions/heartburn/diagnosis-treatment/drc-20373229,403,未能直读
+第06.1X,https://www.medicines.org.uk/emc/medicine/16103/spc,200,可读标题
+第17.1X,https://www.medicines.org.uk/emc/product/12956/pil,200,可读标题
+第12.1Y,https://www.medsafe.govt.nz/profs/puarticles/sjw.htm,200,可读标题
+第17.1Y,https://www.nhs.uk/conditions/hay-fever/,200,可读标题
+第01.1X,https://www.nhs.uk/conditions/hearing-loss/,200,可读标题
+第01.1Y,https://www.nhs.uk/conditions/low-blood-pressure-hypotension/,200,可读标题
+第09.1X 第09.1Y,https://www.nhs.uk/conditions/sleep-apnoea/,200,可读标题
+第17.1X 第17.1Y,https://www.nhs.uk/medicines/cetirizine/,200,可读标题
+第06.1Y,https://www.nhs.uk/medicines/chlorphenamine-including-piriton/common-questions-about-chlorphenamine/,200,可读标题
+第06.1X 第06.1Y,https://www.nhs.uk/medicines/chlorphenamine-including-piriton/side-effects-of-chlorphenamine/,200,可读标题
+第16.2Y,https://www.nhs.uk/medicines/ibuprofen-for-adults/,200,可读标题
+第16.2X 第16.2Y,https://www.nhs.uk/medicines/naproxen/,200,可读标题
+第05.1X 第05.1Y 第05.2Y,https://www.nhs.uk/medicines/paracetamol-for-children/,200,可读标题
+第01.1X,https://www.nhs.uk/symptoms/dizziness/,200,可读标题
+第09.1X 第09.1Y,https://www.nhs.uk/symptoms/dry-mouth/,200,可读标题
+第14.1X 第14.1Y,https://www.nhs.uk/symptoms/tiredness-and-fatigue/,200,可读标题
+第03.1Y 第03.2Y,https://www.nhs.uk/tests-and-treatments/chemotherapy/,200,可读标题
+第03.1Y,https://www.nhs.uk/tests-and-treatments/covid-19-rapid-lateral-flow-test/,200,可读标题
+第13.1X,https://www.nhs.uk/tests-and-treatments/hip-replacement/recovering-from-a-hip-replacement/,200,可读标题
+第07.1X,https://www.nice.org.uk/guidance/ng203/resources/chronic-kidney-disease-assessment-and-management-pdf-66143713055173%20,200,PDF 文件头
+第13.1X,https://www.orthoinfo.org/bodypart/hip-thigh/activities-after-hip-replacement/,200,可读标题
+第08.1Y,https://www.radiologyinfo.org/en/info/htr-lung-cancer-screening-report,200,可读标题
+第09.1X,https://www.shhk.gov.cn/xwzx/002008/002008040/20230413/e4501e3d-26bb-42e6-871c-0187c5316cf6.html,200,可读标题
+第13.1Y,https://www.sport.gov.cn/n20001280/n20001265/n20066978/c20282546/content.html,200,可读标题
+第13.1Y,https://www.sport.gov.cn/n20001280/n20001265/n20066978/c25618545/content.html,200,可读标题
+第07.1Y,https://www.ukkidney.org/clinical-resources/ckd-guide-resources/primary-care/diagnosis/testing-for-ckd/,未知,未能直读
+第07.1Y,https://www.ukkidney.org/clinical-resources/ckd-guide-resources/secondary-care/overview-of-ckd/,未知,未能直读
+第04.1X 第04.1Y,https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening,200,可读标题
+第13.1Y,https://www.worcsacute.nhs.uk/leaflets/total-hip-replacement/,200,可读标题
+第11.1X 第11.1Y,https://www.xjats.gov.cn/xjats/c112140/202608/fe19e62205de407ead43d3f8e163a33e.shtml,未知,未能直读
+第10.1Y 第11.1X,https://www.zhangye.gov.cn/wjw/ztzl/jkxj/202403/t20240327_1208476.html,200,可读标题
+第09.1Y,https://xxgk.qinshui.gov.cn/xzf/qswtj/fdzdgknr/gzdt/202312/t20231207_1899437.shtml,405,未能直读

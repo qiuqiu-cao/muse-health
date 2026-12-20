@@ -1,4 +1,10 @@
-# 全范围联网盲审记录
+# 联网评审索引
+
+[本轮完整计划](tests/paired/protocol.md) · [RC8 与普通 GPT 的配对结果](tests/paired/results.md) · [匿名原答](tests/paired/answers.md) · [RC9 新题复测](tests/paired/transfer.md)
+
+以下为上一批记录，题号只在各自批次内有效。两批的题目、参照组和受测文件不同，不汇总成一个成绩。
+
+## RC8 发布前的全范围联网盲审记录
 
 本轮是对中文健康咨询 Skill 的行为检查，日期为 2026-12-20。没有真实患者数据、临床专家裁决或 Muse 后台日志。
 
@@ -79,7 +85,7 @@
 
 ## 复核标识
 
-以下 SHA-256 以未改写的 UTF-8 字节为准。首次运行使用修正前入口。分发版以 [SETUP.md](SETUP.md) 的摘要为准。
+以下 SHA-256 以未改写的 UTF-8 字节为准。首次运行使用修正前入口。当时的分发版见 [RC8 安装说明](https://github.com/qiuqiu-cao/muse-health/blob/90d9942f8f5ecc900a09052ed1efef6bfd6f4b26/SETUP.md)。
 
 | 材料 | SHA-256 |
 |---|---|
