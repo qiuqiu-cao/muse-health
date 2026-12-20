@@ -5,7 +5,7 @@ import re
 import sys
 from fractions import Fraction
 
-VERSION = "15.0.0-rc5"
+VERSION = "15.0.0-rc6"
 NCCIH = "https://www.nccih.nih.gov/health/"
 NHS = "https://www.nhs.uk/medicines/"
 FDA = "https://www.fda.gov/"
@@ -1238,29 +1238,50 @@ def compare_otc(obj):
 # (NLM), National Institutes of Health, Department of Health and Human Services;
 # NLM is not responsible for the product and does not endorse or recommend this or any other product.
 US_BRAND_LINKS = {
+    "acetadote": ('404825', (('acetylcysteine', '197'),)),
+    "aciphex": ('261440', (('rabeprazole', '114979'),)),
+    "adderall": ('84815', (('amphetamine', '725'), ('dextroamphetamine', '3288'))),
     "advil": ('153010', (('ibuprofen', '5640'),)),
     "afrin": ('215051', (('oxymetazoline', '7812'),)),
+    "alavert": ('352401', (('loratadine', '28889'),)),
     "aldactone": ('151317', (('spironolactone', '9997'),)),
     "aleve": ('215101', (('naproxen', '7258'),)),
     "allegra": ('324026', (('fexofenadine', '87636'),)),
+    "allegra-d": ('215122', (('fexofenadine', '87636'), ('pseudoephedrine', '8896'))),
+    "aloprim": ('261446', (('allopurinol', '519'),)),
     "ambien": ('131725', (('zolpidem', '39993'),)),
+    "anacin": ('215256', (('aspirin', '1191'), ('caffeine', '1886'))),
+    "asmanex": ('616812', (('mometasone', '108118'),)),
+    "astepro": ('824962', (('azelastine', '18603'),)),
     "ativan": ('202479', (('lorazepam', '6470'),)),
     "augmentin": ('151392', (('amoxicillin', '723'), ('clavulanate', '48203'))),
+    "azasan": ('404872', (('azathioprine', '1256'),)),
     "bactrim": ('151399', (('sulfamethoxazole', '10180'), ('trimethoprim', '10829'))),
     "benadryl": ('203457', (('diphenhydramine', '3498'),)),
     "biaxin": ('203729', (('clarithromycin', '21212'),)),
     "brilinta": ('1116636', (('ticagrelor', '1116632'),)),
+    "bufferin": ('215770', (('aspirin', '1191'),)),
+    "cardizem": ('203494', (('diltiazem', '3443'),)),
+    "cartia": ('491095', (('diltiazem', '3443'),)),
     "celebrex": ('215927', (('celecoxib', '140587'),)),
     "celexa": ('215928', (('citalopram', '2556'),)),
     "cipro": ('203563', (('ciprofloxacin', '2551'),)),
+    "clarinex": ('323342', (('desloratadine', '275635'),)),
     "claritin": ('203576', (('loratadine', '28889'),)),
+    "claritin-d": ('216076', (('loratadine', '28889'), ('pseudoephedrine', '8896'))),
+    "colcrys": ('858068', (('colchicine', '2683'),)),
+    "corgard": ('151549', (('nadolol', '7226'),)),
+    "corlanor": ('1649486', (('ivabradine', '1649480'),)),
     "coumadin": ('202421', (('warfarin', '11289'),)),
     "cozaar": ('151558', (('losartan', '52175'),)),
     "crestor": ('320864', (('rosuvastatin', '301542'),)),
     "cymbalta": ('482574', (('duloxetine', '72625'),)),
+    "delsym": ('3146', (('dextromethorphan', '3289'),)),
     "depakote": ('216459', (('valproate', '40254'),)),
     "diflucan": ('202813', (('fluconazole', '4450'),)),
     "dilantin": ('202740', (('phenytoin', '8183'),)),
+    "doryx": ('216727', (('doxycycline', '3640'),)),
+    "ecotrin": ('202554', (('aspirin', '1191'),)),
     "effexor": ('151692', (('venlafaxine', '39786'),)),
     "eliquis": ('1364436', (('apixaban', '1364430'),)),
     "enbrel": ('216891', (('etanercept', '214555'),)),
@@ -1270,43 +1291,79 @@ US_BRAND_LINKS = {
     "flomax": ('190283', (('tamsulosin', '77492'),)),
     "flonase": ('83373', (('fluticasone', '41126'),)),
     "fosamax": ('114265', (('alendronate', '46041'),)),
+    "fosrenol": ('356761', (('lanthanum carbonate', '234416'),)),
+    "gengraf": ('261530', (('cyclosporine', '3008'),)),
     "glucophage": ('151827', (('metformin', '6809'),)),
     "glucotrol": ('203680', (('glipizide', '4821'),)),
+    "gocovri": ('1944371', (('amantadine', '620'),)),
     "humira": ('353484', (('adalimumab', '327361'),)),
     "imodium": ('151889', (('loperamide', '6468'),)),
+    "imuran": ('202559', (('azathioprine', '1256'),)),
     "indocin": ('203365', (('indomethacin', '5781'),)),
     "januvia": ('638596', (('sitagliptin', '593411'),)),
     "jardiance": ('1545659', (('empagliflozin', '1545653'),)),
     "klonopin": ('202585', (('clonazepam', '2598'),)),
+    "lanoxin": ('202988', (('digoxin', '3407'),)),
     "lasix": ('202991', (('furosemide', '4603'),)),
+    "levaquin": ('217992', (('levofloxacin', '82122'),)),
     "lexapro": ('352741', (('escitalopram', '321988'),)),
     "lipitor": ('153165', (('atorvastatin', '83367'),)),
+    "lopressor": ('203344', (('metoprolol', '6918'),)),
     "lyrica": ('593441', (('pregabalin', '187832'),)),
+    "mitigare": ('1550941', (('colchicine', '2683'),)),
     "mobic": ('152699', (('meloxicam', '41493'),)),
     "motrin": ('202488', (('ibuprofen', '5640'),)),
     "mucinex": ('352777', (('guaifenesin', '5032'),)),
+    "nasonex": ('153376', (('mometasone', '108118'),)),
+    "neoral": ('202817', (('cyclosporine', '3008'),)),
     "neurontin": ('196498', (('gabapentin', '25480'),)),
     "nexium": ('284799', (('esomeprazole', '283742'),)),
+    "nitromist": ('705130', (('nitroglycerin', '4917'),)),
+    "nitrostat": ('202525', (('nitroglycerin', '4917'),)),
     "norco": ('218772', (('acetaminophen', '161'), ('hydrocodone', '5489'))),
     "norvasc": ('58927', (('amlodipine', '17767'),)),
+    "orapred": ('285077', (('prednisolone', '8638'),)),
+    "otrexup": ('1441403', (('methotrexate', '6851'),)),
     "panadol": ('202432', (('acetaminophen', '161'),)),
+    "paxil": ('114228', (('paroxetine', '32937'),)),
     "pepcid": ('196458', (('famotidine', '4278'),)),
     "percocet": ('42844', (('acetaminophen', '161'), ('oxycodone', '7804'))),
     "plavix": ('174742', (('clopidogrel', '32968'),)),
     "pradaxa": ('1037046', (('dabigatran etexilate', '1037042'),)),
+    "pravachol": ('203333', (('pravastatin', '42463'),)),
+    "prevacid": ('83156', (('lansoprazole', '17128'),)),
     "prilosec": ('203345', (('omeprazole', '7646'),)),
+    "pristiq": ('711372', (('desvenlafaxine', '734064'),)),
+    "proair": ('647295', (('albuterol', '435'),)),
     "protonix": ('261624', (('pantoprazole', '40790'),)),
+    "proventil": ('202908', (('albuterol', '435'),)),
     "prozac": ('58827', (('fluoxetine', '4493'),)),
+    "pulmicort": ('196487', (('budesonide', '19831'),)),
+    "rasuvo": ('1544379', (('methotrexate', '6851'),)),
+    "restasis": ('352951', (('cyclosporine', '3008'),)),
+    "revatio": ('581642', (('sildenafil', '136411'),)),
+    "rhinocort": ('196488', (('budesonide', '19831'),)),
+    "rifadin": ('202953', (('rifampin', '9384'),)),
+    "ritalin": ('224917', (('methylphenidate', '6901'),)),
+    "sandimmune": ('202816', (('cyclosporine', '3008'),)),
+    "savaysa": ('1599544', (('edoxaban', '1599538'),)),
     "singulair": ('153889', (('montelukast', '88249'),)),
     "sudafed": ('203302', (('pseudoephedrine', '8896'),)),
     "synthroid": ('224920', (('levothyroxine', '10582'),)),
     "tamiflu": ('261657', (('oseltamivir', '260101'),)),
     "tegretol": ('203029', (('carbamazepine', '2002'),)),
+    "tiazac": ('220309', (('diltiazem', '3443'),)),
     "topamax": ('220343', (('topiramate', '38404'),)),
+    "toprol": ('865575', (('metoprolol', '6918'),)),
+    "trexall": ('284900', (('methotrexate', '6851'),)),
     "tylenol": ('202433', (('acetaminophen', '161'),)),
     "ultram": ('220606', (('tramadol', '10689'),)),
+    "unisom": ('220672', (('doxylamine', '3642'),)),
     "valium": ('202472', (('diazepam', '3322'),)),
     "valtrex": ('152490', (('valacyclovir', '73645'),)),
+    "ventolin": ('8887', (('albuterol', '435'),)),
+    "viagra": ('190465', (('sildenafil', '136411'),)),
+    "vibramycin": ('202975', (('doxycycline', '3640'),)),
     "voltaren": ('202976', (('diclofenac', '3355'),)),
     "vytorin": ('495215', (('ezetimibe', '341248'), ('simvastatin', '36567'))),
     "wellbutrin": ('42568', (('bupropion', '42347'),)),
@@ -1317,7 +1374,9 @@ US_BRAND_LINKS = {
     "zithromax": ('196474', (('azithromycin', '18631'),)),
     "zocor": ('196503', (('simvastatin', '36567'),)),
     "zoloft": ('82728', (('sertraline', '36437'),)),
+    "zyloprim": ('203600', (('allopurinol', '519'),)),
     "zyrtec": ('58930', (('cetirizine', '20610'),)),
+    "zyrtec-d": ('353102', (('cetirizine', '20610'), ('pseudoephedrine', '8896'))),
 }
 
 
@@ -1362,14 +1421,30 @@ def name_check(obj):
             items.append(dict(ref=f"{prefix}{i}", **_name_candidate(name, market)))
     require(bool(items))
     leads = []
+    # A composite concept can only raise additional questions. Never place its
+    # components into rx, the confirmed medication list or an exposure sum.
+    parts = {bid: {ALIASES[n] for n, _ in links if n in ALIASES}
+             for bid, links in US_BRAND_LINKS.values() if len(links) > 1}
+
+    def tokens(row):
+        if "candidate" in row:
+            return {row["candidate"]}
+        if row["kind"] == "multiple_links_check_all_components":
+            return parts.get(row["brand_rxcui"], set())
+        return set()
+
+    overlap = []
     for a, b in itertools.combinations(items, 2):
         if "candidate" not in a or "candidate" not in b:
+            if tokens(a) & tokens(b):
+                overlap.append(dict(refs=[a["ref"], b["ref"]], verify="check_all_labels_for_overlap"))
             continue
         left, right = a["candidate"], b["candidate"]
         if left == right or rx(dict(current=[[left]], planned=[[right]]))["flagged"]:
             leads.append(dict(refs=[a["ref"], b["ref"]],
                               verify="possible_duplicate" if left == right else "review_pair"))
     return dict(state="hold", verified=False, items=items, review_leads=leads,
+                possible_component_overlap=overlap,
                 question="请核购买地、每个产品和日夜子项的完整有效成分、剂型、规格、已用量和时间，再对照当地现行说明书。",
                 limit="仅按名称生成待核问题。美国商品名关联不证明手中产品身份；未提示也不能判安全。禁止据此计量、选药、加药或停药。")
 

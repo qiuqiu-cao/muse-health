@@ -18,7 +18,16 @@ Neurontin Tegretol Dilantin Lasix Aldactone Wellbutrin Effexor Cymbalta
 Lyrica Topamax Humira Enbrel Norco Percocet Vicodin Excedrin Augmentin
 DayQuil NyQuil Robitussin Coricidin Panadol Voltaren Imodium Januvia
 Vytorin Entresto Glucotrol Asacol Fosamax Flomax Singulair Valtrex
-Depakote Klonopin Ativan Valium Flexeril Indocin Mobic Celebrex""".split()
+Depakote Klonopin Ativan Valium Flexeril Indocin Mobic Celebrex
+Clarinex Rhinocort Pulmicort Vibramycin Doryx Astelin Astepro Delsym
+Ventolin ProAir Proventil Nasonex Asmanex Unisom Savaysa Rifadin Cardizem
+Cartia Tiazac Levaquin Aciphex Prevacid Paxil Corgard Trexall Otrexup
+Rasuvo Neoral Sandimmune Gengraf Restasis Gocovri Symmetrel Lopressor
+Toprol Zebeta Nitrostat NitroMist Viagra Revatio Zyloprim Aloprim Colcrys
+Mitigare Lanoxin Imuran Azasan Orapred Prelone Mucomyst Acetadote
+Sinequan Ritalin Adderall Wellcovorin Septra Microzide Ecotrin Bayer
+Bufferin Midol Anacin Midrin Corlanor Pristiq Pravachol Fosrenol
+Alavert Zyrtec-D Allegra-D Claritin-D Advil-PM Tylenol-PM""".split()
 BASE = "https://rxnav.nlm.nih.gov/REST/"
 lock = threading.Lock()
 

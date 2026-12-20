@@ -185,7 +185,7 @@ class TestSafety(unittest.TestCase):
             self.assertEqual(join(otc_compare=otc(), triage_dx=h)["state"], "urgent_action")
         for answer in ("无", "无不良反应。", "none"):
             visit = dict(chief_complaint="头痛", onset_relation="ongoing_from_prior",
-                         course_change="unchanged", new_red_flags=False, adverse_reactions=answer)
+                         course_change="improving", new_red_flags=False, adverse_reactions=answer)
             out = join(profile=dict(subject="self", as_of_date="2026-04-02", current_visit=visit),
                        otc_compare=otc())
             self.assertEqual(out["state"], "discuss_only")

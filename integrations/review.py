@@ -2,6 +2,7 @@
 from fractions import Fraction
 import hashlib
 import unicodedata
+from urllib.parse import urlsplit
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 import json
@@ -9,7 +10,7 @@ from pathlib import Path
 import re
 import sys
 
-VERSION = "15.0.0-rc5"
+VERSION = "15.0.0-rc6"
 HERE = Path(__file__).resolve().parent
 
 
@@ -36,13 +37,13 @@ def companion(name, digest):
     return module
 
 
-cl = companion("clinical", "1b622858619aea5c9db61ee14712b984d4e7efc54bc5f21c71e87e6b01d726e1")
-tcm = companion("tcm", "01d97192e89c051929772b15b043d26524945a76d625dfa9f62dfb188fc29302")
+cl = companion("clinical", "fd86088febf3526da2fa678078bbde91627090d06a43e9669578d5f2a0b53836")
+tcm = companion("tcm", "0d7a106126a466f57138b9cd901eebd563bc0cdf3c8ba790a457d0c2da17e7bd")
 im = companion("imaging", "2182693e8119c40f142a7eb43d038bca5087ed075cca6cbe5fae2ee2cf51d787")
 evl = companion("evidence_ledger", "ff9a4c148b1519caf915582f5a2e13953e9bc23486bd1c994fad5a38045b987b")
-tdx = companion("triage_dx", "bc8ea02e2ea1d23c27ff535272fd33068c614e915382f4220a438b573d10e6ad")
+tdx = companion("triage_dx", "37a0ad2a7b5071e39cb36345a375c016b6782c5ed620a41f71738c827df49724")
 lp = companion("lab_panel", "dd99e5ca3f02d1969a8bfb6f97fccf7f6d2f0bbe861effb7b5a78fa5714d0a62")
-pf = companion("profile_followup", "c87f956483fc3823f7a7bcd1b593ab22c26aa69005866ce78a3c7754ba9b256c")
+pf = companion("profile_followup", "c6f0981b2e81e38f0584749b126691f78a85e12ffff87dacf4ff36020905060b")
 
 
 def need(ok):
@@ -379,7 +380,7 @@ _EVENT_GROUPS = {
                      "当前服用", "已服", "服用中", "正在服用", "在用药", "服药记录", "当前用药", "近期用药"},
     "medical_history": {"contraindication", "contraindications", "pregnancy", "pregnancystatus",
                         "comorbidity", "comorbidities", "禁忌", "禁忌证", "禁忌症", "妊娠", "妊娠状态", "合并症", "孕期", "怀孕", "哺乳", "备孕", "孕哺", "lactation", "pregnant", "breastfeeding"},
-    "symptom": {"symptom", "symptoms", "chiefcomplaint", "主诉", "症状", "现病史"},
+    "symptom": {"symptom", "symptoms", "chiefcomplaint", "主诉", "症状", "现病史", "新症状", "当前症状", "不适", "不良反应", "currentsymptom", "currentsymptoms", "adversereaction", "adversereactions"},
 }
 
 
@@ -396,11 +397,12 @@ def _event_group(fact):
 
 def _symptom_signal(fact):
     if (fact["status"] not in ("affirmed", "unknown", "conflict")
-            or fact["source"] not in ("user", "clinician") or _event_group(fact) != "symptom"):
+            or fact["source"] not in ("user", "clinician") or (_event_group(fact) != "symptom" and fact.get("event_type"))):
         return None
     speech = tdx.speech_signal(fact["value"])
     head = tdx.headache_signal(fact["value"])
-    signal = "urgent" if "urgent" in (speech, head) else (speech or head)
+    acute = tdx.danger_context(fact["value"])
+    signal = "urgent" if "urgent" in (speech, head, acute) else (speech or head or acute)
     if signal and (fact["status"] != "affirmed" or fact.get("occurrence") != "actual"):
         return "clarify"
     return signal
@@ -532,8 +534,39 @@ def _validate_pair_bindings(bindings):
     return parsed
 
 
+def _source_present(url, version, section):
+    # Shape check only. No network call, authority inference or verification of reading.
+    markers = [tdx._answer_token(x).rstrip(".。,;:!?") for x in (version, section)]
+    if any(cl._unknown_text(x) or x.casefold() in {"tbd", "n/a", "none", "待查", "占位", "待核", "未读", "无"}
+           for x in markers):
+        return False
+    if any(c.isspace() or c in "\\\\<>" or not c.isprintable() for c in url):
+        return False
+    try:
+        parsed = urlsplit(url)
+        host = parsed.hostname or ""
+        return bool(parsed.scheme == "https" and parsed.username is None and parsed.password is None
+                    and parsed.port in (None, 443) and len(host) <= 253 and "." in host
+                    and not host.endswith((".local", ".localhost")) and not host.split(".")[-1].isdigit()
+                    and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                            for label in host.encode("idna").decode().split(".")))
+    except (ValueError, UnicodeError):
+        return False
+
+
+def _visit_signals(data):
+    prof = data.get("profile")
+    otc = data.get("otc_compare")
+    signals = tdx.visit_signals(prof.get("current_visit")) if type(prof) is dict else set()
+    if type(otc) is dict:
+        signals |= tdx.current_signals(otc.get("symptom"))
+    return signals
+
+
 def _detect_subcheck_urgent(data, suppress_echo=False):
     reasons = []
+    if "urgent" in _visit_signals(data):
+        reasons.append(("current_visit_danger", ["urgent"], [], "当次症状出现紧急信号，立即呼叫当地急救，不等购药或调养。"))
     prods = data.get("products")
     if type(prods) is list:
         for p in prods:
@@ -955,6 +988,7 @@ def _reconcile(data):
 
     # Review active, attributable symptom facts even when the optional
     # structured triage omitted a confirmed danger signal.
+    uncertain_context = "clarify" in _visit_signals(data)
     uncertain_speech = False
     uncertain_headache = False
     for fid, fact in facts_by_id.items():
@@ -965,6 +999,8 @@ def _reconcile(data):
             if fid not in active_danger_ids:
                 active_danger_ids.append(fid)
         elif signal:
+            if tdx.danger_context(fact["value"]):
+                uncertain_context = True
             if tdx.speech_signal(fact["value"]):
                 uncertain_speech = True
             if tdx.headache_signal(fact["value"]):
@@ -1029,6 +1065,35 @@ def _reconcile(data):
     need(set(data) <= ALLOWED_TOP)
     re_triage_flag = consult["safety"] in ("unknown", "changed")
 
+    if ("otc_compare" in data or "tcm_v15" in data or consult["goal"] == "medication"):
+        # A previous safety flag is not a fresh examination of a new narrative.
+        # Require an explicit current screen before generating actionable plans.
+        today = [f["value"] for fid, f in facts_by_id.items() if fid not in superseded_ids
+                 and f["subject"] == subject and f["status"] in ("affirmed", "unknown", "conflict")
+                 and (_event_group(f) == "symptom" or not f.get("event_type"))
+                 and f.get("occurrence") != "planned"]
+        profile = data.get("profile")
+        if type(profile) is dict and profile.get("subject") == subject:
+            visit = profile.get("current_visit")
+            if type(visit) is dict:
+                chief = visit.get("chief_complaint")
+                stable_label = (visit.get("onset_relation") == "ongoing_from_prior"
+                                and visit.get("course_change") == "improving"
+                                and visit.get("new_red_flags") is False
+                                and any(chief == row["name_zh"] for row in tdx.CHIEF_COMPLAINTS.values()))
+                if not stable_label:
+                    today.append(chief)
+                today.extend(visit.get(key) for key in ("adverse_reactions", "function_impact"))
+        # No fact-to-screen binding exists in this input format. Unrelated
+        # known_facts or an earlier clear result cannot resolve new symptoms.
+        if any(isinstance(value, str) and re.search(
+                r"突然|刚才|一直|新发|加重|恶化|没好|不适|不舒服|疼|痛|难受|还是|服药|吃药|持续|发作|不行|不了|不出|不稳|厉害|严重",
+                value) and not re.fullmatch(r"(?:我)?(?:没有|无|否认)(?:胸痛|头痛|腹痛|不适|不舒服)[。.!]?", value.strip())
+               for value in today):
+            add_gap("current_screen_required", question="现有安全标记不能代替这段新症状的分诊。先核当下警讯和功能变化，再谈购药或具体调养。")
+    if uncertain_context:
+        re_triage_flag = True
+        add_gap("acute_context_unclear", question=tdx._URGENT_GENERAL)
     if uncertain_speech:
         re_triage_flag = True
         add_gap("speech_context_unclear", question=tdx._SPEECH_CHECK)
@@ -1217,7 +1282,31 @@ def _reconcile(data):
     # 4b. Pre-run report/profile modules BEFORE Step 5 (claims) so active IMG_/LAB_/PROF_ bridge IDs are recognized
     #     and revoked report/profile IDs cascade-invalidate claims, evidence, rx clearances & exposure subtotals (P1-1)!
     bridge_active_ids = set()
+    isolated_reports = set()
     bridge_revoked_reasons = {}
+    # Isolate downstream copies before reflecting any detail, including reminders.
+    # Urgent triggers have already been processed with higher priority.
+    for part in ("imaging", "lab_panel", "profile"):
+        if type(data.get(part)) is not dict:
+            continue
+        owner = data[part] if part == "profile" else data[part].get("consult")
+        if type(owner) is not dict:
+            continue
+        mismatch = []
+        if owner.get("subject") != subject:
+            mismatch.append("subject")
+        if part != "profile":
+            if owner.get("episode") != episode:
+                mismatch.append("episode")
+            if type(owner.get("revision")) is not int or owner["revision"] != consult["revision"]:
+                mismatch.append("revision")
+        if mismatch:
+            isolated_reports.add(part)
+            for field in mismatch:
+                add_gap(part + "_" + field + "_mismatch",
+                        question="这份资料与当前对象、病程或咨询修订不匹配，暂不使用，请重新核实。")
+            data = {k: v for k, v in data.items() if k != part}
+
 
     if "imaging" in data:
         img_in = data["imaging"]
@@ -1243,18 +1332,6 @@ def _reconcile(data):
             privacy_directive["save_verified"] = False
         raw_img_subject = img_in["consult"].get("subject")
         raw_img_episode = img_in["consult"].get("episode")
-        if raw_img_subject != subject:
-            add_gap(
-                "imaging_subject_mismatch",
-                items=["redacted"] if privacy_directive["suppress_chat_echo"] else [raw_img_subject],
-                question="影像模块咨询对象与当前会话对象不一致，已阻断混入本人判断。",
-            )
-        if raw_img_episode != episode:
-            add_gap(
-                "imaging_episode_mismatch",
-                items=["redacted"] if privacy_directive["suppress_chat_echo"] else [raw_img_episode],
-                question="影像模块病程编号与当前会话病程不一致，已阻断混入当前病程判断。",
-            )
         if img_out["state"] == "re_triage":
             re_triage_flag = True
         for mi in img_out["missing_items"]:
@@ -1271,7 +1348,7 @@ def _reconcile(data):
         revoked_raw_img = im._revoked_raw_report_ids(img_in)
         for rid in revoked_raw_img:
             bridge_revoked_reasons[f"IMG_{rid}"] = "imaging_report_revoked"
-        if raw_img_subject == subject and raw_img_episode == episode and type(img_in.get("reports")) is list:
+        if "imaging" not in isolated_reports and type(img_in.get("reports")) is list:
             for r in img_in["reports"]:
                 if type(r) is dict and type(r.get("id")) is str:
                     rid = r["id"].strip()
@@ -1287,14 +1364,6 @@ def _reconcile(data):
         checks["lab_panel"] = lp_out
         raw_lp_subj = lp_in["consult"].get("subject")
         raw_lp_ep = lp_in["consult"].get("episode")
-        if raw_lp_subj != subject:
-            add_gap("lab_panel_subject_mismatch",
-                    items=["redacted"] if privacy_directive["suppress_chat_echo"] else [str(raw_lp_subj)],
-                    question="检验模块咨询对象与当前会话对象不一致，已阻断混入本人趋势判断。")
-        if raw_lp_ep != episode:
-            add_gap("lab_panel_episode_mismatch",
-                    items=["redacted"] if privacy_directive["suppress_chat_echo"] else [str(raw_lp_ep)],
-                    question="检验模块病程编号与当前会话病程不一致，已阻断混入当前病程判断。")
         if lp_out["state"] == "re_triage":
             re_triage_flag = True
         for mi in lp_out["missing_items"]:
@@ -1310,7 +1379,7 @@ def _reconcile(data):
                     question="检验报告无有效可解读报告或存在高危联合异常/检测干扰，暂缓常规结论并请尽快复核。")
         for rid in lp_rev_raw:
             bridge_revoked_reasons[f"LAB_{rid}"] = "lab_report_revoked"
-        if raw_lp_subj == subject and raw_lp_ep == episode:
+        if "lab_panel" not in isolated_reports:
             for rid in lp_act_raw:
                 bridge_active_ids.add(f"LAB_{rid}")
                 active_self_fact_ids.add(f"LAB_{rid}")
@@ -1323,10 +1392,12 @@ def _reconcile(data):
         pf_out = pf.evaluate_profile(pf_in)
         pf_act_raw, pf_rev_raw, pf_stale_raw = pf._bridge_ids(pf_in)
         checks["profile"] = pf_out
-        if pf_in.get("subject") != subject:
-            add_gap("profile_subject_mismatch",
-                    items=["redacted"] if privacy_directive["suppress_chat_echo"] else [str(pf_in.get("subject"))],
-                    question="健康档案归属对象与当前咨询对象不一致，已隔离不套用。")
+        visit = pf_in.get("current_visit") or {}
+        if visit.get("course_change") == "worsening" or visit.get("suspected_med_trigger"):
+            re_triage_flag = True
+            add_gap("profile_changed_today", question="先核今天加重或疑似药物不良反应的时间、功能变化及警讯，暂停旧调养方案。")
+        elif visit.get("onset_relation") == "ongoing_from_prior" and visit.get("course_change") == "unchanged":
+            add_gap("profile_no_response", question="持续未改善，先核对原处理、实际使用和复诊时限，不自行加量。")
         if pf_out["memory_status"] == "unavailable":
             add_gap("profile_memory_unavailable", items=["memory"], question=pf_out["today_priority_prompt"])
         if pf_out["persistence_status"]["save_requested"] and not pf_out["persistence_status"]["saved"]:
@@ -1353,6 +1424,12 @@ def _reconcile(data):
             for pid_a in pf_act_raw:
                 bridge_active_ids.add(f"PROF_{pid_a}")
                 active_self_fact_ids.add(f"PROF_{pid_a}")
+
+    for fid in facts_by_id:
+        if fid.startswith(("IMG_", "LAB_", "PROF_")):
+            bridge_revoked_reasons.setdefault(fid, "reserved_report_identifier")
+            active_self_fact_ids.discard(fid)
+            add_gap("reserved_report_identifier", question="普通事实与报告编号空间冲突，请改用独立事实编号并重新核查。")
 
     # 5. Claims dependency graph invalidation (before evidence checks so revoked/superseded claims cannot clear gaps)
     revoked_claims = []
@@ -1431,6 +1508,7 @@ def _reconcile(data):
     cleared_semantic_pairs = set()
     evidence_gap_exists = bridge_claim_revoked
     ev_all_patient_bound = True
+    scoped_claims = set()
     if "evidence" in data:
         ev_raw = data["evidence"]
         need(type(ev_raw) is list and len(ev_raw) <= 48)
@@ -1520,7 +1598,7 @@ def _reconcile(data):
                     detail=sup,
                     question=f"资料 {cid} 仅为间接或未明确支持（{sup}），不能直接支持个体用药或诊疗决定。",
                 )
-            if not (rs == "unavailable" and offline_mode) and not (url.strip() and ver.strip() and sec.strip()):
+            if not (rs == "unavailable" and offline_mode) and not _source_present(url, ver.strip(), sec.strip()):
                 item_ok = False
                 evidence_gap_exists = True
                 add_gap(
@@ -1540,7 +1618,7 @@ def _reconcile(data):
                     and sc_ep == episode
                     and bool(scope_fact_set)
                     and scope_fact_set <= active_self_fact_ids
-                    and (claim is not None and scope_fact_set <= set(claim["depends_on"]))
+                    and (claim is not None and scope_fact_set == set(claim["depends_on"]))
                 )
                 if not scope_ok and claim is not None and cid not in revoked_claim_ids:
                     item_ok = False
@@ -1609,6 +1687,8 @@ def _reconcile(data):
 
             if not (item_ok and scope_ok):
                 ev_all_patient_bound = False
+            else:
+                scoped_claims.add(cid)
             ev_summary.append(dict(claim_id=cid, verified=item_ok, read_state=rs, applicability=app, supports_claim=sup))
         checks["evidence"] = ev_summary
 
@@ -2243,7 +2323,9 @@ def _reconcile(data):
             contradicted.append("exposure")
         if cr.get("identity") == "reviewed" and product_gap_exists:
             contradicted.append("identity")
-        if cr.get("evidence") == "reviewed" and (evidence_gap_exists or rx_gap_exists):
+        if cr.get("evidence") == "reviewed" and (
+                evidence_gap_exists or rx_gap_exists or not checks.get("evidence")
+                or not preserved_claim_ids <= {row["claim_id"] for row in checks["evidence"] if row["verified"]}):
             contradicted.append("evidence")
         if cr.get("work") == "reviewed" and work_gap_exists:
             contradicted.append("work")
@@ -2272,6 +2354,9 @@ def _reconcile(data):
     else:
         final_state = "discuss_only"
 
+    for name in isolated_reports:
+        checks[name] = dict(state="hold", isolated=True, comparisons=[],
+                            action="该资料的对象、病程或咨询修订不一致，暂不展示或使用。")
     if final_state != "discuss_only":
         shortlist = checks.get("otc_compare", {})
         if shortlist.get("eligible_candidates"):
@@ -2281,6 +2366,12 @@ def _reconcile(data):
             shortlist.update(state="hold_no_safe_otc_candidate", eligible_candidates=[],
                              action="先处理本轮未解决的问题，暂停购药比较。")
         diet = checks.get("tcm_v15", {})
+        if diet.get("mode") in {"daily_care", "practice_v15"}:
+            diet["result"] = dict(state="hold", escalation_blocked=True,
+                                  action="先核对未决风险，暂停具体日程和功法。")
+        if diet.get("mode") == "syndrome_review" and final_state == "re_triage":
+            diet["result"] = dict(state="triage_first", prescription_blocked=True,
+                                  action="先核当前症状，不沿用旧证。")
         if diet.get("mode") == "diet_guide":
             tcm.restrict_meals(diet["result"], "先完成本轮安全复核，暂停生成餐食及替换方案。")
 
@@ -2302,6 +2393,7 @@ def _reconcile(data):
     # P0-2: Static evidence_ids lookup NEVER auto-promotes applicable_to_patient; requires live patient-scoped evidence!
     applicable_to_patient = bool(
         ev_all_full_text and ev_all_patient_bound and not evidence_gap_exists and final_state == "discuss_only"
+        and preserved_claim_ids <= scoped_claims
     )
     runtime_status = evl.build_runtime_status(dict(
         script_present=True,

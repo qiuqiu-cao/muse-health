@@ -9,7 +9,7 @@ import re
 import unicodedata
 import sys
 
-VERSION = "15.0.0-rc5"
+VERSION = "15.0.0-rc6"
 LIMIT_BYTES = 65536
 
 SAFETIES = ("clear", "urgent", "unknown", "changed")
@@ -671,7 +671,7 @@ def _answer_token(value):
 _PEAK = re.compile(
     r"(?<![0-9.零一二三四五六七八九十百千万])(?:瞬间|立刻|马上|(?:不到|仅用|只用|大约|约)?(?:[0-9]{1,2}|[一二三四五六七八九十两几数]+)秒钟?"
     r"|(?:不到|不超过|仅用|只用|约)?[一二三四五两几1-5]分钟)(?:以内|内|后|之内)?"
-    r"(?:就|便|已经|迅速|直接|即|疼|痛|了|达到|到|达){0,8}(?:峰值?|顶峰|高峰|极点|最(?:痛|疼|厉害|剧烈|强))")
+    r"(?:就|便|已经|迅速|直接|即|疼|痛|了|达到|到|达){0,8}(?:峰值?|顶峰|顶点|高峰|极点|最(?:痛|疼|厉害|剧烈|强))")
 _BURST = re.compile(r"雷击(?:样|般|一样的)?头[痛疼]|(?:突发|突然|猛然)(?:发生|出现|开始|发作)?(?:了)?"
                     r"(?:从来没有过的|前所未有的|非常|特别|极其)?(?:剧烈|猛烈)(?:的)?头[痛疼]")
 _OTHER = (r"(?:家人|妈妈|爸爸|朋友|父亲|母亲|我[妈爸哥姐弟妹]|他人|别人|孩子|同事|女儿|儿子|丈夫|妻子|"
@@ -704,11 +704,11 @@ def headache_signal(value, *, onset=False):
         return "clarify"
     if token in _CLEAR_ONSET:
         return None
-    headache = onset or "头痛" in token or "头疼" in token
+    headache = onset or bool(re.search(r"头痛|头疼|脑袋|脑壳|头部|头.{0,5}(?:炸|爆)", token))
     # Determine polarity locally. "现在没有发热" after the pain onset does
     # not retract that onset. Do not carry current-patient context across
     # attributed/conditional clauses or ignore a later explicit correction.
-    clean = token.replace("从来没有过的", "").replace("前所未有的", "")
+    clean = token.replace("从来没有过的", "").replace("前所未有的", "").replace("这辈子", "").replace("有生以来", "")
     if _ATTRIBUTION.search(clean):
         return "clarify" if headache or _BURST.search(clean) else None
     possible = False
@@ -717,7 +717,7 @@ def headache_signal(value, *, onset=False):
     for i, part in enumerate(parts):
         # Negating a distinct symptom or describing a remote baseline must
         # not suppress a subsequent explicit current onset.
-        if re.fullmatch(r"(?:我|当前|现在|目前)?(?:没|没有|无|否认)(?:发热|发烧|呕吐|咳嗽|恶心|腹泻|胸痛|其他症状)", part):
+        if re.fullmatch(r"(?:我|当前|现在|目前)?(?:没|没有|无|否认)(?:发热|发烧|呕吐|头晕|眩晕|咳嗽|恶心|腹泻|胸痛|其他症状)", part):
             continue
         if re.match(r"^(?:今天|这次|本次|刚才|现在|刚刚|目前)", part):
             qualified = False
@@ -763,10 +763,27 @@ _ACTION_REQUEST = re.compile(
     r"能先|先喝|先吃|先用|吃什么|喝什么|买什么|先睡|帮我|能等|还能|要去)[^,。;!]{0,48}[?。!]*$")
 
 
+def _breath_correction(text):
+    """Only a complete correction of the same episode can qualify a positive."""
+    correction = r"(?:(?:其实|更正|刚才|我|这|那|说的|指的|是|在|发生在|说错了|打错了)){0,5}"
+    past = (r"(?:过去|昨天|昨日|前天|去年|以前|之前|上周|上个月|上次|"
+            r"[0-9一二三四五六七八九十两几]+(?:个)?(?:年|月|天|周|日|小时)前)"
+            r"(?:的事|的情况|发生的|的症状|那次|的发作|的表现)?")
+    owner = (r"(?:我|我的)?(?:爸|妈|家人|父亲|母亲|孩子|儿子|女儿|老人|朋友|同事|丈夫|妻子|他|她|别人)"
+             r"(?:的症状|的情况|的表现|的事|说的|发作的|喘的)")
+    denied = (r"(?:没|没有|未|并未|不曾|从未)(?:真的|实际)?(?:发生|出现|有过|这么说)(?:过|过这种情况)?"
+              r"|(?:说错|打错|已缓解|已经好了|现在没事|现在不喘|不是现在|不是我|假设)(?:了)?")
+    return bool(re.fullmatch(correction + "(?:" + past + "|" + owner + "|" + denied + ")",
+                             text.rstrip(",。!")))
+
+
 def speech_signal(value):
     if not isinstance(value, str):
         return None
     text = re.sub(r"\s+", "", _answer_token(value))
+    # A separate, complete denial is not a positive description in another clause.
+    text = ",".join(c for c in re.split(r"[,;。!]", text)
+                    if not re.fullmatch(r"(?:我|也|并|目前|现在)*(?:没|没有|无|否认|不是)(?:喘不上气|喘不过气|呼吸困难|气短|气促|喘)", c))
     if text == "unable_to_speak_full_sentences":
         return "urgent"
     if not _BREATH_CONTEXT.search(text):
@@ -800,16 +817,7 @@ def speech_signal(value):
         # Only a complete correction of this very episode can qualify an
         # already affirmative danger signal. Never search arbitrary suffixes
         # for another date, a companion or the absence of a different symptom.
-        correction = r"(?:(?:其实|更正|刚才|我|这|那|说的|指的|是|在|发生在|说错了|打错了)){0,5}"
-        past = (r"(?:过去|昨天|昨日|前天|去年|以前|之前|上周|上个月|上次|"
-                r"[0-9一二三四五六七八九十两几]+(?:个)?(?:年|月|天|周|日|小时)前)"
-                r"(?:的事|的情况|发生的|的症状|那次|的发作|的表现)?")
-        owner = (r"(?:我|我的)?(?:爸|妈|家人|父亲|母亲|孩子|儿子|女儿|老人|朋友|同事|丈夫|妻子|他|她|别人)"
-                 r"(?:的症状|的情况|的表现|的事|说的|发作的|喘的)")
-        denied = (r"(?:没|没有|未|并未|不曾|从未)(?:真的|实际)?(?:发生|出现|有过|这么说)(?:过|过这种情况)?"
-                  r"|(?:说错|打错|已缓解|已经好了|现在没事|现在不喘|不是现在|不是我|假设)(?:了)?")
-        if re.fullmatch(correction + "(?:" + past + "|" + owner + "|" + denied + ")",
-                        ",".join(clauses[count:]).rstrip(",。!")):
+        if _breath_correction(",".join(clauses[count:])):
             return "clarify"
         return "urgent"
     # Do not treat unparsed speech limitations as a negative screen.
@@ -824,6 +832,210 @@ _SPEECH_CHECK = ("若当前喘得说不出话或说不完整句，立即拨打�
                  "若并非当前危险，请确认是谁、何时发生，现在静坐是否也喘、能否说完整句。")
 
 
+# Shared safety checks for short current-symptom fields. No disease prediction.
+# Sources: CDC signs of stroke, NHS anaphylaxis and chest pain (see diagnosis.md).
+# Use a shared episode and polarity pass before combining symptoms. Do not
+# treat nearby facts from a different day/person as positive co-symptoms.
+_TIMING = re.compile(
+    r"突然|突发|忽然|猛地|一下子|骤然|刚才|刚刚|刚还|刚开始|刚出现|突然间|一下就|近[一二三四五六七八九十0-9几]+分钟|"
+    r"(?:几|[0-9一二两三四五六七八九十]+)分钟(?:前|内)|这(?:几|[0-9一二两三四五六七八九十]+)分钟")
+_FOCAL = re.compile(
+    r"(?:左|右|一边|一侧|半边|半身)(?:侧|边|半边|半身)?(?:的)?(?:脸|身体|身子|肢体|上肢|下肢|手脚|手臂|胳膊|手|腿|脚)?"
+    r"(?:突然|一下子|开始|完全|就|都|很|变得|有点|越来越|也){0,3}"
+    r"(?:无力|乏力|发软|没劲|使不上劲|抬不起|抬不动|动不了|没有力气|麻木|发麻|没力气|(?:拿|握|抓|端|捏)(?:不住|不稳|不牢)|使不上力|抬不了)"
+    r"|口角歪斜|(?:嘴巴?|嘴角|脸|面部)(?:突然|都|一下子|变|也|有点){0,3}歪|半边脸下垂"
+    r"|(?:说话|讲话|吐字)(?:突然|变得|含糊|开始|很|不太|也|都|突然间){0,3}(?:不清|含糊|困难|说不清|讲不清)"
+    r"|说不清话|说不出话|口齿不清|失语|言语不清|看不见|视力丧失|失明|眼前一黑"
+    r"|(?:眩晕|天旋地转|头晕).{0,10}(?:站不稳|走不稳|无法走|不能走)")
+_AIRWAY = re.compile(r"(?:喉(?:咙|头)?|咽喉|嗓子|口唇|嘴巴|嘴唇|舌头|舌根|舌部|唇舌)(?:突然|发|就|都|开始|一下子?|好像|有点|越来越|越|渐渐|很|明显|急速|迅速|突然间|变得){0,4}(?:肿|紧缩|发紧|紧了|紧(?!张)|堵住|像被掐)")
+_CHEST = re.compile(r"胸(?:口|部|前区)?(?:突然|一直|一阵|发|很|有点|感觉|持续|剧烈|还是|还在){0,3}(?:痛|疼|闷|压榨|压迫|压着|紧缩|像.{0,5}压)")
+_COMPANION = re.compile(r"冷汗|大汗|汗直冒|冒汗|声音.{0,4}哑|喉咙.{0,3}紧|气短|气促|喘不过气|呼吸困难|晕厥|晕倒|恶心|放射至|放射到|不缓解|没有缓解|一直不消失|吸不进气")
+_NEGATIVE = re.compile(r"(?:未见|未|没有|没|否认|并无|从无|未发生|从未|无|不是|并非|不伴|未伴|不再|不)(?:任何|明显|过|出现|出|冒|流|在|觉得|感觉|了|突然|突发|过这种|过类似|打算|想过|准备){0,3}$")
+_HISTORY = re.compile(r"去年|上个月|以前|既往|曾经|年前|家族史|过去(?![0-9一二三四五六七八九十几两]+(?:分钟|小时|秒))|如果|假如|假设|举例|听说|科普|会不会|可能是|是不是|演练|举了?个?例子|急救课|教学|虚构")
+_TRANSFER = re.compile(r"那是(?:以前|过去|去年)|不是我|说错了|打错了|并没有发生|(?:是|指的)(?:我|我的)?(?:爸|妈|孩子|朋友|别人)(?:的症状|的情况|的表现)")
+_DANGER = {
+    "neuro": _FOCAL, "airway": _AIRWAY, "chest": _CHEST, "associated": _COMPANION,
+    "breathing": re.compile(r"吸不进气|不能呼吸|无法呼吸|嘴唇(?:都|已经|开始)?(?:发紫|变紫|发青)|喘不上来气|呼吸不[了上]|气都喘不上|呼吸快停|喘(?:不过|不上)气|(?:极其|非常|很)难呼吸|喘得(?:特别|非常|很)?厉害|(?:呼吸|吸气|喘气)(?:越来越|非常|很|都|明显|特别|极其){1,3}(?:费劲|吃力|困难|费力)"),
+    "breath_unresolved": re.compile(r"呼吸(?:有点|比较|很)?(?:困难|吃力|费力)|喘得厉害|很难呼吸|呼吸不畅"),
+    "speech": re.compile(r"(?:几|[一二两三四五1-5])个?字(?:都|也)?(?:说|讲)不完"),
+    "bleed": re.compile(r"(?:吐|呕)(?:出|了|一|大|小|半|盆|碗|杯|口|很多|大量|好几|几|些|鲜|红|的|暗红色|咖啡色){0,10}血|呕血|(?:大便|粪便|便便).{0,6}(?:柏油|黑色|黑得)|黑便|便血|柏油样便"),
+    "shock": re.compile(r"[坐站].{0,2}不稳|头晕|发晕|晕倒|晕厥|快晕|要晕|昏厥|意识不清|人发软|冷汗|眼前.{0,3}(?:发黑|一黑)|瘫倒"),
+    "blood_loss": re.compile(r"大出血|流血不止|大量(?:出血|便血|呕血)|止不住血|(?:吐|呕)了?(?:一大口|大?半[杯碗盆]|一[杯碗盆]|大量|好几口)(?:鲜红?的?|暗红色?)?血"),
+    "pregnancy": re.compile(r"怀孕|孕期|孕妇|妊娠|产后|刚生完"),
+    "abdomen": re.compile(r"肚子(?:疼|痛)|腹.{0,2}[疼痛]|小腹.{0,3}[疼痛]"),
+    "bleeding": re.compile(r"出血|流血|血流出来|见红"),
+    "poison": re.compile(r"(?:服药|用药|药物|药量|吃药|服用|误服).{0,4}过量|过量(?:服用|用药|服药)|(?:吞|喝|吃|服).{0,5}(?:一整|整|一大)(?:瓶|板|盒).{0,12}药|误(?:喝|吞|食|服).{0,5}(?:清洁剂|洗衣液|消毒液|农药|药)|一氧化碳中毒"),
+    "combustion": re.compile(r"炭盆|烧炭|炭火|煤炉|煤气|燃气|一氧化碳|烧煤|煤球|发电机|燃烧木炭"),
+    "exposure_effect": re.compile(r"头[疼痛晕]|呕吐|恶心|想吐|嗜睡|犯困|困得|乏力|昏倒|叫不醒|意识"),
+    "spine": re.compile(r"腰[疼痛]|背[疼痛]|腰背|坐骨神经|腰椎|腰.{0,3}痛"),
+    "saddle": re.compile(r"(?:会阴|肛周|肛门|裆部|裤裆|大腿内侧|私处|生殖器|鞍区).{0,14}(?:麻|失去知觉|没感觉|没知觉|感觉消失|没有感觉)"),
+    "retention": re.compile(r"(?:尿|小便).{0,6}(?:不出|不出来|失禁|排不出|憋不住)|排尿困难|尿潴留|大小便失控|大便失禁"),
+    "collapse": re.compile(r"叫不醒|唤不醒|昏迷不醒|失去意识|意识丧失|正在抽搐|抽搐不停"),
+    "self_harm": re.compile(r"自杀|自伤|结束(?:自己|我)?的?生命|不想活了|伤害自己|轻生"),
+}
+_URGENT_GENERAL = ("如果正在发生严重呼吸困难、口舌肿胀、胸痛伴冷汗、突发肢体无力或其他眼前危险，"
+                   "立即呼叫当地急救，不自行驾车或等回复。突发神经症状即使缓解也要紧急评估。否则先核实对象、时间和原话。")
+
+
+def context_gap(text):
+    """Unresolved provenance, dosing or measurement: never silently infer a negative."""
+    uncertain = r"抄混|记混|混在一起|说错|先别认定|记不|没记|想不起来|不确定|忘了|没留意|不知(?:道)?是|分不清|弄混|没看清|看不清"
+    if re.search(uncertain, text):
+        return True
+    if (re.search(r"体温|耳温|额温|腋温|血压|血糖|血氧|心率|脉搏", text)
+            and (re.search(r"差得|差了|不一致|差距|信哪个|准不准|哪个准|不一样|为准", text)
+                 or (len(set(re.findall(r"(?:耳温|额温|腋温|肛温|口温|口腔|腋下|手腕|指尖)", text))) > 1
+                     and len(set(re.findall(r"[0-9]+(?:\.[0-9]+)?", text))) > 1))):
+        return True
+    context = r"药|胰岛素|胶囊|片剂|药片|冲剂|颗粒|糖浆|检查|检验|化验|体检|指标|报告|剂量|空腹|规格|单位"
+    missing = r"没标签|无标签|标签缺|没写|不清楚|缺失|撕|裁|丢了|不全|不知道|不认识|没拍|被挡|不一样|看不到|另一种"
+    if re.search(context, text) and re.search(missing, text):
+        return True
+    return bool(re.search(r"好像.{0,5}过敏|过敏过|吃没吃|打没打|吃过没有|"
+                          r"(?:药|胶囊|针|片剂|剂量|冲剂|规格|胰岛素).{0,25}(?:加量|翻倍|再吃|补一|改成|加一|同服|混着|一起吃|能停|接着吃|掰一半)", text))
+
+
+_RESOLVED = re.compile(r"已经好了|已缓解|已消失|已结束|现在不[疼痛]|不再[疼痛]")
+_CONTINUES = re.compile(r"一直|持续|至今|到现在|到今天|到目前|还[在疼痛]|仍|依然|未缓解|没(?:有)?缓解|没停|越来越|更[疼痛]|加重")
+
+
+def _earlier_episode(clause):
+    """A start date does not establish an end date for ongoing symptoms."""
+    earlier = re.search(r"昨天|昨日|前天|上周|上次|之前|先前|天前|周前", clause)
+    if not earlier:
+        return False
+    tail = clause[earlier.end():]
+    return bool(_RESOLVED.search(tail) or not _CONTINUES.search(tail))
+
+
+def danger_context(value):
+    if not isinstance(value, str):
+        return None
+    text = re.sub(r"\s+", "", _answer_token(value))
+    if text in _RED or text in _EXACT:
+        return "urgent"
+    if (re.search(r"语音打错|语音识别错|口误", text)
+            and re.search(r"胸(?:口|部)?(?:一点都)?不[痛疼]", text)):
+        text = re.sub(r"[^,。;]*胸痛[^,。;]*(?:打错|口误)[^,。;]*", "", text)
+    if re.search(r"学急救|教学|科普|举例|演练", text) and re.search(r"我(?:本人|现在)?(?:没这回事|没有任何症状|没这些症状)", text):
+        text = re.split(r"[。;!]", text, maxsplit=1)[-1]
+    uncertain = context_gap(text)
+    # Keep attributed family/other-person clauses apart from the speaker.
+    # "我跟室友" is a shared exposure, not a change of subject.
+    actor = re.compile(r"^(?:但(?:是)?|而|可(?:是)?|不过|现在|刚才)?"
+                       r"(?P<who>我(?:的)?(?:爸|妈|父亲|母亲|朋友|同事|家人|妻子|丈夫|孩子|儿子|女儿|哥|姐|弟|妹)"
+                       r"|他(?!人)|她|我(?!跟|和|们))")
+    companion = re.compile(r"(?:也|正|现在|就|一直|还|已经|正在){0,3}"
+                           r"(?:在(?:我|我家)?(?:旁边|身边|边上|旁|这里)|陪着?我(?:来的?|去医院)?|"
+                           r"帮我叫了?救护车|已?拨打了?(?:急救电话|120)|在照顾我)[了呢吗]?")
+    # Keep symptom-bearing clauses together when a bystander interjects.
+    # Only bridge sentence punctuation for a continuing symptom cluster.
+    owner, last = None, ""
+    chunks = []
+    for clause in re.split(r"([,。;!])", text):
+        if not clause or clause in (",", "。", ";", "!"):
+            if clause and chunks:
+                chunks.append(clause)
+            continue
+        match = actor.match(clause)
+        who = match["who"] if match else None
+        if match and who != "我" and companion.fullmatch(clause[match.end():]):
+            continue
+        if ((who == "他" and owner in ("我爸", "我的爸", "我父亲", "我的父亲", "我儿子", "我丈夫"))
+                or (who == "她" and owner in ("我妈", "我的妈", "我母亲", "我的母亲", "我女儿", "我妻子"))):
+            who = owner
+        if chunks:
+            k = len(chunks)
+            while k and chunks[k - 1] in (",", "。", ";", "!"):
+                k -= 1
+            separator = "".join(chunks[k:])
+            if owner and who and who != owner:
+                chunks[k:] = ["。"]
+            # A comma plus "now" often introduces progression of the
+            # same illness. Only separate it on explicit resolution.
+            elif (_RESOLVED.search(last) and _earlier_episode(last)
+                  and re.match(r"^(?:但|而)?(?:我)?(?:现在|目前|今天|此刻|刚刚)", clause)):
+                chunks[k:] = ["。"]
+                owner = None
+            elif re.search(r"[。;!]", separator):
+                progression = (_CONTINUES.search(clause) and not _RESOLVED.search(last)
+                               and re.match(r"^(?:我)?(?:现在|目前|今天|此刻)", clause))
+                if (owner and (who == owner or progression or (not who and re.match(r"还有|还伴|而且|同时|并且", clause)))
+                        and (progression or not _earlier_episode(last)) and not _earlier_episode(clause)
+                        and not _HISTORY.search(last + clause) and not _TRANSFER.search(last + clause)
+                        and any(p.search(last) for p in _DANGER.values())
+                        and (progression or any(p.search(clause) for p in _DANGER.values()))):
+                    chunks[k:] = [","]
+                else:
+                    owner = None
+        if who:
+            owner = who
+        elif owner is None and any(p.search(clause) for p in _DANGER.values()):
+            owner = "我"
+        chunks.append(clause)
+        last = clause
+    text = "".join(chunks)
+    text = re.sub(r"过去(?=[0-9一二三四五六七八九十几两]+(?:分钟|小时|秒))", "近", text)
+    # Explicitly separate an old or quoted account from a new current clause.
+    restart = re.compile(r",(?=(?:但是|不过|但|可)?(?:我现在|现在我|现在突然|而我|我刚刚|我刚才|这次我|是我自己))")
+    episodes = []
+    for part in re.split(r"[。;!]", text):
+        history = _HISTORY.search(part)
+        boundary = restart.search(part, history.end()) if history else None
+        if boundary:
+            episodes.extend((part[:boundary.start()], part[boundary.end():]))
+        else:
+            episodes.append(part)
+    for episode in episodes:
+        if not episode:
+            continue
+        positive = set()
+        for key, pattern in _DANGER.items():
+            for m in pattern.finditer(episode):
+                prefix, suffix = episode[:m.start()], episode[m.end():]
+                if _NEGATIVE.search(prefix):
+                    continue
+                if key == "breathing" and _breath_correction(suffix.removeprefix("了").lstrip(",")):
+                    uncertain = True
+                    continue
+                if _HISTORY.search(prefix) and re.search(r"家人|我(?:的)?[爸妈姐哥弟妹]", prefix) and re.search(r"治好了|已痊愈", suffix):
+                    continue
+                if _HISTORY.search(prefix) or _TRANSFER.search(suffix):
+                    if not (re.search(r"教学|急救课|例子|演练|虚构|科普", prefix)
+                            and re.search(r"没这回事|本人没|并没有|我没有", suffix)):
+                        if key not in {"associated", "shock"}:
+                            uncertain = True
+                    continue
+                positive.add(key)
+        acute = any(not _NEGATIVE.search(episode[:m.start()]) and not _HISTORY.search(episode[:m.start()])
+                    for m in _TIMING.finditer(episode))
+        if ({"combustion", "exposure_effect"} <= positive
+                or (positive & {"spine", "saddle"} and "retention" in positive)
+                or {"spine", "saddle"} <= positive
+                or positive & {"breathing", "poison", "collapse", "blood_loss"}
+                or ("neuro" in positive and acute)
+                or ("speech" in positive and re.search("喘|气促|呼吸", episode))
+                or ("airway" in positive and (acute or "associated" in positive or re.search(r"喉|舌|吃.*药|用药|服药", episode)))
+                or ("chest" in positive and ("associated" in positive
+                    or re.search(r"持续|一直[疼痛]|压榨|石头|还[疼痛]|往.{0,3}背|背.{0,4}[疼痛]|[疼痛]得厉害", episode)))
+                or ("pregnancy" in positive and ("abdomen" in positive and positive & {"bleeding", "shock"}
+                    or "chest" in positive))
+                or ("abdomen" in positive and acute and re.search(r"剧[痛烈]|疼得|痛得|刀割", episode))
+                or ("bleed" in positive and positive & {"shock", "associated", "abdomen"})
+                or ("self_harm" in positive and re.search(r"准备|打算|今晚|现在|计划|已经|马上|正在|手边", episode))):
+            return "urgent"
+        if positive & {"breath_unresolved", "neuro", "airway", "chest", "bleed", "self_harm", "speech", "saddle", "retention"}:
+            uncertain = True
+    return "clarify" if uncertain else None
+
+
+def visit_signals(visit):
+    if type(visit) is not dict:
+        return set()
+    return current_signals([visit.get(k) for k in (
+        "chief_complaint", "adverse_reactions", "function_impact", "efficacy_feedback", "adherence_barriers")])
+
+
 def current_signals(values):
     """Reuse the same high-risk checks on explicit current symptom lists."""
     if type(values) is str:
@@ -835,7 +1047,7 @@ def current_signals(values):
         if type(value) is str:
             if _answer_token(value).replace(" ", "") in _EXACT or _answer_token(value) in _RED:
                 signals.add("urgent")
-            for signal in (speech_signal(value), headache_signal(value)):
+            for signal in (speech_signal(value), headache_signal(value), danger_context(value)):
                 if signal:
                     signals.add(signal)
     return signals
@@ -849,8 +1061,9 @@ def _fact_alerts(data):
     if type(facts) is dict:
         for key, val in facts.items():
             token = _answer_token(val) if type(val) is str else ""
-            if (chief == "headache" and
-                    headache_signal(val, onset=key == "onset_speed_and_pattern") == "urgent"):
+            if danger_context(val) == "urgent" and token not in _RED and token.replace(" ", "") not in _EXACT:
+                signals.add("time_critical_symptom")
+            if headache_signal(val, onset=(chief == "headache" and key == "onset_speed_and_pattern")) == "urgent":
                 signals.add("thunderclap_headache")
             if speech_signal(val) == "urgent":
                 signals.add("unable_to_speak_full_sentences")
@@ -1012,7 +1225,9 @@ def _assess(data: dict) -> dict:
 
     for signal in _fact_alerts(data):
         if signal not in rf_present:
-            if signal == "positive_danger_screen":
+            if signal == "time_critical_symptom":
+                _add_urgent(signal, "emergency_120", "存在时间敏感危险信号，立即呼叫当地急救，不自行驾车或等待补问。")
+            elif signal == "positive_danger_screen":
                 _add_urgent(signal, "immediate_er", "本次急症筛查存在肯定回答，立即寻求急诊评估，暂缓常规建议。")
             else:
                 _add_urgent(signal, *_RED[signal])
@@ -1118,6 +1333,9 @@ def _assess(data: dict) -> dict:
                                 "一次否认危险信号不能说明咳嗽的持续时间。"))
     safety_questions = []
     # Explicit negatives only. An unresolved flag is not an affirmative emergency.
+    if any(danger_context(v) == "clarify" for v in known_facts.values()):
+        safety_questions.append(_q("ACUTE", "acute_context", _URGENT_GENERAL,
+                                   "当前阳性先分流，否认或历史记录须逐项核实。"))
     if speech_uncertain:
         safety_questions.append(_q("SPEECH", "rest_vs_exertion_and_speech", _SPEECH_CHECK,
                                    "先确认当前是否存在重度呼吸困难，再讨论病因。"))
@@ -1190,6 +1408,13 @@ def _assess(data: dict) -> dict:
         known_facts_used=sorted(answered_keys),
         missing_critical_info=list(dict.fromkeys(missing_critical_info)),
         next_questions=next_questions,
+        next_decision=dict(
+            priority=("safety" if safety_questions or re_triage else "reassessment" if force_rethink
+                      else "population" if missing_population_questions else "discriminator" if unanswered else "review"),
+            first_unknown=next_questions[0]["fact_key"] if next_questions else None,
+            action_if_answer_changes=next_questions[0]["how_answer_changes_action"] if next_questions else None,
+            confirm_before_narrowing=bool(next_questions or force_rethink or state != "discuss_only"),
+        ),
         common_explanations=cc["common_explanations"],
         dangerous_atypical_explanations=cc["dangerous_atypical_explanations"],
         drug_related_causes=cc["drug_related_causes"],

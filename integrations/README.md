@@ -10,7 +10,7 @@
 
 `diet_guide` 必须明确填写 `allergies`、`comorbidities`、`diet_habits` 与 `has_professional_diet_plan` 才有机会生成具体餐食提示。未通过时 `advice_contract` 为空，`safe_swaps` 保留空列表，避免旧客户端读回不适用的替换项。对多模块问题请读取 `review.py reconcile` 的最终状态。
 
-## 15.0.0-rc5 新增离线核心模块与统一对账扩展
+## 15.0.0-rc6 新增离线核心模块与统一对账扩展
 
 - **[evidence_ledger.py](evidence_ledger.py)**（纯标准库，上限 64 KiB，零联网零落盘）：模式 `catalog`、`lookup`、`validate`、`runtime_status`。内置 65 条经核对公开权威来源（60 条已核全文、5 条待核全文、0 条专业复核），强制执行 5 项独立证据状态与 7 层独立运行状态非自动外推约束，阻断撤稿/待审条目放行及动物/体外/传统使用冒充人体临床疗效。
 - **[triage_dx.py](triage_dx.py)**（纯标准库，上限 64 KiB，零联网零落盘）：模式 `catalog`、`assess`。覆盖 20 类常见主诉、12 项专科转诊边界与 8 类特殊人群修正规则；优先利用已给信息，非紧急首轮最多 1–3 句注明如何改变行动的区分问诊；禁止生成未校准概率、置信分数或按命中数排名疾病；低风险直接给自我照护不过度转诊。

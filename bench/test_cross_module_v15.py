@@ -726,7 +726,7 @@ class TestRound1AuditCrossModuleRegressions(unittest.TestCase):
         # Static evidence_ids alone MUST NOT set applicable_to_patient=True
         static_only = rv.reconcile(dict(
             consult=_consult(goal="summary_only"),
-            facts=[_fact("F1", "胸闷待核")],
+            facts=[_fact("F1", "既往就诊资料", event_type="record")],
             evidence_ids=["EV_DX_CHEST_PAIN_ACS"],
         ))
         layers1 = static_only["runtime_status"]["layers"]
@@ -738,7 +738,7 @@ class TestRound1AuditCrossModuleRegressions(unittest.TestCase):
         # Un-scoped live evidence ALSO keeps applicable_to_patient=False
         unscoped = rv.reconcile(dict(
             consult=_consult(goal="summary_only"),
-            facts=[_fact("F1", "胸闷待核")],
+            facts=[_fact("F1", "既往就诊资料", event_type="record")],
             claims=[dict(id="CL1", kind="general_note", depends_on=["F1"])],
             evidence=[dict(
                 claim_id="CL1", url="https://pubmed.ncbi.nlm.nih.gov/34709928/",
@@ -751,7 +751,7 @@ class TestRound1AuditCrossModuleRegressions(unittest.TestCase):
         # Live patient-scoped verified evidence sets applicable_to_patient=True (still NOT clinician/Muse verified)
         scoped = rv.reconcile(dict(
             consult=_consult(goal="summary_only"),
-            facts=[_fact("F1", "胸闷待核")],
+            facts=[_fact("F1", "既往就诊资料", event_type="record")],
             claims=[dict(id="CL1", kind="general_note", depends_on=["F1"])],
             evidence=[dict(
                 claim_id="CL1", url="https://pubmed.ncbi.nlm.nih.gov/34709928/",

@@ -71,7 +71,7 @@ class TestTcmNinePartsV15(unittest.TestCase):
     def test_part3_daily_care_positive_risk_and_correction(self):
         self.assertEqual(len(tcm.DAILY_CARE_SCENARIOS), 12)
         # Positive: low-risk high-intensity work gets direct help without heavy intake
-        pos = tcm.daily_care(dict(safety="clear", scenario="high_intensity_cognition", shifts="白白白加白休休"))
+        pos = tcm.daily_care(dict(safety="clear", scenario="high_intensity_cognition", shifts="白白白加白休休", restrictions_checked=True))
         self.assertEqual(pos["state"], "daily_care_ready")
         self.assertFalse(pos["forced_heavy_intake"])
         self.assertEqual(len(pos["seven_day_plan"]), 7)
@@ -283,7 +283,7 @@ class TestTcmNinePartsV15(unittest.TestCase):
         self.assertEqual(corr["state"], "reassess_harm")
 
         # Part 9 output contract verified across modes (purpose/eligibility/how/stop/review/traditional vs modern/fallback/ban)
-        sample_dc = tcm.daily_care(dict(safety="clear", scenario="sleep", shifts="白白白白白休休"))
+        sample_dc = tcm.daily_care(dict(safety="clear", scenario="sleep", shifts="白白白白白休休", restrictions_checked=True))
         ac = sample_dc["advice_contract"]
         for k in ("purpose", "eligibility", "how_to_execute", "stop_conditions", "review_when",
                   "traditional_basis", "modern_evidence", "safe_low_risk_fallback", "prohibited_claims_guard"):

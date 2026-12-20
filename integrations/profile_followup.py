@@ -5,11 +5,14 @@ All profile storage/import/delete tests operate exclusively on in-memory synthet
 Never touches real user health records, never claims persistence or reminder scheduling when unavailable.
 """
 from datetime import date
+from functools import lru_cache
+from pathlib import Path
+import hashlib
 import json
 import re
 import sys
 
-VERSION = "15.0.0-rc4"
+VERSION = "15.0.0-rc6"
 LIMIT_BYTES = 65536
 
 VERIFICATION_TAGS = ("user_confirmed", "clinician_recorded", "pending_verification", "voided")
@@ -130,12 +133,40 @@ def _validate_item(it: dict, section: str, subject: str):
     )
 
 
+@lru_cache(maxsize=1)
+def _triage_screen():
+    # Run only the hash-pinned installed sibling. Do not use sys.path or a .pyc.
+    path = Path(__file__).resolve().with_name("triage_dx.py")
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 128 * 1024:
+            return None
+        source = path.read_bytes()
+        if hashlib.sha256(source).hexdigest() != "37a0ad2a7b5071e39cb36345a375c016b6782c5ed620a41f71738c827df49724":
+            return None
+    except OSError:
+        return None
+    namespace = {"__name__": "_profile_triage", "__file__": str(path)}
+    exec(compile(source, str(path), "exec"), namespace)
+    return namespace["visit_signals"]
+
+
+def _visit_risk(cv):
+    if not cv:
+        return set()
+    screen = _triage_screen()
+    return screen(cv) if screen else {"clarify"}
+
+
 def evaluate_profile(data: dict) -> dict:
     try:
-        return _evaluate_profile(data)
+        result = _evaluate_profile(data)
+        if result["state"] == "urgent_action":
+            result.update(action="立即联系当地急救或急诊，不等复诊、记录或用药核查。",
+                          followup_plan=None, portable_summary_card=dict(redacted=True))
+        return result
     except (ValueError, TypeError, KeyError):
         cv = data.get("current_visit") if type(data) is dict else None
-        if type(cv) is not dict or cv.get("new_red_flags") is not True:
+        if type(cv) is not dict or (cv.get("new_red_flags") is not True and "urgent" not in _visit_risk(cv)):
             raise
         return dict(state="urgent_action", invalid_input=True, memory_status="unavailable",
                     today_priority_prompt="当次有危险信号，请立即求助或急诊评估，不等档案补齐。",
@@ -181,7 +212,8 @@ def _evaluate_profile(data: dict) -> dict:
 
     # Validate current_visit FIRST so today's red flag ALWAYS overrides missing prior history (P0-3)
     cv = _validate_current_visit(data.get("current_visit"))
-    urgent_flag = bool(cv is not None and cv["new_red_flags"])
+    signals = _visit_risk(cv)
+    urgent_flag = bool(cv is not None and (cv["new_red_flags"] or "urgent" in signals))
 
     # Missing memory / no history handling ("上次那个又犯了")
     if not profile_avail:
@@ -400,6 +432,10 @@ def _evaluate_profile(data: dict) -> dict:
 
     if urgent_flag:
         state = "urgent_action"
+    elif "clarify" in signals or (cv and (cv["course_change"] == "worsening" or cv.get("suspected_med_trigger"))):
+        state = "hold"
+        conflicts.append(dict(code="recheck_current_visit", items=["current_visit"],
+                              detail="核实当前症状、加重或可疑药物反应，严重危险立即求助，不沿用旧结论。"))
     elif conflicts or stale_items or (refers_prior and not any(active_items.values())):
         state = "hold"
     else:

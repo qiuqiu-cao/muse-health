@@ -1,5 +1,10 @@
 ## 诊断与检查
 
+### 先查当次多个入口
+
+参考 [CDC 卒中警讯和短暂缓解](https://www.cdc.gov/stroke/signs-symptoms/index.html)、[NHS 胸痛紧急处置](https://www.nhs.uk/symptoms/chest-pain/)和 [NHS 严重过敏反应](https://www.nhs.uk/conditions/anaphylaxis/)。当次主诉、说话或活动受影响、服药后的新反应都要看。语句筛查只覆盖部分口语。已确认的危险要主动填入结构化红旗，脚本不能代替人工阅读。稳定时按 `next_decision` 的首要缺项和 `next_questions` 补问，不重复已知信息。
+
+
 ### 回答含糊时只追问缺失部分
 
 呼吸困难先核对当下能否说完整句子。[NHS 急救情形](https://www.nhs.uk/symptoms/shortness-of-breath/)支持严重喘憋或无法说话时立即求助。不能等脚本执行。稳定后仅在明确无静息气促且能讲完整句时，将两项合在 `rest_vs_exertion_and_speech`，使用 `no_rest_dyspnea_speaks_full_sentences` 或已确认仅活动时出现的 `exertion_only_speaks_full_sentences`。其余保留原话，未判明先核实。咳嗽筛查的否定不代表病程已知，另记 `cough_duration`。工具只能辅助核对结构化信号，不能理解所有口语或替代分诊。

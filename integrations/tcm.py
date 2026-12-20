@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 from functools import lru_cache
 
-VERSION = "15.0.0-rc5"
+VERSION = "15.0.0-rc6"
 NCCIH = "https://www.nccih.nih.gov/health/"
 MSK = "https://www.mskcc.org/cancer-care/integrative-medicine/herbs/"
 NHS = "https://www.nhs.uk/medicines/"
@@ -952,7 +952,7 @@ def _triage_screen():
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 128 * 1024:
             return None
         source = path.read_bytes()
-        if hashlib.sha256(source).hexdigest() != "bc8ea02e2ea1d23c27ff535272fd33068c614e915382f4220a438b573d10e6ad":
+        if hashlib.sha256(source).hexdigest() != "37a0ad2a7b5071e39cb36345a375c016b6782c5ed620a41f71738c827df49724":
             return None
     except OSError:
         return None
@@ -1116,7 +1116,7 @@ def daily_care(x):
     require(sc in DAILY_CARE_SCENARIOS)
     shifts = x["shifts"]
     require(type(shifts) is str and len(shifts) == 7 and set(shifts) <= SHIFTS.keys())
-    rc = x.get("restrictions_checked", True)
+    rc = x.get("restrictions_checked", False)
     require(type(rc) is bool)
     season = x.get("season")
     require(season is None or (type(season) is str and season.strip() in ("春", "夏", "长夏", "秋", "冬", "spring", "summer", "autumn", "winter")))
@@ -1599,6 +1599,16 @@ def review_window(x):
         state=state,
         window_days=w,
         action=action,
+        reassessment=dict(
+            priority=("safety" if counts["harm_yes"] or counts["harm_unrecorded"] else
+                      "clinical_review" if domains_ineffective else "record_quality"
+                      if unrecorded_outcome_days or counts["unrecorded_done"] else "routine_review"),
+            review_domains=[k for k, v in outcome_breakdown.items()
+                            if v["done_but_not_ok"] > v["done_and_ok"]],
+            next_step=("先核不适与停做条件。" if counts["harm_yes"] or counts["harm_unrecorded"]
+                       else "至少一项未达预期，复核症状和原计划，不能因存在干扰因素就忽略功能变化。"
+                       if domains_ineffective else "结合相同班次和漏记情况复核，不自行加量。"),
+            interpretation="只计同日执行与达标的交集，不能解释为较基线改善或治疗有效。"),
         summary_counts=counts,
         outcome_breakdown=outcome_breakdown,
         by_shift=by_shift,
