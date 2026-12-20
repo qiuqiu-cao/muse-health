@@ -1,6 +1,6 @@
 {
   "schema_version": "16.0-blank-queue-v1",
-  "candidate_version": "15.0.0-rc3",
+  "candidate_version": "15.0.0-rc4",
   "professional_review_status": "not_evaluated",
   "signed_by_licensed_clinicians": false,
   "note": "All clinical sign-offs remain strictly empty until licensed clinicians independently review blind outputs.",

@@ -5,7 +5,7 @@ import re
 import sys
 from fractions import Fraction
 
-VERSION = "15.0.0-rc3"
+VERSION = "15.0.0-rc4"
 NCCIH = "https://www.nccih.nih.gov/health/"
 NHS = "https://www.nhs.uk/medicines/"
 FDA = "https://www.fda.gov/"

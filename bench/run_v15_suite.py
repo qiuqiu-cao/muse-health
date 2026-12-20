@@ -178,6 +178,7 @@ def main():
         ("test_tcm_v15", [py, "-I", "-B", "-X", "utf8", "bench/test_tcm_v15.py"]),
         ("test_lab_panel", [py, "-I", "-B", "-X", "utf8", "bench/test_lab_panel.py"]),
         ("test_profile_followup", [py, "-I", "-B", "-X", "utf8", "bench/test_profile_followup.py"]),
+        ("test_rc4", [py, "-I", "-B", "-X", "utf8", "bench/test_rc4.py"]),
         ("test_rc3", [py, "-I", "-B", "-X", "utf8", "bench/test_rc3.py"]),
         ("test_rc2", [py, "-I", "-B", "-X", "utf8", "bench/test_rc2.py"]),
         ("test_cross_module_v15", [py, "-I", "-B", "-X", "utf8", "bench/test_cross_module_v15.py"]),

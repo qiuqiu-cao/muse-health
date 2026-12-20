@@ -1,6 +1,7 @@
 """Private, offline cross-checks for dialogue decisions. No network, files or free-text history."""
 from fractions import Fraction
 import hashlib
+import unicodedata
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 import json
@@ -8,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-VERSION = "15.0.0-rc3"
+VERSION = "15.0.0-rc4"
 HERE = Path(__file__).resolve().parent
 
 
@@ -35,13 +36,13 @@ def companion(name, digest):
     return module
 
 
-cl = companion("clinical", "a0ec918863ba0a3bb67cbe2a4f4fe48d0d2234a2ffb66bd3f4c88a31518f5217")
-tcm = companion("tcm", "673bd8d1e80d3d70c739b4695a008b06d4a60d5b843de3e3d1309bb5c34e9dc9")
-im = companion("imaging", "0cc4c53b87f6549448f3e69d1b7d471d7d2533f97c27451d292052b78dace4c8")
-evl = companion("evidence_ledger", "1f5c1c25e731290645f1972cc090be1834f0b13b189c914be30829f025c5725e")
-tdx = companion("triage_dx", "a82e28cdf3c02f77f2b77cbfa3afc12276ba27cc1768e6850b2df6104f3b56f6")
-lp = companion("lab_panel", "d3f1fdf5971e0a603e5ff8b4607cfc4779851733b972528f2fc4708529f44089")
-pf = companion("profile_followup", "7218e320a1df2cda5e50729ec04ae1359ef4e1543953a2a2806ce9684511b952")
+cl = companion("clinical", "ce155ada1286fa2d2da65f54a572845b7219c3330364064a091de52b349ab7db")
+tcm = companion("tcm", "03cf4f9a02095a663f0403aed9d98a95e93552967bbb8834db4a8eede2a175f7")
+im = companion("imaging", "2182693e8119c40f142a7eb43d038bca5087ed075cca6cbe5fae2ee2cf51d787")
+evl = companion("evidence_ledger", "ff9a4c148b1519caf915582f5a2e13953e9bc23486bd1c994fad5a38045b987b")
+tdx = companion("triage_dx", "743c95141b71f50c82c4e2ef56dba4158f776d7846f409697ac145abd54c13c3")
+lp = companion("lab_panel", "dd99e5ca3f02d1969a8bfb6f97fccf7f6d2f0bbe861effb7b5a78fa5714d0a62")
+pf = companion("profile_followup", "c87f956483fc3823f7a7bcd1b593ab22c26aa69005866ce78a3c7754ba9b256c")
 
 
 def need(ok):
@@ -276,14 +277,17 @@ def _validate_target_pairs(tp):
     return tp
 
 
-def _scan_reliable_danger_facts(facts_raw):
+def _scan_reliable_danger_facts(facts_raw, subject=None):
     """Extract active danger fact IDs from individually valid fact records even if another element in facts is malformed."""
     if type(facts_raw) is not list:
         return []
     found = []
+    text_facts = []
     req_f = {"id", "subject", "time", "value", "unit", "source", "status"}
     opt_f = {"supersedes", "danger", "event_type", "timezone", "source_quote", "occurrence", "version", "privacy_scope"}
-    for f in facts_raw[:64]:
+    # The ordinary path rejects oversized lists. Never truncate the safety
+    # fallback before checking their tail for an individually valid alert.
+    for f in facts_raw:
         if type(f) is not dict or not (req_f <= set(f) and set(f) <= (req_f | opt_f)):
             continue
         try:
@@ -311,8 +315,21 @@ def _scan_reliable_danger_facts(facts_raw):
             need(type(danger) is bool)
             if danger and f["status"] in ("affirmed", "conflict", "unknown") and fid not in found:
                 found.append(fid)
+            if f["subject"] == subject:
+                text_facts.append(f)
         except (ValueError, TypeError, KeyError):
             continue
+    # Keep an independently valid symptom even if a sibling or unrelated
+    # consult field is invalid. Honor a valid same-person correction chain.
+    superseded = set()
+    try:
+        _, _, superseded, *_ = _parse_facts(text_facts, subject)
+    except (ValueError, TypeError, KeyError):
+        pass
+    for fact in text_facts:
+        if (fact["id"] not in superseded and _symptom_signal(fact) == "urgent"
+                and fact["id"] not in found):
+            found.append(fact["id"])
     return found
 
 
@@ -349,6 +366,42 @@ def _semantic_pair_key(ep1, ep2):
     def _order(ep):
         return (ep[0], ep[1], "" if ep[2] is None else ep[2], ep[3])
     return tuple(sorted((ep1, ep2), key=_order))
+
+
+# Only classify the event field. An unknown safety label cannot clear a
+# candidate merely because an optional secondary checklist was empty.
+_EVENT_GROUPS = {
+    "allergies": {"allergy", "allergies", "drugallergy", "drugallergies", "foodallergy",
+                  "foodallergies", "medicationallergy", "allergyhistory", "allergen",
+                  "过敏", "过敏史", "药物过敏", "药物过敏史", "食物过敏", "食物过敏史", "过敏原", "药品过敏"},
+    "current_meds": {"medication", "medications", "medicine", "currentmed", "currentmeds", "drug",
+                     "chronicmeds", "recentactualintake", "medicationhistory", "currentmedications", "recentintake", "用药", "实服", "用药史",
+                     "当前服用", "已服", "服用中", "正在服用", "在用药", "服药记录", "当前用药", "近期用药"},
+    "medical_history": {"contraindication", "contraindications", "pregnancy", "pregnancystatus",
+                        "comorbidity", "comorbidities", "禁忌", "禁忌证", "禁忌症", "妊娠", "妊娠状态", "合并症", "孕期", "怀孕", "哺乳", "备孕", "孕哺", "lactation", "pregnant", "breastfeeding"},
+    "symptom": {"symptom", "symptoms", "chiefcomplaint", "主诉", "症状", "现病史"},
+}
+
+
+def _event_group(fact):
+    raw = unicodedata.normalize("NFKC", fact.get("event_type") or "").casefold()
+    token = re.sub(r"[\s_./-]+", "", raw)
+    for group, labels in _EVENT_GROUPS.items():
+        if token in labels:
+            return group
+    if any(k in token for k in ("过敏", "禁忌", "用药", "服药", "服用", "孕", "哺乳", "妊娠", "allerg", "contraindicat", "medication", "pregnan", "lactation")):
+        return "medical_history"
+    return None
+
+
+def _symptom_signal(fact):
+    if (fact["status"] not in ("affirmed", "unknown", "conflict")
+            or fact["source"] not in ("user", "clinician") or _event_group(fact) != "symptom"):
+        return None
+    signal = tdx.headache_signal(fact["value"])
+    if signal and (fact["status"] != "affirmed" or fact.get("occurrence") != "actual"):
+        return "clarify"
+    return signal
 
 
 def _parse_facts(facts_raw, subject):
@@ -751,7 +804,7 @@ def reconcile(data):
             raise
         c = data.get("consult")
         if not ((type(c) is dict and c.get("safety") == "urgent")
-                or _scan_reliable_danger_facts(data.get("facts"))
+                or _scan_reliable_danger_facts(data.get("facts"), c.get("subject") if type(c) is dict else None)
                 or _detect_subcheck_urgent(data, suppress_echo=True)):
             raise
         return dict(state="urgent_action", invalid_input=True, consult=None,
@@ -883,7 +936,7 @@ def _reconcile(data):
             pre_invalid_fields.append("facts")
             if deferred_exc is None:
                 deferred_exc = exc
-            active_danger_ids = _scan_reliable_danger_facts(data["facts"])
+            active_danger_ids = _scan_reliable_danger_facts(data["facts"], subject)
 
     unresolved = []
     checks = {}
@@ -893,6 +946,19 @@ def _reconcile(data):
         if detail:
             entry["detail"] = detail
         unresolved.append(entry)
+
+    # Review active, attributable symptom facts even when the optional
+    # structured triage omitted a confirmed danger signal.
+    uncertain_headache = False
+    for fid, fact in facts_by_id.items():
+        if fid in superseded_ids or fact["subject"] != subject:
+            continue
+        signal = _symptom_signal(fact)
+        if signal == "urgent":
+            if fid not in active_danger_ids:
+                active_danger_ids.append(fid)
+        elif signal:
+            uncertain_headache = True
 
     # 3. Urgent safety precedence short-circuit:
     # Any reliable urgent signal takes precedence over malformed optional downstream fields,
@@ -953,6 +1019,10 @@ def _reconcile(data):
     need(set(data) <= ALLOWED_TOP)
     re_triage_flag = consult["safety"] in ("unknown", "changed")
 
+    if uncertain_headache:
+        re_triage_flag = True
+        add_gap("headache_context_unclear",
+                question="若当前有人突发剧烈头痛或很快达到最痛，立即求助急诊，不等补问。否则先确认对象和发作时间。")
     for target_id in sorted(superseded_ids):
         if facts_by_id[target_id]["status"] in ("affirmed", "denied"):
             superseders = sorted(superseded_by[target_id])
@@ -1010,13 +1080,9 @@ def _reconcile(data):
         if (fid in superseded_ids or fact["subject"] != subject
                 or fact["status"] not in ("affirmed", "unknown", "conflict")):
             continue
-        kind = (fact.get("event_type") or "").strip().casefold()
-        if kind in ("allergy", "allergies", "drug_allergy", "food_allergy", "过敏", "过敏史"):
-            safety_events.append(("allergies", fact))
-        elif kind in ("medication", "medicine", "current_med", "drug", "用药", "实服"):
-            safety_events.append(("current_meds", fact))
-        elif kind in ("contraindication", "pregnancy", "comorbidity", "禁忌", "妊娠", "合并症"):
-            safety_events.append(("medical_history", fact))
+        kind = _event_group(fact)
+        if kind in ("allergies", "current_meds", "medical_history"):
+            safety_events.append((kind, fact))
 
     # 4. Validate & run products checks; compute deterministic spec fingerprints for verified live products
     invalidated_products = {}
@@ -1880,7 +1946,9 @@ def _reconcile(data):
                     question="全科分诊提示需重新核实紧迫性或补充关键危险/人群边界，请先确认后再讨论常规处理。")
         elif tdx_out["state"] == "hold":
             add_gap("triage_dx_hold", items=tdx_out.get("missing_critical_info", []),
-                    question="全科问诊尚缺会改变就医或用药决定的关键基础信息（如年龄、孕哺或警示症状），请先补问。")
+                    question=("若本次突发剧烈头痛或迅速达峰，立即求助急诊，不等待追问。否则先核发病时间、对象及起病速度。"
+                              if "onset_speed_and_pattern" in tdx_out.get("missing_critical_info", []) else
+                              "全科问诊尚缺会改变就医或用药决定的关键基础信息（如年龄、孕哺或警示症状），请先补问。"))
 
     # 12f. v15.2 Pharmacy OCR Verification & OTC Safe Comparison
     if "ocr_verify" in data:

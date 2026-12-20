@@ -9,7 +9,7 @@ import re
 import unicodedata
 import sys
 
-VERSION = "15.0.0-rc3"
+VERSION = "15.0.0-rc4"
 LIMIT_BYTES = 65536
 
 SAFETIES = ("clear", "urgent", "unknown", "changed")
@@ -665,6 +665,85 @@ def _answer_token(value):
     return token.strip(" \r\n\t.,;:!。、“”‘’\"'（）()【】[]")
 
 
+# Only a current positive description can override the structured safety flag.
+# Other free text in the onset slot is unresolved, never an implicit negative.
+# NICE NG228 1.1 and NHS Headaches, emergency section.
+_PEAK = re.compile(
+    r"(?<![0-9.零一二三四五六七八九十百千万])(?:瞬间|立刻|马上|(?:不到|仅用|只用|大约|约)?(?:[0-9]{1,2}|[一二三四五六七八九十两几数]+)秒钟?"
+    r"|(?:不到|不超过|仅用|只用|约)?[一二三四五两几1-5]分钟)(?:以内|内|后|之内)?"
+    r"(?:就|便|已经|迅速|直接|即|疼|痛|了|达到|到|达){0,8}(?:峰值?|顶峰|高峰|极点|最(?:痛|疼|厉害|剧烈|强))")
+_BURST = re.compile(r"雷击(?:样|般|一样的)?头[痛疼]|(?:突发|突然|猛然)(?:发生|出现|开始|发作)?(?:了)?"
+                    r"(?:从来没有过的|前所未有的|非常|特别|极其)?(?:剧烈|猛烈)(?:的)?头[痛疼]")
+_OTHER = (r"(?:家人|妈妈|爸爸|朋友|父亲|母亲|我[妈爸哥姐弟妹]|他人|别人|孩子|同事|女儿|儿子|丈夫|妻子|"
+          r"老公|老婆|爱人|奶奶|爷爷)")
+_ATTRIBUTION = re.compile(
+    r"说错|写错|更正|举例|例如|科普|文章|示例|假如|如果|假设|并非本人|不是我|不是本人|其实没有|其实不是|代问|"
+    r"(?:说的是|患者是|指的是|发生在|是)(?:我的?|我家)?" + _OTHER)
+_OTHER_PATIENT = re.compile(_OTHER)
+# Only a complete, attributable correction can cancel a prior positive.
+# A denial of another symptom or a prior *additional* episode cannot.
+_RETRACTED_OR_REMOTE = re.compile(
+    r"(?:这件事|这次|那次|这|我)?(?:是指|是|指|发生在|发生于|其实|从来|只在|仅在|在|并|明确)?"
+    r"(?:(?:去年|上次|以前|曾经|过去|既往|小时候|[零一二两三四五六七八九十数几0-9]+(?:个?月|年)前)"
+    r"(?:发生|发生过|发生的|的事|的事情|的症状|的)?|"
+    r"(?:没有|并无|未曾|未|没|不存在|从不|不曾|否认)(?:发生|出现|经历|有|有过|发生过|出现过|过|过的)?"
+    r"(?:这种情况|这样的情况|这种症状|这种头痛|雷击样头痛|突发剧烈头痛)?)")
+_CONTEXT = re.compile(
+    r"会不会|可能|不确定|怀疑|不清楚|好像|是不是|是否|并非|否认|没有|不是|未曾|不曾|并无|无(?!力|法)|未|"
+    r"以前|去年|上次|曾经|曾有|既往|过去|年前|个月前|小时候|不(?!到[一二三四五两几0-9]|超过)")
+_CLEAR_ONSET = {"gradual", "usual", "gradual_usual_tension", "逐渐", "逐渐开始", "缓慢起病",
+                "逐渐起病", "没有雷击样头痛", "不是突然剧烈头痛,逐渐开始", "缓慢出现"}
+
+
+def headache_signal(value, *, onset=False):
+    """Classify a bounded symptom value. No attribution to a person from prose."""
+    if type(value) is not str:
+        return "clarify" if onset else None
+    token = re.sub(r"\s+", "", _answer_token(value))
+    if len(token) > 500:
+        return "clarify"
+    if token in _CLEAR_ONSET:
+        return None
+    headache = onset or "头痛" in token or "头疼" in token
+    # Determine polarity locally. "现在没有发热" after the pain onset does
+    # not retract that onset. Do not carry current-patient context across
+    # attributed/conditional clauses or ignore a later explicit correction.
+    clean = token.replace("从来没有过的", "").replace("前所未有的", "")
+    if _ATTRIBUTION.search(clean):
+        return "clarify" if headache or _BURST.search(clean) else None
+    possible = False
+    qualified = False
+    parts = re.split(r"[,。;!]", clean)
+    for i, part in enumerate(parts):
+        # Negating a distinct symptom or describing a remote baseline must
+        # not suppress a subsequent explicit current onset.
+        if re.fullmatch(r"(?:我|当前|现在|目前)?(?:没|没有|无|否认)(?:发热|发烧|呕吐|咳嗽|恶心|腹泻|胸痛|其他症状)", part):
+            continue
+        if re.match(r"^(?:今天|这次|本次|刚才|现在|刚刚|目前)", part):
+            qualified = False
+        match = _BURST.search(part) or (headache and _PEAK.search(part))
+        if match or part in ("thunderclap", "thunderclap_headache"):
+            possible = True
+            prefix = part[:match.start()] if match else ""
+            # A companion mentioned after the description isn't the patient
+            # unless a correction explicitly attributes the event to them.
+            if (_OTHER_PATIENT.search("".join(parts[:i]) + prefix)
+                    or (match and _RETRACTED_OR_REMOTE.fullmatch(part[match.end():]))
+                    or (i + 1 < len(parts) and _RETRACTED_OR_REMOTE.fullmatch(parts[i + 1]))):
+                qualified = True
+                continue
+            # Only inspect what qualifies this signal, not a trailing
+            # separate negative finding such as 不发热 or 肢体无力.
+            if not (qualified or _CONTEXT.search(prefix) or "?" in part or "吗" in part):
+                return "urgent"
+        qualified = qualified or bool(_CONTEXT.search(part))
+    if possible:
+        return "clarify"
+    if onset or ("头痛" in token and any(k in token for k in ("雷击", "突然", "顶峰", "达峰", "突发"))):
+        return "clarify"
+    return None
+
+
 def _fact_alerts(data):
     facts = data.get("known_facts")
     signals = set()
@@ -673,6 +752,9 @@ def _fact_alerts(data):
     if type(facts) is dict:
         for key, val in facts.items():
             token = _answer_token(val) if type(val) is str else ""
+            if (chief == "headache" and
+                    headache_signal(val, onset=key == "onset_speed_and_pattern") == "urgent"):
+                signals.add("thunderclap_headache")
             code = _EXACT.get(token.replace(" ", ""), token)
             if code in _RED:
                 signals.add(code)
@@ -895,7 +977,15 @@ def _assess(data: dict) -> dict:
         k for k, v in known_facts.items()
         if _answered(v)
     }
+    if cc_key == "headache" and any(
+            headache_signal(v, onset=k == "onset_speed_and_pattern") == "clarify"
+            for k, v in known_facts.items()):
+        answered_keys.discard("onset_speed_and_pattern")
     unanswered = [q for q in cc["discriminating_questions"] if q["fact_key"] not in answered_keys]
+    if cc_key == "headache":
+        unanswered = [
+            dict(q, question="若本次突发剧烈头痛或短时间达峰，请立即求助急诊，不等追问。若指的是过去或其他人，请确认这次是谁、何时开始、多久最痛。")
+            if q["fact_key"] == "onset_speed_and_pattern" else q for q in unanswered]
     safety_questions = []
     # Explicit negatives only. An unresolved flag is not an affirmative emergency.
     if "red_flags_present" not in data or any(

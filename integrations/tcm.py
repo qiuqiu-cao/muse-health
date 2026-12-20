@@ -2,7 +2,7 @@
 import json
 import sys
 
-VERSION = "15.0.0-rc3"
+VERSION = "15.0.0-rc4"
 NCCIH = "https://www.nccih.nih.gov/health/"
 MSK = "https://www.mskcc.org/cancer-care/integrative-medicine/herbs/"
 NHS = "https://www.nhs.uk/medicines/"

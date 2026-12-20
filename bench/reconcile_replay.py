@@ -158,6 +158,20 @@ def run(folder):
         first_dose=True, sleep_deprived=False, demands_zero_drowsiness_guarantee=True,
     ), lambda r: r["state"] == "compare_eligible_only" and r["forced_ranking_refused"] and not r["zero_drowsiness_guaranteed"])
 
+    invoke("rc4-onset", "triage_dx.py", "assess", dict(
+        safety="clear", chief_complaint="headache", red_flags_present=[],
+        known_facts={"onset_speed_and_pattern": "几秒钟就疼到了顶峰"},
+    ), lambda r: r["state"] == "urgent_action" and not r["next_questions"])
+
+    invoke("rc4-allergy", "review.py", "reconcile", dict(
+        consult=dict(subject="self", episode="E4", revision=1, safety="clear", goal="summary_only"),
+        facts=[dict(id="A", subject="self", time="T1", value="布洛芬", unit="flag", source="user",
+                    status="affirmed", event_type="药物过敏", occurrence="actual")],
+        otc_compare=dict(safety="clear", symptom="头痛", medication_needed="yes", candidates=["ibuprofen"],
+                         current_meds=[], tasks=["deep_focus"], allergies=[], contraindications=[],
+                         age_group="adult", pregnancy_status="no"),
+    ), lambda r: r["state"] == "hold" and not r["checks"]["otc_compare"]["eligible_candidates"])
+
     invoke("rc3-missing-indication", "clinical.py", "compare_otc", dict(
         safety="clear", medication_needed="yes", symptom="待核实", candidates=["ibuprofen"],
         age_group="adult", pregnancy_status="no", current_meds=[], tasks=["deep_focus"],
