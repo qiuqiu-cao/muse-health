@@ -9,7 +9,7 @@ import json
 import re
 import sys
 
-VERSION = "15.0.0-rc2"
+VERSION = "15.0.0-rc3"
 LIMIT_BYTES = 65536
 
 VERIFICATION_TAGS = ("user_confirmed", "clinician_recorded", "pending_verification", "voided")

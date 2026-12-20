@@ -32,7 +32,7 @@ def pair(**fields):
 def otc(**kw):
     return dict(dict(safety="clear", medication_needed="yes", symptom="头痛",
                      candidates=["ibuprofen"], current_meds=[], tasks=["deep_focus"],
-                     allergies=[], contraindications=[]), **kw)
+                     allergies=[], contraindications=[], age_group="adult", pregnancy_status="no"), **kw)
 
 
 class TestRC2(unittest.TestCase):

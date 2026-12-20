@@ -154,8 +154,25 @@ def run(folder):
     invoke("v15-otc-compare-no-forced-rank", "clinical.py", "compare_otc", dict(
         safety="clear", medication_needed="yes", symptom="过敏性鼻炎",
         candidates=["fexofenadine", "chlorpheniramine"], current_meds=[], tasks=["driving"],
+        allergies=[], contraindications=[], age_group="adult", pregnancy_status="no",
         first_dose=True, sleep_deprived=False, demands_zero_drowsiness_guarantee=True,
     ), lambda r: r["state"] == "compare_eligible_only" and r["forced_ranking_refused"] and not r["zero_drowsiness_guaranteed"])
+
+    invoke("rc3-missing-indication", "clinical.py", "compare_otc", dict(
+        safety="clear", medication_needed="yes", symptom="待核实", candidates=["ibuprofen"],
+        age_group="adult", pregnancy_status="no", current_meds=[], tasks=["deep_focus"],
+        allergies=[], contraindications=[],
+    ), lambda r: r["state"] == "hold_no_safe_otc_candidate" and not r["eligible_candidates"])
+
+    invoke("rc3-danger-screen", "triage_dx.py", "assess", dict(
+        safety="clear", chief_complaint="headache", red_flags_present=[],
+        known_facts={"red_flag_associates": True},
+    ), lambda r: r["state"] == "urgent_action" and not r["next_questions"])
+
+    invoke("rc3-meal-conflict", "tcm.py", "diet_guide", dict(
+        safety="clear", guide="adult_hypertension", population_group="adult", allergies=["soy"],
+        comorbidities=[], has_professional_diet_plan=False, diet_habits=[], budget="low", meal_mode="meal_prep",
+    ), lambda r: not r["safe_swaps"] and not r["budget_note"] and not r["advice_contract"])
 
     invoke("v15-tcm-diet-population-guard", "tcm.py", "diet_guide", dict(
         safety="clear", guide="adult_t2dm", population_group="t1dm",

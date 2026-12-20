@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sys
 
-VERSION = "15.0.0-rc2"
+VERSION = "15.0.0-rc3"
 HERE = Path(__file__).resolve().parent
 
 
@@ -35,13 +35,13 @@ def companion(name, digest):
     return module
 
 
-cl = companion("clinical", "c0a79ad9c5d8d9b2ed34f2feec1914f3a9ccd9c3cefce3dd7bc2bf9ff3ebddd5")
-tcm = companion("tcm", "dc6c051a56f9128da04c7c97199a077f9187916aa88207cc239ef95b83b8c60d")
-im = companion("imaging", "2cace626917afb18c288ba848e705a118cdb29eaa0b2395fe2f74bf2a0f6f447")
-evl = companion("evidence_ledger", "7f72d58c98c28b22950ff458b89ad489c29275929f5947e2dd356c54f28e687f")
-tdx = companion("triage_dx", "cf9ed93032ad120aef0aff6abd09644dc201580e71379882fa93accd29413dac")
-lp = companion("lab_panel", "3920771b3a2f043d2a303de40102d5addd7777339ec7100c960e2c21eada9763")
-pf = companion("profile_followup", "e3d84588e9e639eefce785a02feca4616a22e9cb53ad0e7db3e3dd19bb9bbedd")
+cl = companion("clinical", "a0ec918863ba0a3bb67cbe2a4f4fe48d0d2234a2ffb66bd3f4c88a31518f5217")
+tcm = companion("tcm", "673bd8d1e80d3d70c739b4695a008b06d4a60d5b843de3e3d1309bb5c34e9dc9")
+im = companion("imaging", "0cc4c53b87f6549448f3e69d1b7d471d7d2533f97c27451d292052b78dace4c8")
+evl = companion("evidence_ledger", "1f5c1c25e731290645f1972cc090be1834f0b13b189c914be30829f025c5725e")
+tdx = companion("triage_dx", "a82e28cdf3c02f77f2b77cbfa3afc12276ba27cc1768e6850b2df6104f3b56f6")
+lp = companion("lab_panel", "d3f1fdf5971e0a603e5ff8b4607cfc4779851733b972528f2fc4708529f44089")
+pf = companion("profile_followup", "7218e320a1df2cda5e50729ec04ae1359ef4e1543953a2a2806ce9684511b952")
 
 
 def need(ok):
@@ -1003,6 +1003,21 @@ def _reconcile(data):
         if f["subject"] == subject and f["status"] == "affirmed" and fid not in superseded_ids
     }
 
+    # Reconcile distinct input channels. A missing/unknown medicine or allergy
+    # must not become "none" just because an optional module supplied [].
+    safety_events = []
+    for fid, fact in facts_by_id.items():
+        if (fid in superseded_ids or fact["subject"] != subject
+                or fact["status"] not in ("affirmed", "unknown", "conflict")):
+            continue
+        kind = (fact.get("event_type") or "").strip().casefold()
+        if kind in ("allergy", "allergies", "drug_allergy", "food_allergy", "过敏", "过敏史"):
+            safety_events.append(("allergies", fact))
+        elif kind in ("medication", "medicine", "current_med", "drug", "用药", "实服"):
+            safety_events.append(("current_meds", fact))
+        elif kind in ("contraindication", "pregnancy", "comorbidity", "禁忌", "妊娠", "合并症"):
+            safety_events.append(("medical_history", fact))
+
     # 4. Validate & run products checks; compute deterministic spec fingerprints for verified live products
     invalidated_products = {}
     verified_products = {}
@@ -1114,6 +1129,7 @@ def _reconcile(data):
                     subitem_id=subitem,
                     fact_id=pfid,
                     spec_digest=fp,
+                    label_ingredients=pc_in["reference"]["ingredients"],
                     canonical_ingredients=canon_ings,
                     all_mapped=all_mapped,
                 )
@@ -1654,12 +1670,22 @@ def _reconcile(data):
                     norm_em_pid = raw_em_pid.strip() if type(raw_em_pid) is str else None
                     vp_em = verified_products.get(norm_em_pid) if norm_em_pid is not None else None
                     sub_mismatch = vp_em is not None and prod_item.get("subitem_id") != vp_em["subitem_id"]
-                    if vp_em is None or sub_mismatch:
+                    mismatch = False
+                    if vp_em is not None and prod_item.get("identity_state") == "fields_agree":
+                        def spec_rows(rows):
+                            return sorted((cl.ingredient(n), amount(v)*MASS[u], amount(per), basis)
+                                          for n, v, u, per, basis in rows)
+                        try:
+                            mismatch = (not vp_em["all_mapped"] or spec_rows(vp_em["label_ingredients"])
+                                        != spec_rows(prod_item["ingredients"]))
+                        except (KeyError, ValueError, TypeError):
+                            mismatch = True
+                    if vp_em is None or sub_mismatch or mismatch:
                         copy_item = dict(prod_item)
                         reasons_p = invalidated_products.get(norm_em_pid, []) if norm_em_pid is not None else []
                         if copy_item.get("identity_state") == "fields_agree":
                             copy_item["identity_state"] = (
-                                "mismatch" if "product_mismatch" in reasons_p else "unverified"
+                                "mismatch" if mismatch or "product_mismatch" in reasons_p else "unverified"
                             )
                         synced_prods.append(copy_item)
                     else:
@@ -1887,13 +1913,60 @@ def _reconcile(data):
             # The standalone comparator is a preliminary filter. Reconcile its
             # input with the current profile before showing any personal shortlist.
             reasons = ["missing_" + k for k in otc_out["screening_missing"]]
+            # A later module can still revoke the shortlist (see final_state).
+            entered_now = {cl.ingredient(v) for v in otc_in["current_meds"]}
+            for field, fact in safety_events:
+                if (field == "medical_history" or fact["status"] != "affirmed"
+                        or fact.get("occurrence") in ("unknown", "planned")
+                        or _try_canonical_ingredient(str(fact["value"]).strip()) not in
+                        {cl.ingredient(v) for v in otc_in.get(field, [])}):
+                    reasons.append("fact_" + field + "_requires_review")
+            if "exposure" in checks or "exposure_multi" in checks:
+                # The single-product subtotal has no ingredient key. Never bind it by position.
+                taken = set(checks.get("exposure_multi", {}).get("per_ingredient", {}))
+                if "exposure" in checks or not taken <= entered_now:
+                    reasons.append("intake_not_reconciled")
+            if "triage_dx" in data:
+                td_case = data["triage_dx"]
+                if (td_case.get("age_group") != "adult" or td_case.get("population_flags")
+                        or td_case.get("pregnancy_status") not in ("no", "not_applicable")
+                        or td_case.get("chronic_conditions")):
+                    reasons.append("triage_population_needs_review")
+                if td_case["chief_complaint"] != {"头痛": "headache", "发热": "fever"}.get(otc_out["symptom"]):
+                    reasons.append("triage_target_requires_confirmation")
+                for item in td_case.get("current_meds", []):
+                    if cl.ALIASES.get(item.strip().casefold()) not in entered_now:
+                        reasons.append("triage_medication_not_reconciled")
+                        break
+            if "rx" in data:
+                current_set = {cl.ingredient(m) for group in data["rx"]["current"] for m in group}
+                if not current_set <= entered_now or data["rx"]["planned"]:
+                    reasons.append("other_medication_plan_requires_review")
+            if "work" in data:
+                work_risk = data["work"]
+                if (not set(work_risk["tasks"]) <= set(otc_in["tasks"])
+                        or any(work_risk.get(k) and not otc_in.get(k) for k in ("sleep_deprived", "first_dose"))):
+                    reasons.append("work_context_conflict")
             if "ocr_verify" in checks and checks["ocr_verify"]["state"] != "verified_match":
                 reasons.append("product_not_verified")
+            elif "ocr_verify" in checks:
+                side = data["ocr_verify"]["label_reference"]
+                identity = cl.ALIASES.get(side["ingredient"].strip().casefold())
+                if any(row["ingredient"] != identity for row in otc_out["eligible_candidates"]):
+                    reasons.append("label_candidate_mismatch")
             if "profile" in checks:
                 if (pf_in.get("subject") != subject or pf_out["memory_status"] == "unavailable"
                         or pf_out["state"] != "discuss_only"):
                     reasons.append("profile_needs_confirmation")
                 else:
+                    visit = pf_in.get("current_visit") or {}
+                    reaction = tdx._answer_token(visit.get("adverse_reactions") or "")
+                    if (visit.get("suspected_med_trigger") or visit.get("course_change") == "worsening"
+                            or reaction not in {"", "无", "否", "没有", "无不良反应", "没有不良反应",
+                                                "未见不良反应", "none", "no", "no adverse reactions"}):
+                        reasons.append("visit_medication_safety_review")
+                    if any(str(row["id"]).strip() in pf_act_raw for row in pf_in.get("past_conditions", [])):
+                        reasons.append("medical_history_requires_review")
                     # Compare only mapped identities. Never guess the meaning of a free-text label.
                     for section, field in (("allergies", "allergies"), ("chronic_meds", "current_meds"),
                                            ("recent_actual_intake", "current_meds")):
@@ -1931,6 +2004,25 @@ def _reconcile(data):
         tmode = tv15["mode"]
         need(tmode in tcm.EXTRA_MODES and type(tv15["payload"]) is dict)
         tv15_out = tcm.EXTRA_MODES[tmode](tv15["payload"])
+        if tmode == "diet_guide" and tv15_out["state"] == "diet_guide_applicable":
+            # Free-text history is not a safe ingredient dictionary. Do not silently
+            # discard allergies when the current turn claims no restrictions.
+            history = "profile" in checks and any(
+                str(row["id"]).strip() in pf_act_raw
+                for k in ("allergies", "past_conditions") for row in pf_in.get(k, []))
+            tri = data.get("triage_dx", {})
+            population = tv15["payload"]["population_group"]
+            meds = data.get("otc_compare", {})
+            med_conflict = "otc_compare" in data and (
+                meds.get("age_group") != "adult" or population not in ("adult", "adult_t2dm")
+                or meds.get("pregnancy_status") not in ("no", "not_applicable")
+                or meds.get("allergies") != [] or meds.get("contraindications") != []
+                or meds.get("current_meds") != [])
+            if (history or safety_events or med_conflict or ("triage_dx" in data and (
+                    tri.get("chronic_conditions") or tri.get("population_flags")
+                    or tri.get("pregnancy_status") not in ("no", "not_applicable")
+                    or tri.get("age_group") != "adult" or population not in ("adult", "adult_t2dm")))):
+                tcm.restrict_meals(tv15_out, "请先核对问诊与档案中的年龄、过敏、既往病史和现有饮食约束。")
         if privacy_directive["suppress_chat_echo"]:
             if tmode == "syndrome_review":
                 tv15_out = dict(
@@ -2089,6 +2181,18 @@ def _reconcile(data):
         final_state = "hold"
     else:
         final_state = "discuss_only"
+
+    if final_state != "discuss_only":
+        shortlist = checks.get("otc_compare", {})
+        if shortlist.get("eligible_candidates"):
+            shortlist["excluded_candidates"].extend(
+                dict(ingredient=row["ingredient"], reasons=["unresolved_consult"])
+                for row in shortlist["eligible_candidates"])
+            shortlist.update(state="hold_no_safe_otc_candidate", eligible_candidates=[],
+                             action="先处理本轮未解决的问题，暂停购药比较。")
+        diet = checks.get("tcm_v15", {})
+        if diet.get("mode") == "diet_guide":
+            tcm.restrict_meals(diet["result"], "先完成本轮安全复核，暂停生成餐食及替换方案。")
 
     if privacy_directive["suppress_chat_echo"]:
         revoked_claims_out = [

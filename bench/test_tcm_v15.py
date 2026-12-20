@@ -93,6 +93,7 @@ class TestTcmNinePartsV15(unittest.TestCase):
         # Positive: adult HTN with regional/takeout/budget guidance
         pos = tcm.diet_guide(dict(
             safety="clear", guide="adult_hypertension", population_group="adult",
+            allergies=[], diet_habits=[], comorbidities=[], has_professional_diet_plan=False,
             region="华南", budget="low", meal_mode="takeout",
         ))
         self.assertEqual(pos["state"], "diet_guide_applicable")
@@ -291,7 +292,8 @@ class TestTcmNinePartsV15(unittest.TestCase):
     def test_cli_new_modes_and_reject_nan(self):
         p = subprocess.run(
             [sys.executable, "-I", "-B", "-X", "utf8", str(ROOT / "integrations" / "tcm.py"), "diet_guide"],
-            input=json.dumps(dict(safety="clear", guide="adult_hypertension", population_group="adult")).encode(),
+            input=json.dumps(dict(safety="clear", guide="adult_hypertension", population_group="adult",
+            allergies=[], diet_habits=[], comorbidities=[], has_professional_diet_plan=False)).encode(),
             capture_output=True, check=True,
         )
         self.assertEqual(json.loads(p.stdout)["record"]["state"], "diet_guide_applicable")

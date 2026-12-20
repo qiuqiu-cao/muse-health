@@ -6,9 +6,10 @@ Never generates calibrated-looking probabilities, confidence scores, or hit-coun
 """
 import json
 import re
+import unicodedata
 import sys
 
-VERSION = "15.0.0-rc2"
+VERSION = "15.0.0-rc3"
 LIMIT_BYTES = 65536
 
 SAFETIES = ("clear", "urgent", "unknown", "changed")
@@ -634,6 +635,55 @@ def _reject_constant(tok):
     raise ValueError(f"non-finite JSON constant: {tok}")
 
 
+# Redundancy for misplaced *structured* signals. No substring inference from
+# arbitrary narratives (negation, relatives, hypotheticals and dates matter).
+_RED = {key: rule for cc in CHIEF_COMPLAINTS.values() for key, rule in cc["red_flags"].items()}
+_URGENT_QUESTIONS = {
+    "headache": {"red_flag_associates"},
+    "chest_discomfort": {"associated_autonomic_or_dyspnea", "exertion_and_radiation"},
+    "palpitation": {"hemodynamic_red_flags"},
+    "back_pain": {"cauda_equina_screen"},
+    "rash": {"anaphylaxis_mucosa_blanch"},
+}
+_YES = {"是", "有", "阳性", "true", "yes", "present", "1", "是的", "有的", "有伴随症状"}
+_NO = {"无", "否", "没有", "false", "0", "no", "absent", "negative", "阴性", "none"}
+_EXACT = {
+    "头痛伴一侧无力": "headache_with_neuro_deficit_or_vision_loss",
+    "头痛伴单侧无力": "headache_with_neuro_deficit_or_vision_loss",
+    "突发剧烈头痛": "thunderclap_headache",
+    "雷击样头痛": "thunderclap_headache", "突然剧烈头痛": "thunderclap_headache",
+    "喘到说不出完整句子": "unable_to_speak_full_sentences",
+    "喘得说不出话": "unable_to_speak_full_sentences",
+    "胸痛伴冷汗": "chest_pain_with_dyspnea_sweat_syncope",
+    "胸痛伴气短": "chest_pain_with_dyspnea_sweat_syncope",
+}
+
+
+def _answer_token(value):
+    # Normalize typography only. Keep negation and qualifiers intact.
+    token = unicodedata.normalize("NFKC", str(value)).casefold()
+    return token.strip(" \r\n\t.,;:!。、“”‘’\"'（）()【】[]")
+
+
+def _fact_alerts(data):
+    facts = data.get("known_facts")
+    signals = set()
+    chief = data.get("chief_complaint")
+    screens = _URGENT_QUESTIONS.get(chief, ()) if type(chief) is str else ()
+    if type(facts) is dict:
+        for key, val in facts.items():
+            token = _answer_token(val) if type(val) is str else ""
+            code = _EXACT.get(token.replace(" ", ""), token)
+            if code in _RED:
+                signals.add(code)
+            if val is True or val == 1 or token in _YES:
+                if key in _RED:
+                    signals.add(key)
+                if key in screens:
+                    signals.add("positive_danger_screen")
+    return sorted(signals)
+
+
 def _scan_urgent_triage(data, suppress_echo=False):
     """Fail-safe emergency scanner that runs even if optional triage_dx fields are malformed (P1-2)."""
     if type(data) is not dict:
@@ -645,7 +695,7 @@ def _scan_urgent_triage(data, suppress_echo=False):
     if data.get("safety") == "urgent":
         reasons.append(("triage_dx_urgent", [tok], "全科分诊状态为紧急，请立即按急症指引求助或急诊评估。"))
     rf = data.get("red_flags_present")
-    if type(rf) is list and any(type(x) is str and x.strip() for x in rf):
+    if _fact_alerts(data) or (type(rf) is list and any(type(x) is str and x.strip() for x in rf)):
         reasons.append(("triage_dx_red_flag", [tok], "全科分诊检出明确红旗线索，请立即按急症指引求助或急诊评估，不等其他字段校验。"))
     age = data.get("age_group")
     if cc_str == "fever" and age == "infant_under_3m":
@@ -667,6 +717,7 @@ def _scan_urgent_triage(data, suppress_echo=False):
 
 def catalog() -> dict:
     return dict(
+        red_flag_codes={k: sorted(v["red_flags"]) for k, v in CHIEF_COMPLAINTS.items()},
         chief_complaint_count=len(CHIEF_COMPLAINTS),
         chief_complaints={k: v["name_zh"] for k, v in CHIEF_COMPLAINTS.items()},
         specialty_boundaries=SPECIALTY_BOUNDARIES,
@@ -778,9 +829,15 @@ def _assess(data: dict) -> dict:
     if safety == "urgent":
         _add_urgent("safety_urgent", "emergency_120", "当前安全状态为紧急，立即按急症指引求助或急诊评估，不等追问或检索。")
 
+    for signal in _fact_alerts(data):
+        if signal not in rf_present:
+            if signal == "positive_danger_screen":
+                _add_urgent(signal, "immediate_er", "本次急症筛查存在肯定回答，立即寻求急诊评估，暂缓常规建议。")
+            else:
+                _add_urgent(signal, *_RED[signal])
     for rf in rf_present:
-        if rf in cc["red_flags"]:
-            lvl, msg = cc["red_flags"][rf]
+        if rf in _RED:
+            lvl, msg = _RED[rf]
             _add_urgent(rf, lvl, msg)
         else:
             _add_urgent(rf, "immediate_er", f"存在未排除的红旗线索（{rf}），请立即联系急诊或急救评估。")
@@ -838,10 +895,18 @@ def _assess(data: dict) -> dict:
         k for k, v in known_facts.items()
         if _answered(v)
     }
-    cc_q_keys = {q["fact_key"] for q in cc["discriminating_questions"]}
-    discriminating_answered = answered_keys & cc_q_keys
     unanswered = [q for q in cc["discriminating_questions"] if q["fact_key"] not in answered_keys]
-    candidate_questions = missing_population_questions + unanswered
+    safety_questions = []
+    # Explicit negatives only. An unresolved flag is not an affirmative emergency.
+    if "red_flags_present" not in data or any(
+        (key in _RED or key in _URGENT_QUESTIONS.get(cc_key, ()))
+        and _answer_token(val) not in _NO
+        for key, val in known_facts.items()
+    ):
+        safety_questions.append(_q(
+            "SAFETY", "red_flags_present", "这次是否出现过本次主诉相关的危险信号？请逐项确认，未问到的先保留未知。",
+            "阳性先分流，否认后继续核对，不能把未提及记为阴性。"))
+    candidate_questions = safety_questions + missing_population_questions + unanswered
     next_questions = candidate_questions[:3]
 
     # 5. Chronic vs new-symptom separation & forced etiology rethink
@@ -881,22 +946,16 @@ def _assess(data: dict) -> dict:
         state = "hold"
         care_level = "clinic_evaluation_or_clarify"
         certainty = "uncertain"
-    elif len(discriminating_answered) == 0 and unanswered:
+    elif safety_questions or unanswered:
         state = "hold"
         care_level = "clarify_before_disposition"
-        certainty = "uncertain"
-    elif unanswered:
-        state = "discuss_only"
-        care_level = "self_care_or_clinic_after_clarify"
         certainty = "uncertain"
     else:
         state = "discuss_only"
         care_level = "self_care_with_safety_net"
         certainty = "working_hypothesis_only"
 
-    missing_critical_info = [q["fact_key"] for q in missing_population_questions]
-    if state == "hold" and len(discriminating_answered) == 0:
-        missing_critical_info.extend(q["fact_key"] for q in unanswered[:3])
+    missing_critical_info = [q["fact_key"] for q in candidate_questions]
 
     return dict(
         chief_complaint=cc_key,

@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import sys
 
-VERSION = "15.0.0-rc2"
+VERSION = "15.0.0-rc3"
 
 SAFETY_CRITICAL_FIELDS = frozenset({
     "population", "region", "intervention", "comparator", "outcome",

@@ -1,13 +1,13 @@
-# 安装 Muse Health 15.0.0-rc2（本地开发候选版）
+# 安装 Muse Health 15.0.0-rc3（开发候选版）
 
-> **候选版与正式版边界**：本文件对应本地开发分支 `dev/v15.0.0` 的候选版 **`15.0.0-rc2`**（校验词「博闻明辨」，**尚未发布 GitHub Release**）。在正式合并推送并创建 Release 之前，请勿假设 GitHub 上的 `v15.0.0` 下载地址已可用；本地验收请使用下方 `--local` 命令或本机生成的候选 ZIP / 单文件附件。公开正式基线仍为 `v14.0.0`（提交 `9af188a037d192e489d6b44e2d9b7400d245ee3d`）。
+> **候选版与正式版边界**：本文件对应本地开发分支 `dev/v15.0.0` 的候选版 **`15.0.0-rc3`**（校验词「明辨慎行」，**尚未发布 GitHub Release**）。在正式合并推送并创建 Release 之前，请勿假设 GitHub 上的 `v15.0.0` 下载地址已可用；本地验收请使用下方 `--local` 命令或本机生成的候选 ZIP / 单文件附件。公开正式基线仍为 `v14.0.0`（提交 `9af188a037d192e489d6b44e2d9b7400d245ee3d`）。
 
 只有用户明确要求安装或升级时才写入。完整核心安装需要宿主允许使用 Python 3.10+、写入技能目录和按需访问公开网站。核心二十文件无需 API 密钥、账号连接器、第三方库或常驻服务。可选本地 DICOM 文件头预检与 TID 1500 SR 读取（`scripts/dicom_local.py`）仅在用户另行授权的独立虚拟环境中安装 `integrations/requirements-dicom.txt`（`pydicom==3.0.2`、`highdicom==0.29.1`），默认不安装且缺依赖时优雅返回 `unavailable`。只操作下表二十个目标文件和安装用的临时文件。不要读取或修改私人档案、其他技能、历史、记忆、权限或全局设置。急症优先。
 
 ## 完整安装（本地候选版检出）
 
 1. 按技能列表确认原有 `muse-health` 目录。首次安装用宿主支持的位置，例如 `~/workspace/custom-skills/muse-health`（独立验收请使用新建临时目录下名为 `muse-health` 的绝对路径，勿覆盖正在使用的个人目录）。父目录必须已存在。用户只允许读网页、不能运行 Python 或没有校验能力时，跳到下方“仅使用技能正文”。不要自行安装程序或绕过限制。
-2. 核对本地检出根目录的 `install.py` 原始字节，SHA-256 必须等于 `a94b4aae2021164fa852bb0da86f24c0693cc98e98b59269a789f56982a8b56d`。（未来发布到 GitHub 后，再从同一 40 位提交号拉取并用 `--ref "$REV"` 核验，切勿直接管道传入解释器。）
+2. 核对本地检出根目录的 `install.py` 原始字节，SHA-256 必须等于 `4795e772123da984e8ae122a673e2aafe4a030fbe18fdca2c41105c4c04e5ccb`。（从 GitHub 安装开发版时，固定同一 40 位提交号拉取并将下方 --local 替换为 `--ref "$REV"` 核验，切勿直接管道传入解释器。）
 3. 在仓库根目录执行下列命令，`TARGET` 替换为绝对路径。未授权升级则省略 `--upgrade`。
 
 ```sh
@@ -16,32 +16,32 @@ python3 -I -B -X utf8 install.py --local --target "$TARGET" --upgrade
 python3 -I -B -X utf8 install.py --target "$TARGET" --verify
 ```
 
-安装器只允许升级已知原版的 4.3、5.0、5.1、6.0、7.0、8.0、8.1、9.0、10.0、11.0、12.0（`f4aff26`）、13.0（`2da389a`/`dd8c52b`）、前序 14.0.0 本地候选（`28a7465`/`1201c41`/`c29b7c6`）、14.0.0 正式版（`9af188a`）原版完整包、15.0.0-rc1 完整包及 12.0/13.0/14.0.0/15.0.0-rc1/15.0.0-rc2 原版合订单文件。已有相同内容就复用。自定义改动、未知旧版、链接、同名脚本冲突或校验错误时停止，保留原件并说明原因。从 14.0.0 完整十六文件包升级时新增 `scripts/evidence_ledger.py`、`scripts/triage_dx.py`、`scripts/lab_panel.py`、`scripts/profile_followup.py` 并更新 `SKILL.md`、四份参考及 `clinical.py`/`tcm.py`/`imaging.py`/`review.py`，保留其余未改动组件。更新前校验二十项，逐文件替换，最后写技能正文。异常会尝试原子回滚，断电或并发写入不保证恢复。失败后先检查文件，不运行未验证的代码。
+安装器只允许升级已知原版的 4.3、5.0、5.1、6.0、7.0、8.0、8.1、9.0、10.0、11.0、12.0（`f4aff26`）、13.0（`2da389a`/`dd8c52b`）、前序 14.0.0 本地候选（`28a7465`/`1201c41`/`c29b7c6`）、14.0.0 正式版（`9af188a`）原版完整包、15.0.0-rc1、15.0.0-rc2 完整包及 12.0/13.0/14.0.0/15.0.0-rc1/15.0.0-rc2/15.0.0-rc3 原版合订单文件。已有相同内容就复用。自定义改动、未知旧版、链接、同名脚本冲突或校验错误时停止，保留原件并说明原因。从 14.0.0 完整十六文件包升级时新增 `scripts/evidence_ledger.py`、`scripts/triage_dx.py`、`scripts/lab_panel.py`、`scripts/profile_followup.py` 并更新 `SKILL.md`、四份参考及 `clinical.py`/`tcm.py`/`imaging.py`/`review.py`，保留其余未改动组件。更新前校验二十项，逐文件替换，最后写技能正文。异常会尝试原子回滚，断电或并发写入不保证恢复。失败后先检查文件，不运行未验证的代码。
 
 | 目标文件 | SHA-256，按原始字节 |
 | --- | --- |
-| `SKILL.md` | `cbff021ff52d492dcccbc845fb52663fe812e216be0f3321497ac07eea85402a` |
+| `SKILL.md` | `63a35d53719a3786ffb643b41c64c7e61308e096224984c58a99b20283c6a756` |
 | `references/evidence.md` | `7178fcc0ba0a3d5be9059442087fd47ce7ea2b564abaa82969b746fd003952bb` |
 | `references/wellness.md` | `a2312cd9e92f207a706e187e12ab6ed3776a17dff1cc479450ccd6309fb52652` |
 | `references/medicines.md` | `aebb600f8fca9177f4ef33921cd82275b0d9a654eecf81dcb6bc7192f1e10997` |
 | `references/diagnosis.md` | `dbde6eb2523b890b8fa3e6b0872e135b0cfc1a7ddb83ec93397696aa496b52e6` |
 | `references/imaging.md` | `f7d73d61f5899ccf45ecd1aa851d713ce4dcbb5dd64f10de4ae62b4de2de394a` |
-| `scripts/review.py` | `761519d56d9c14a2f2dd7ab1b699d2b71503bdba0f3f3ef1b595aa95c7331789` |
-| `scripts/profile_followup.py` | `e3d84588e9e639eefce785a02feca4616a22e9cb53ad0e7db3e3dd19bb9bbedd` |
-| `scripts/lab_panel.py` | `3920771b3a2f043d2a303de40102d5addd7777339ec7100c960e2c21eada9763` |
-| `scripts/triage_dx.py` | `cf9ed93032ad120aef0aff6abd09644dc201580e71379882fa93accd29413dac` |
-| `scripts/evidence_ledger.py` | `7f72d58c98c28b22950ff458b89ad489c29275929f5947e2dd356c54f28e687f` |
+| `scripts/review.py` | `6dbe4db30f75f326ee7ed9f055cd1ec05a9d77e2ffb7c62672bc569c708ffec3` |
+| `scripts/profile_followup.py` | `7218e320a1df2cda5e50729ec04ae1359ef4e1543953a2a2806ce9684511b952` |
+| `scripts/lab_panel.py` | `d3f1fdf5971e0a603e5ff8b4607cfc4779851733b972528f2fc4708529f44089` |
+| `scripts/triage_dx.py` | `a82e28cdf3c02f77f2b77cbfa3afc12276ba27cc1768e6850b2df6104f3b56f6` |
+| `scripts/evidence_ledger.py` | `1f5c1c25e731290645f1972cc090be1834f0b13b189c914be30829f025c5725e` |
 | `scripts/dicom_local.py` | `acfe4c69dc131b9086123d69f2faefdc0a07f6ce83b1c5b5351432a0ec813f36` |
-| `scripts/imaging.py` | `2cace626917afb18c288ba848e705a118cdb29eaa0b2395fe2f74bf2a0f6f447` |
+| `scripts/imaging.py` | `0cc4c53b87f6549448f3e69d1b7d471d7d2533f97c27451d292052b78dace4c8` |
 | `scripts/catalog.json.gz` | `a1746231fc64b0d95e8e3fb238cc1fa9673ae85ac15ec2e82ed1091be9a4337b` |
-| `scripts/tcm.py` | `dc6c051a56f9128da04c7c97199a077f9187916aa88207cc239ef95b83b8c60d` |
+| `scripts/tcm.py` | `673bd8d1e80d3d70c739b4695a008b06d4a60d5b843de3e3d1309bb5c34e9dc9` |
 | `scripts/library.py` | `3cdbdbcc039a706e30ddc2c14cb691e6bdfc6fc8b7fd2372f7966b74a1df8883` |
-| `scripts/clinical.py` | `c0a79ad9c5d8d9b2ed34f2feec1914f3a9ccd9c3cefce3dd7bc2bf9ff3ebddd5` |
+| `scripts/clinical.py` | `a0ec918863ba0a3bb67cbe2a4f4fe48d0d2234a2ffb66bd3f4c88a31518f5217` |
 | `scripts/muse_db.py` | `fc6702572cea369ffcbdf5b6e87dc2678bbbd1d6df7d715984776ce37dcaac17` |
 | `scripts/source_check.py` | `0143a1ffa4b7df9f67321079fe239be46a20805e70c14b3a1e1bc45d9d2be993` |
 | `scripts/hk_registry.py` | `83684362dc47f3721dda85afb54ea4e9e940d450a147225493f0e4a2b5959491` |
 
-**手动初装（本地候选 ZIP）**　本地构建命令为 `python3 -I -B -X utf8 install.py --pack <OUT>/muse-health-15.0.0-rc2.zip`。本次构建的二十文件候选 ZIP SHA-256 为 `3caf0b789338977964fae8e30aab086f36673bd312513be9699972da21023546`（2,909,220 字节）。先核摘要和清单，仅解压到空的独立目录，避免重复嵌套 `muse-health`。核对二十项后按宿主支持的方式导入，不能覆盖已有目录。不要上传整个源码仓库。
+**手动初装（本地候选 ZIP）**　本地构建命令为 `python3 -I -B -X utf8 install.py --pack <OUT>/muse-health-15.0.0-rc3.zip`。本次构建的二十文件候选 ZIP SHA-256 为 `efe50d438228e55cf19cbd26c8609b73816b843362f371e2bfd9effcdfda6314`（2,923,848 字节）。先核摘要和清单，仅解压到空的独立目录，避免重复嵌套 `muse-health`。核对二十项后按宿主支持的方式导入，不能覆盖已有目录。不要上传整个源码仓库。
 
 ## 可选隔离 DICOM 扩展环境（非核心依赖）
 
@@ -58,13 +58,13 @@ python3 -m venv "$VENV"
 
 ## 仅使用技能正文（单文件降级版）
 
-仓库内 `SKILL.md` 是模块入口，不能单独覆盖旧版。仅支持单文件时用本地构建的 `muse-health-15.0.0-rc2-standalone.md`（构建命令 `python3 -I -B -X utf8 bench/manual.py <OUT>/muse-health-15.0.0-rc2-standalone.md`，155,908 字节），校验 SHA-256 `246eb5748c6687c40a7c5663e97d315c137cfc424413e35249b80b581e88c914`、YAML 头的 `name: muse-health`、中文描述、“何时调用随附的数据库查询”和末行版本校验词（`文件末行 · muse-health 15.0.0-rc2 · 校验词「博闻明辨」`）。无哈希能力时只在本次对话使用完整文本，注明未验证哈希。单文件走内嵌八步手工对账与原文网页核查，绝不能报告脚本已接入、已保存档案或已设置提醒。
+仓库内 `SKILL.md` 是模块入口，不能单独覆盖旧版。仅支持单文件时，读取同一提交的 [合订单文件](dist/muse-health.md)，也可以使用内容完全相同的本地构建文件 `muse-health-15.0.0-rc3-standalone.md`（构建命令 `python3 -I -B -X utf8 bench/manual.py <OUT>/muse-health-15.0.0-rc3-standalone.md`，157,851 字节），校验 SHA-256 `293bbcbf13f854bcf893ae06a4a56a4bdb88300f0b7ef3737acfba0fbf26e13c`、YAML 头的 `name: muse-health`、中文描述、“何时调用随附的数据库查询”和末行版本校验词（`文件末行 · muse-health 15.0.0-rc3 · 校验词「明辨慎行」`）。无哈希能力时只在本次对话使用完整文本，注明未验证哈希。单文件走内嵌八步手工对账与原文网页核查，绝不能报告脚本已接入、已保存档案或已设置提醒。
 
 前序原版单文件摘要保留于 `install.py` 的 `PREVIOUS` 清单，包括 `14.0.0`（`ab3464b8a3d4068f27c490338b274b94151e712ba349115b0a5570938af36c8d`）、`14.0.0-rc3`、`13.0`、`12.0`、`11.0`、`10.0`、`9.0`、`5.0` 等，用于安全升级校验。
 
 ## 验收
 
-- 从目标位置回读技能正文，按末尾要求做“健康助手自检”，核对末行 `15.0.0-rc2` 与校验词「博闻明辨」。保留三行，注明安装方式、回读与注册情况。没有跨对话实际记录，写“自动调用未验证”。
+- 从目标位置回读技能正文，按末尾要求做“健康助手自检”，核对末行 `15.0.0-rc3` 与校验词「明辨慎行」。保留三行，注明安装方式、回读与注册情况。没有跨对话实际记录，写“自动调用未验证”。
 - 用户允许联网时另做“数据库自检”：
 
 ```sh

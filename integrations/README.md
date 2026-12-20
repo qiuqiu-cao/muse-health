@@ -2,7 +2,15 @@
 
 [完整版安装](../SETUP.md)包括技能入口、五份按需资料、三个公开来源查询文件、九个纯标准库离线核心脚本、一个可选隔离环境扩展（`dicom_local.py`）和一份压缩索引（`catalog.json.gz`），共 **20 个受管文件**。核心二十文件只用 Python 3.10+ 标准库，无需第三方包、MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的隔离 DICOM、MCP 和离线快照命令仅供用户/维护者按需启用。
 
-## 15.0.0-rc2 新增离线核心模块与统一对账扩展
+## RC3 输入契约
+
+`triage_dx.py catalog` 提供各主诉的危险标识。未评估时省略 `red_flags_present`，无相关危险须经确认后传空列表。正向标识可触发急症，完整病史仍须由宿主核对。危险标识被放入 `known_facts` 的键或值也会交叉检查。缺少鉴别问题会暂缓分流结论。确切短语范围参见 [头痛](https://www.nhs.uk/symptoms/headaches/)和[呼吸困难](https://www.nhs.uk/symptoms/shortness-of-breath/)的急症段落。
+
+`clinical.py schema` 列出 `otc_targets` 与示例。仅比较已由宿主核实的普通成人通用名，`age_group=adult`，`pregnancy_status=no|not_applicable`，显式给出 `allergies`、`contraindications`、`current_meds`。驾驶或机械任务还要 `first_dose` 与 `sleep_deprived`。未确认不能填否。指向用途的链接见 `indication_source`，工作警觉参考见 `source`。前者限成人用途范围，后者不证明剂量或比较优效。头痛、牙痛、发热、过敏性鼻炎、感冒鼻塞以外的请求交由人工核对。50 项警觉档案不能替代适应证。即使 `direct_head_to_head_evidence=true` 也不自动排名。说明书核对和个体评估仍需另做。
+
+`diet_guide` 必须明确填写 `allergies`、`comorbidities`、`diet_habits` 与 `has_professional_diet_plan` 才有机会生成具体餐食提示。未通过时 `advice_contract` 为空，`safe_swaps` 保留空列表，避免旧客户端读回不适用的替换项。对多模块问题请读取 `review.py reconcile` 的最终状态。
+
+## 15.0.0-rc3 新增离线核心模块与统一对账扩展
 
 - **[evidence_ledger.py](evidence_ledger.py)**（纯标准库，上限 64 KiB，零联网零落盘）：模式 `catalog`、`lookup`、`validate`、`runtime_status`。内置 65 条经核对公开权威来源（60 条已核全文、5 条待核全文、0 条专业复核），强制执行 5 项独立证据状态与 7 层独立运行状态非自动外推约束，阻断撤稿/待审条目放行及动物/体外/传统使用冒充人体临床疗效。
 - **[triage_dx.py](triage_dx.py)**（纯标准库，上限 64 KiB，零联网零落盘）：模式 `catalog`、`assess`。覆盖 20 类常见主诉、12 项专科转诊边界与 8 类特殊人群修正规则；优先利用已给信息，非紧急首轮最多 1–3 句注明如何改变行动的区分问诊；禁止生成未校准概率、置信分数或按命中数排名疾病；低风险直接给自我照护不过度转诊。

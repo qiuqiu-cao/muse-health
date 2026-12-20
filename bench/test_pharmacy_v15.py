@@ -142,6 +142,7 @@ class TestPharmacyV15(unittest.TestCase):
         #    fexofenadine & loratadine eligible with all 9 axes, NO forced ranking, NO zero-drowsiness guarantee!
         cmp_ok = cl.compare_otc(dict(
             safety="clear", medication_needed="yes", symptom="过敏性鼻炎",
+            allergies=[], contraindications=[], age_group="adult", pregnancy_status="no",
             candidates=["chlorpheniramine", "cetirizine", "fexofenadine", "loratadine"],
             current_meds=[], tasks=["meeting_or_speech", "driving"],
             first_dose=True, sleep_deprived=False, demands_zero_drowsiness_guarantee=True,
@@ -183,11 +184,13 @@ class TestPharmacyV15(unittest.TestCase):
         # P0-4a: ephedra & Rx drugs (colchicine/amoxicillin/metformin) MUST NEVER pass compare_otc
         rx_out = cl.compare_otc(dict(
             safety="clear", medication_needed="yes", symptom="鼻塞",
+            allergies=[], contraindications=[], age_group="adult", pregnancy_status="no",
             candidates=["ephedra", "colchicine", "amoxicillin", "fexofenadine"],
             current_meds=[], tasks=["deep_focus"],
         ))
-        self.assertEqual([x["ingredient"] for x in rx_out["eligible_candidates"]], ["fexofenadine"])
+        self.assertEqual(rx_out["eligible_candidates"], [])  # isolated congestion gives no allergy indication
         ex_map = {x["ingredient"]: x["reasons"] for x in rx_out["excluded_candidates"]}
+        self.assertIn("indication_unverified", ex_map["fexofenadine"])
         self.assertIn("banned_or_prescription_only_not_otc", ex_map["ephedra"])
         self.assertIn("banned_or_prescription_only_not_otc", ex_map["colchicine"])
         self.assertIn("banned_or_prescription_only_not_otc", ex_map["amoxicillin"])
@@ -196,6 +199,7 @@ class TestPharmacyV15(unittest.TestCase):
         # AND unmapped free-text contraindication fails closed!
         nsaid_out = cl.compare_otc(dict(
             safety="clear", medication_needed="yes", symptom="头痛",
+            allergies=[], age_group="adult", pregnancy_status="no",
             candidates=["naproxen", "diclofenac", "acetaminophen"],
             current_meds=[], tasks=["deep_focus"], contraindications=["gi_ulcer"],
         ))

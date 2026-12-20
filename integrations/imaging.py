@@ -10,7 +10,7 @@ import json
 import re
 import sys
 
-VERSION = "15.0.0-rc2"
+VERSION = "15.0.0-rc3"
 LIMIT_BYTES = 65536
 
 GOALS = ("imaging", "medication", "general_info", "diagnosis", "lab", "triage", "tcm", "lifestyle_only", "summary_only")

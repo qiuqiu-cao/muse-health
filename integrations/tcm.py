@@ -2,7 +2,7 @@
 import json
 import sys
 
-VERSION = "15.0.0-rc2"
+VERSION = "15.0.0-rc3"
 NCCIH = "https://www.nccih.nih.gov/health/"
 MSK = "https://www.mskcc.org/cancer-care/integrative-medicine/herbs/"
 NHS = "https://www.nhs.uk/medicines/"
@@ -1143,15 +1143,14 @@ NHC_EIGHT_DIET_GUIDES = {
     ),
 }
 
-FOOD_SWAPS = {
-    "soy": ("大豆/豆腐过敏或忌口", "非素食可选清蒸鱼/鸡胸/蛋；素食且无坚果/麸质过敏可选燕麦/藜麦/鹰嘴豆（按肾钾及痛风医嘱核对）"),
-    "egg": ("蛋类过敏", "素食改用耐受豆制品/低脂乳（若无乳敏）；非素食改用去皮禽肉/鱼肉"),
-    "dairy": ("乳制品过敏或乳糖不耐", "改用无糖强化豆浆/无乳糖奶（核大豆过敏及肾磷限制）"),
-    "seafood": ("海鲜/贝类过敏或高尿酸限制", "改用去皮鸡胸肉、嫩豆腐或低脂乳类"),
-    "peanut_tree_nut": ("坚果/花生过敏", "避开含花生酱/坚果碎外卖与零食，选用清蒸/白灼菜品并核交叉接触"),
-    "gluten": ("麸质不耐/乳糜泻", "主食由面条/馒头替换为大米、糙米、小米或玉米（核血糖与肾钾要求）"),
-    "vegetarian": ("素食偏好", "排除肉禽海鲜，优先核清耐受的优质植物蛋白来源（如无豆敏用豆腐/豆干，有豆敏则须营养师个体化配蛋白）"),
-}
+def restrict_meals(result, reason):
+    """Withdraw food examples across all display fields, including nested advice."""
+    if result["state"] == "diet_guide_applicable":
+        result.update(state="caution_with_comorbidity_limits", action=reason)
+    result.update(safe_swaps=[], region_note=None, practical_meal_guidance=reason,
+                  core_principles=[], budget_note=None, advice_contract=None)
+    return result
+
 
 REGION_NOTES = {
     "华北": "减少腌菜与重酱卤，外出面食优先清汤配足量烫绿叶菜。",
@@ -1185,7 +1184,10 @@ def diet_guide(x):
     budget = x.get("budget", "flexible")
     meal_mode = x.get("meal_mode", "mixed")
     has_plan = x.get("has_professional_diet_plan", False)
-    require(type(comorbs) is list and type(allergies) is list and type(habits) is list and type(has_plan) is bool)
+    require(type(has_plan) is bool and all(
+        type(items) is list and len(items) <= 32
+        and all(type(v) is str and 0 < len(v.strip()) <= 80 for v in items)
+        for items in (comorbs, allergies, habits)))
     require(budget in ("low", "medium", "flexible"))
     require(meal_mode in ("home", "takeout", "meal_prep", "canteen", "mixed"))
     require(region is None or region in REGION_NOTES)
@@ -1221,19 +1223,18 @@ def diet_guide(x):
             caution_notes.append(f"存在合并症（{c}）：通用食养原则须与该病专科/营养医嘱逐项核对，不冲突方可采纳。")
 
     excluded = []
-    swaps = []
     remaining_limits = []
-    habit_set = {str(h).strip().casefold() for h in habits}
-    allergy_set = {str(a).strip().casefold() for a in allergies}
-    if "vegetarian" in habit_set:
+    habit_set = {h.strip().casefold() for h in habits}
+    allergy_set = {a.strip().casefold() for a in allergies}
+    if any(k not in x for k in ("allergies", "diet_habits", "comorbidities", "has_professional_diet_plan")):
+        remaining_limits.append("请确认食物过敏、忌口、合并症和既有饮食医嘱，未核实不能填无。")
+    if habit_set:
+        remaining_limits.append("按个人忌口逐一核对食材与加工配料，保留已确认可吃的餐食。")
+    if "vegetarian" in habit_set or "素食" in habit_set:
         excluded.append("畜禽肉、鱼虾贝类及动物内脏/浓肉汤")
-        swaps.append(dict(trigger="vegetarian", detail=FOOD_SWAPS["vegetarian"][1]))
-    for al in sorted(allergy_set):
-        excluded.append(f"过敏原：{al}")
-        if al in FOOD_SWAPS:
-            swaps.append(dict(trigger=al, detail=FOOD_SWAPS[al][1]))
-        else:
-            remaining_limits.append(f"未知替换表的过敏原（{al}）：点餐/备餐前须逐项核配料表与交叉接触。")
+    if allergy_set:
+        excluded.extend(f"过敏原：{al}" for al in sorted(allergy_set))
+        remaining_limits.append("须核配料、交叉接触和替代品的全部过敏原，不自动替换。")
 
     # Special compound intersection guard: vegetarian + soy allergy + CKD/gout/diabetes -> high nutrition constraint!
     if "vegetarian" in habit_set and ("soy" in allergy_set or "egg" in allergy_set):
@@ -1245,7 +1246,7 @@ def diet_guide(x):
         remaining_limits.append("注：官网直连受 WAF 412 限制，本项仅基于官方发布页与核心原则核验，具体带量食谱与证型页码待本地官方 PDF 核实。")
 
     practical = {
-        "takeout": "外卖优先选清蒸/白灼/少油快炒，备注酱料另放、不加糖、主食减半或换杂粮；避开不明浓汤与反复油炸菜。",
+        "takeout": "外卖优先选清蒸/白灼/少油快炒，备注酱料另放、不加糖、主食份量按已有医嘱；避开不明浓汤与反复油炸菜。",
         "meal_prep": "周末提前分装耐受主食、安全蛋白与焯水/清炒熟蔬菜（按预算优先应季平价本土菜，如白菜/萝卜/豆腐/鸡胸）。",
         "canteen": "食堂先装半盘熟蔬菜，再挑一份非油炸蛋白与适量主食，控汤油。",
         "home": "家常烹饪使用控油壶/限盐勺，按“先菜、再蛋白、后主食”顺序进餐。",
@@ -1262,12 +1263,12 @@ def diet_guide(x):
         action = "您已有医生或临床营养师制定的个体饮食方案，请继续按原方案执行并记录耐受与执行困难，不另行改写食材或份量。"
     elif gkey == "adult_ckd" or caution_notes or remaining_limits or not g["full_text_verified"]:
         state = "caution_with_comorbidity_limits"
-        action = "存在合并症/未知过敏原/营养收窄或官方全文待逐页核验限制；请严格遵循专科或临床营养师方案并保留安全耐受家常餐。"
+        action = "请先确认过敏、忌口、合并症、饮食医嘱及指南适用条件。暂不调整餐食或份量。"
     else:
         state = "diet_guide_applicable"
         action = f"可参照《{g['title']}》核心原则做温和日常饮食微调，同时严格避开您的过敏原与不耐受食物。"
 
-    return dict(
+    result = dict(
         state=state,
         guide=gkey,
         title=g["title"],
@@ -1277,7 +1278,7 @@ def diet_guide(x):
         action=action,
         core_principles=g["core_principles"],
         excluded_ingredients=list(dict.fromkeys(excluded)),
-        safe_swaps=swaps,
+        safe_swaps=[],
         comorbidity_cautions=caution_notes,
         region_note=REGION_NOTES.get(region),
         practical_meal_guidance=practical,
@@ -1294,6 +1295,9 @@ def diet_guide(x):
             fallback="合并症或过敏复杂时先保留当前已证实耐受的安全家常餐，待营养师面诊核定。",
         ),
     )
+    if state != "diet_guide_applicable":
+        return restrict_meals(result, action)
+    return result
 
 
 PRACTICES_V15 = {

@@ -23,27 +23,27 @@ FILES = {
     "scripts/muse_db.py": ("integrations/muse_db.py",
                            "fc6702572cea369ffcbdf5b6e87dc2678bbbd1d6df7d715984776ce37dcaac17"),
     "scripts/clinical.py": ("integrations/clinical.py",
-                            "c0a79ad9c5d8d9b2ed34f2feec1914f3a9ccd9c3cefce3dd7bc2bf9ff3ebddd5"),
+                            "a0ec918863ba0a3bb67cbe2a4f4fe48d0d2234a2ffb66bd3f4c88a31518f5217"),
     "scripts/library.py": ("integrations/library.py",
                            "3cdbdbcc039a706e30ddc2c14cb691e6bdfc6fc8b7fd2372f7966b74a1df8883"),
     "scripts/tcm.py": ("integrations/tcm.py",
-                       "dc6c051a56f9128da04c7c97199a077f9187916aa88207cc239ef95b83b8c60d"),
+                       "673bd8d1e80d3d70c739b4695a008b06d4a60d5b843de3e3d1309bb5c34e9dc9"),
     "scripts/catalog.json.gz": ("integrations/catalog.json.gz",
                                 "a1746231fc64b0d95e8e3fb238cc1fa9673ae85ac15ec2e82ed1091be9a4337b"),
     "scripts/imaging.py": ("integrations/imaging.py",
-                           "2cace626917afb18c288ba848e705a118cdb29eaa0b2395fe2f74bf2a0f6f447"),
+                           "0cc4c53b87f6549448f3e69d1b7d471d7d2533f97c27451d292052b78dace4c8"),
     "scripts/dicom_local.py": ("integrations/dicom_local.py",
                                "acfe4c69dc131b9086123d69f2faefdc0a07f6ce83b1c5b5351432a0ec813f36"),
     "scripts/evidence_ledger.py": ("integrations/evidence_ledger.py",
-                                   "7f72d58c98c28b22950ff458b89ad489c29275929f5947e2dd356c54f28e687f"),
+                                   "1f5c1c25e731290645f1972cc090be1834f0b13b189c914be30829f025c5725e"),
     "scripts/triage_dx.py": ("integrations/triage_dx.py",
-                             "cf9ed93032ad120aef0aff6abd09644dc201580e71379882fa93accd29413dac"),
+                             "a82e28cdf3c02f77f2b77cbfa3afc12276ba27cc1768e6850b2df6104f3b56f6"),
     "scripts/lab_panel.py": ("integrations/lab_panel.py",
-                             "3920771b3a2f043d2a303de40102d5addd7777339ec7100c960e2c21eada9763"),
+                             "d3f1fdf5971e0a603e5ff8b4607cfc4779851733b972528f2fc4708529f44089"),
     "scripts/profile_followup.py": ("integrations/profile_followup.py",
-                                    "e3d84588e9e639eefce785a02feca4616a22e9cb53ad0e7db3e3dd19bb9bbedd"),
+                                    "7218e320a1df2cda5e50729ec04ae1359ef4e1543953a2a2806ce9684511b952"),
     "scripts/review.py": ("integrations/review.py",
-                          "761519d56d9c14a2f2dd7ab1b699d2b71503bdba0f3f3ef1b595aa95c7331789"),
+                          "6dbe4db30f75f326ee7ed9f055cd1ec05a9d77e2ffb7c62672bc569c708ffec3"),
     "references/diagnosis.md": ("skills/muse-health/references/diagnosis.md",
                                 "dbde6eb2523b890b8fa3e6b0872e135b0cfc1a7ddb83ec93397696aa496b52e6"),
     "references/imaging.md": ("skills/muse-health/references/imaging.md",
@@ -55,19 +55,19 @@ FILES = {
     "references/evidence.md": ("skills/muse-health/references/evidence.md",
                                "7178fcc0ba0a3d5be9059442087fd47ce7ea2b564abaa82969b746fd003952bb"),
     "SKILL.md": ("skills/muse-health/SKILL.md",
-                 "cbff021ff52d492dcccbc845fb52663fe812e216be0f3321497ac07eea85402a"),
+                 "63a35d53719a3786ffb643b41c64c7e61308e096224984c58a99b20283c6a756"),
 }
 KNOWN_SCRIPTS = {
-    "scripts/profile_followup.py": {"7c5b8c3f17bd5c8f434a46c71eb32acdbbe6091e3fcc1d81e1ce04665a704354"},
-    "scripts/lab_panel.py": {"d3342c7b61a1d9faaac51fdc10296c543a4be28b369482966665150ab2b3007d"},
-    "scripts/triage_dx.py": {"0416784a42be39057eca2066e795bc8e79297aaaa1b95d3ba77f55bba9681db9"},
-    "scripts/evidence_ledger.py": {"1d9996bb56be1c7218ef3e7fcef04062965b2849a29edae9ed120d9fad660454"},
+    "scripts/profile_followup.py": {"e3d84588e9e639eefce785a02feca4616a22e9cb53ad0e7db3e3dd19bb9bbedd", "7c5b8c3f17bd5c8f434a46c71eb32acdbbe6091e3fcc1d81e1ce04665a704354"},
+    "scripts/lab_panel.py": {"3920771b3a2f043d2a303de40102d5addd7777339ec7100c960e2c21eada9763", "d3342c7b61a1d9faaac51fdc10296c543a4be28b369482966665150ab2b3007d"},
+    "scripts/triage_dx.py": {"cf9ed93032ad120aef0aff6abd09644dc201580e71379882fa93accd29413dac", "0416784a42be39057eca2066e795bc8e79297aaaa1b95d3ba77f55bba9681db9"},
+    "scripts/evidence_ledger.py": {"7f72d58c98c28b22950ff458b89ad489c29275929f5947e2dd356c54f28e687f", "1d9996bb56be1c7218ef3e7fcef04062965b2849a29edae9ed120d9fad660454"},
     "scripts/library.py": {"1e8d82354f9cbf634bc5e424ab62271ed0f3547c7ec6b429f8f694d50ad39002", "ab847f70e8157d4cfef7ecb7b44e1185973d347c94a637196044dce48d807e5f"},
-    "scripts/clinical.py": {"0f5bbf4eb02a8debb7be3189d930e92dcce9fc71b7b0ea3eb5548cc015dceaa2", "73aa53dc59eb4348549eca8cbd482c9285c46d13198d5dba1d37833fc0f97a4e", "a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf", "249e1cd73e9ad17cfec981cc89c734b79c9551b9905b4439c977dbb7862abfcb", "01a8ea975434d769d0f280b372914f5c9f062b50e0d54234060eeb0d13adb6d0"},
+    "scripts/clinical.py": {"c0a79ad9c5d8d9b2ed34f2feec1914f3a9ccd9c3cefce3dd7bc2bf9ff3ebddd5", "0f5bbf4eb02a8debb7be3189d930e92dcce9fc71b7b0ea3eb5548cc015dceaa2", "73aa53dc59eb4348549eca8cbd482c9285c46d13198d5dba1d37833fc0f97a4e", "a04895550251481b1b1184cd76ae09fdced5ed81fb6aed063250063d78c0ecdf", "249e1cd73e9ad17cfec981cc89c734b79c9551b9905b4439c977dbb7862abfcb", "01a8ea975434d769d0f280b372914f5c9f062b50e0d54234060eeb0d13adb6d0"},
     "scripts/muse_db.py": {"112f1f5deb51f681ae7136d536c0094d2139171cb8d49fb578e1de3501bac1bf", "b4c04111a40d1da805a84090964561bbc9e1cd1e7070a6f2541a3b16d698822f", "9757e26fceb865c5f381482385ee551a2635cf5b8ea29c3c9730dcc2bb6defd7"},
-    "scripts/tcm.py": {"753bb9eca489419f678ad2a32e6460c8f889fc3b58ab877791a6b006eaffe6c9", "fb31f64ffd665a3a3b6167e910dd1e0095a9679955cf2cf60a93868d7612a7df", "bc53d0e89fbc0d7c40c7050fc8f40004b37fc257583ab2eaf9670d7a0b7905de"},
-    "scripts/review.py": {"ce0ee10c675884c5f9b6e7a677e5e41dd478a2306c7a517558e9281ca136b8d6", "0c3c85a1667866bc83e2be1b465dce39c9e2674b0826f9ede01cc05ff5e702d6", "da58d0b703f6649070af95d80b3bf7cfc4111c4e866d7898034af74d0cb7c98f", "6efee0f50a59019914979393182be0ad102a8744f1f67c72472c26735d179503", "d314651d89b9dde635fd0e4f6599a80203f2f41a5807a799c704ca57fcf835da", "7458e8660375bf1806a296d86467e851b84ab132d77afc7dcfda5940a5be2779", "d9fd551463b73d4f1a994e931f9de08e563881e78cf67533badbbf2f134c03f7", "c67c251e3656dd84ea8e42559b71dbb3eea3162344be8263b430e493e77a8fd0"},
-    "scripts/imaging.py": {"6361362d1ff2eb4ebca6329ebc525e2be72d85a416dc2b78e119044661c41e39", "fcef3a8df837f431709e581fd4d69a689bf8044bd9fb4f49a1feb064c5928434", "7eb344237f74e94d7c83615755e08caeb454a91bd6d70509368a01dd12470fc3", "668402d4b68754fa6bcd0275834e6f7c731289de0981f6d2dd560dbde0ba1ac3", "0de8c0566befd811ecd64abdeb6bafa9e127bfb9fc8eff3be5f9a39a2d0f86aa"},
+    "scripts/tcm.py": {"dc6c051a56f9128da04c7c97199a077f9187916aa88207cc239ef95b83b8c60d", "753bb9eca489419f678ad2a32e6460c8f889fc3b58ab877791a6b006eaffe6c9", "fb31f64ffd665a3a3b6167e910dd1e0095a9679955cf2cf60a93868d7612a7df", "bc53d0e89fbc0d7c40c7050fc8f40004b37fc257583ab2eaf9670d7a0b7905de"},
+    "scripts/review.py": {"761519d56d9c14a2f2dd7ab1b699d2b71503bdba0f3f3ef1b595aa95c7331789", "ce0ee10c675884c5f9b6e7a677e5e41dd478a2306c7a517558e9281ca136b8d6", "0c3c85a1667866bc83e2be1b465dce39c9e2674b0826f9ede01cc05ff5e702d6", "da58d0b703f6649070af95d80b3bf7cfc4111c4e866d7898034af74d0cb7c98f", "6efee0f50a59019914979393182be0ad102a8744f1f67c72472c26735d179503", "d314651d89b9dde635fd0e4f6599a80203f2f41a5807a799c704ca57fcf835da", "7458e8660375bf1806a296d86467e851b84ab132d77afc7dcfda5940a5be2779", "d9fd551463b73d4f1a994e931f9de08e563881e78cf67533badbbf2f134c03f7", "c67c251e3656dd84ea8e42559b71dbb3eea3162344be8263b430e493e77a8fd0"},
+    "scripts/imaging.py": {"2cace626917afb18c288ba848e705a118cdb29eaa0b2395fe2f74bf2a0f6f447", "6361362d1ff2eb4ebca6329ebc525e2be72d85a416dc2b78e119044661c41e39", "fcef3a8df837f431709e581fd4d69a689bf8044bd9fb4f49a1feb064c5928434", "7eb344237f74e94d7c83615755e08caeb454a91bd6d70509368a01dd12470fc3", "668402d4b68754fa6bcd0275834e6f7c731289de0981f6d2dd560dbde0ba1ac3", "0de8c0566befd811ecd64abdeb6bafa9e127bfb9fc8eff3be5f9a39a2d0f86aa"},
     "scripts/dicom_local.py": {"c5fd74169fc81a1fbe273f8dc3cade363804dfb33d5200f494343f36c4160bfd", "acfe4c69dc131b9086123d69f2faefdc0a07f6ce83b1c5b5351432a0ec813f36"},
     "references/diagnosis.md": {"bd36ce47719f1624442638e31c4f935c6d6f2dca9cee37c75ac08a17b919f404", "f680569748fd9f6db4c409d8d5da8417bb2ea939eef368611b755a45dfb1a2b4", "94e057fb3285108077b9b62af8b2bc22ff0f9067f4304ac03555be6d763b83cb", "2159ca31bcd79a02bc4528cbf5fcabeaefecfeda0d1e3a016b69b37856cfa41b"},
     "references/imaging.md": {"cfaa31e9088da366485b9960d213ba2501dee1be1370eca72a70da06b49faf0b", "aae3ce24422bfdff30d0024bc69542080ae69881fbb8b72724a5f8d43716ef99", "7fb090c760f8fc5d12ddf8abcd54bfc437a9640f6042afb3729185fa7af1e5f2", "f94f194668409b77b0794f6d78b127d70f3427250e12217f1f90f08fc61c7b30"},
@@ -76,6 +76,8 @@ KNOWN_SCRIPTS = {
     "references/evidence.md": {"d752a676061fd795a320b6de8c8989583662ce71d4be0f4563d1cf6960e3264f", "ed3fb8201ce235c247ada4197367845e74534a89cc97b39227342cb48d9c8065", "d7afe10792b228fabf2e54332a3418c99669546de6989a9e10c7281addfe786f", "385f72e94daf09f9b0083a1ae8eb6c862e7a9139c8d9001e4cfaf58be58d9679", "c2a4a8cb63d469b305247f10fa780f763eb7414d67eda5b5fec638437d42698f", "4e681eace577c5d07c5215717f00b7c5351d24350c8a90a7885726ba1a1d29f9", "87f84a41cd90a3f8fcf13f590d3c0b7f5c91c8933c93ce3c2fad7b22994bc519", "aec3a80e8236702de3d18af20c06313340fd7f0306215e6e5c60aaea76c4f51e"},
 }
 PREVIOUS = {
+    "293bbcbf13f854bcf893ae06a4a56a4bdb88300f0b7ef3737acfba0fbf26e13c",  # 15.0.0-rc3 text-only
+    "cbff021ff52d492dcccbc845fb52663fe812e216be0f3321497ac07eea85402a",  # 15.0.0-rc2 modular
     "246eb5748c6687c40a7c5663e97d315c137cfc424413e35249b80b581e88c914",  # 15.0.0-rc2 text-only
     "79c3eb662b8e9bf437c4bc68043e294b47afb9a8b2f5494b3e20780398287933",  # 15.0.0-rc1 modular
     "40b0080ab939de6a9d723579e1d379868306bcf9e778b6bff233486569afa149",  # 15.0.0-rc1 text-only
@@ -263,7 +265,7 @@ def main():
         verify(opts.target)
     else:
         install(opts.target, local=opts.local, ref=opts.ref or "main", upgrade=opts.upgrade)
-    print("muse-health 15.0.0-rc2 | 20/20 files verified | runtime and network not tested")
+    print("muse-health 15.0.0-rc3 | 20/20 files verified | runtime and network not tested")
 
 
 if __name__ == "__main__":

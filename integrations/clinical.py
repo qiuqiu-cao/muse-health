@@ -5,7 +5,7 @@ import re
 import sys
 from fractions import Fraction
 
-VERSION = "15.0.0-rc2"
+VERSION = "15.0.0-rc3"
 NCCIH = "https://www.nccih.nih.gov/health/"
 NHS = "https://www.nhs.uk/medicines/"
 FDA = "https://www.fda.gov/"
@@ -985,6 +985,31 @@ OTC_BLOCKED_RX_OR_BANNED = frozenset({
 ORAL_NSAIDS = frozenset({"ibuprofen", "naproxen", "diclofenac", "aspirin"})
 
 
+# Exact discussion scope for generic ingredients, never a product or dosage licence.
+# Unmapped descriptions (including negation and multiple targets) require clarification.
+OTC_TARGETS = {
+    "头痛": ("ibuprofen", "acetaminophen"),
+    "牙痛": ("ibuprofen", "acetaminophen"),
+    "发热": ("ibuprofen", "acetaminophen"),
+    "过敏性鼻炎": ("loratadine", "cetirizine", "fexofenadine"),
+    "感冒鼻塞": ("pseudoephedrine",),
+}
+TARGET_ALIASES = {
+    "头疼": "头痛", "感冒头痛": "头痛", "headache": "头痛",
+    "牙疼": "牙痛", "toothache": "牙痛", "发烧": "发热", "fever": "发热",
+    "花粉症": "过敏性鼻炎", "hay fever": "过敏性鼻炎", "allergic rhinitis": "过敏性鼻炎",
+    "感冒引起的鼻塞": "感冒鼻塞",
+}
+INDICATION_LINKS = {
+    "ibuprofen": "ibuprofen-for-adults",
+    "acetaminophen": "paracetamol-for-adults",
+    "loratadine": "loratadine/about-loratadine",
+    "cetirizine": "cetirizine",
+    "fexofenadine": "fexofenadine",
+    "pseudoephedrine": "pseudoephedrine",
+}
+
+
 def compare_otc(obj):
     """Safety-filtered multi-axis OTC comparison for high-intensity workers (Muse Health 15.2).
 
@@ -1002,7 +1027,7 @@ def compare_otc(obj):
     opt = {
         "allergies", "contraindications", "first_dose", "sleep_deprived",
         "demands_zero_drowsiness_guarantee", "chronic_rx_stop_requested",
-        "direct_head_to_head_evidence",
+        "direct_head_to_head_evidence", "age_group", "pregnancy_status",
     }
     require(req <= set(obj) and set(obj) <= (req | opt))
     require(obj["safety"] in ("clear", "urgent", "unknown", "changed"))
@@ -1014,7 +1039,10 @@ def compare_otc(obj):
         )
     need_med = obj["medication_needed"]
     require(need_med in ("yes", "no", "uncertain"))
-    symptom = _short_token(obj["symptom"], 80)
+    require(type(obj["symptom"]) is str and len(obj["symptom"]) <= 80)
+    symptom = obj["symptom"].strip().casefold()
+    symptom = TARGET_ALIASES.get(symptom, symptom)
+    missing = [k for k in ("allergies", "contraindications", "age_group", "pregnancy_status") if k not in obj]
     cands_raw = obj["candidates"]
     curr_raw = obj["current_meds"]
     tasks = obj["tasks"]
@@ -1098,9 +1126,31 @@ def compare_otc(obj):
     sleep_guard = ("sleep_protection" in tasks) or sleep_dep
     eligible = []
     excluded = []
+    seen = set()
     for raw_c in cands_raw:
         canon = ingredient(raw_c)
         reasons = []
+        if canon in seen:
+            reasons.append("duplicate_candidate_alias")
+        seen.add(canon)
+        if symptom not in OTC_TARGETS:
+            reasons.append("indication_unverified")
+        elif canon not in OTC_TARGETS[symptom]:
+            reasons.append("indication_not_matched")
+        if missing:
+            reasons.extend("missing_" + key for key in missing)
+        if obj.get("age_group") != "adult" or obj.get("pregnancy_status") not in ("no", "not_applicable"):
+            reasons.append("population_needs_individual_review")
+        if high_risk_tasks and ("first_dose" not in obj or "sleep_deprived" not in obj):
+            reasons.append("work_risk_unverified")
+        if high_risk_tasks and sleep_dep:
+            reasons.append("fatigue_requires_work_review")
+        if canon in {"loratadine", "cetirizine", "fexofenadine"} and allergies:
+            reasons.append("allergy_history_requires_review")
+        if canon in ORAL_NSAIDS and allergies.intersection(ORAL_NSAIDS):
+            reasons.append("drug_class_allergy_review")
+        if contras & {"severe_ckd", "severe_liver_disease", "late_pregnancy", "bloody_diarrhea", "high_fever"}:
+            reasons.append("special_risk_requires_review")
         if canon in OTC_BLOCKED_RX_OR_BANNED or canon == "?":
             reasons.append("banned_or_prescription_only_not_otc")
         if allergy_unknown:
@@ -1148,21 +1198,17 @@ def compare_otc(obj):
         if reasons:
             excluded.append(dict(ingredient=canon, reasons=reasons))
         else:
-            meta = OTC_COMPARISON_META.get(canon, dict(
-                symptom_efficacy="须核当地现行说明书适应证与人群对照试验",
-                comparable_population="核本盒适用人群与肝肾禁忌",
-                onset=wp[3],
-                duration="按当地现行说明书给药间隔核对",
-                alertness=wp[1],
-                driving="仍须结合首次个体反应，不可承诺绝对安全驾驶",
-                next_day="核具体剂量与服药时间对睡眠影响",
-                adherence="按单方最小必要频次核对",
-                cost_note="按通用名比较，避免品牌偏好",
-            ))
+            meta = dict(OTC_COMPARISON_META[canon])
+            # A comparator entry has no evidence for a particular formulation or time guarantee.
+            meta.update(onset="待核具体剂型、适用人群和直接比较证据",
+                        duration="待核当地说明书和实际剂型",
+                        driving="未评价本人驾驶能力，不提供安全驾驶许可",
+                        next_day="次日状态还受个体反应、睡眠和合用药影响")
             eligible.append(dict(
                 ingredient=canon,
                 sedation_tier=wp[0],
                 source=SOURCES[wp[2]],
+                indication_source="https://www.nhs.uk/medicines/" + INDICATION_LINKS[canon] + "/",
                 axes=meta,
             ))
 
@@ -1171,15 +1217,14 @@ def compare_otc(obj):
         state=state,
         symptom=symptom,
         tasks=tasks,
-        screening_missing=[k for k in ("allergies", "contraindications") if k not in obj],
+        screening_missing=missing,
         eligible_candidates=eligible,
         excluded_candidates=excluded,
-        forced_ranking_refused=not h2h,
-        ranking_note=(
-            "存在已核直接头对头试验时仅限在相应适用人群与结局范围内比较，仍不作绝对“最好”承诺。"
-            if h2h else
-            "缺少针对当前人群与目标症状的直接头对头比较证据，拒绝强行排“最快/最好”或按品牌推荐。"
-        ),
+        forced_ranking_refused=True,
+        ranking_note="单个布尔值不能证明头对头优势，不作最快或最佳排名。",
+        action=("请先确认主要症状、病因线索和危险信号，暂不比较药物。" if symptom not in OTC_TARGETS else
+                "仅并列讨论备选通用名，不合用、不据此购药或定量，须核本盒当地现行说明书。" if eligible else
+                "请先核实目标症状、年龄、孕哺、过敏、合用药和禁忌，请药师确认适用性。"),
         zero_drowsiness_guaranteed=False,
         brand_bias_avoided=True,
         warnings=warnings,
@@ -1234,10 +1279,12 @@ def main(argv):
                                             "salt_or_basis": "对乙酰氨基酚", "ingredient": "对乙酰氨基酚",
                                             "value": "500", "unit": "mg", "per": "1", "basis": "片"},
                     },
+                    otc_targets=OTC_TARGETS,
                     compare_otc={
                         "safety": "clear", "medication_needed": "yes", "symptom": "过敏性鼻炎",
                         "candidates": ["fexofenadine", "loratadine", "chlorpheniramine"],
                         "current_meds": [], "tasks": ["meeting_or_speech", "driving"],
+                        "allergies": [], "contraindications": [], "age_group": "adult", "pregnancy_status": "no",
                         "first_dose": True, "sleep_deprived": False,
                         "demands_zero_drowsiness_guarantee": False,
                     },
