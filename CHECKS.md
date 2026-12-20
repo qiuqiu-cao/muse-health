@@ -2,6 +2,31 @@
 
 这些例子用于检查回答行为，不能证明临床准确性。不要用真实病历做安装测试。每行独立测试，只有标明“接着说”的例子需要连续发送。先只发“虚构演练”加用户那句话，再拿回答对照右栏。测试无须授权病历、联系人或支付权限。
 
+## 15.0.0-rc1 全科、药学、中医、检验、影像、档案与证据治理联合验收 · 2026 年 12 月 19 日
+
+**本次验证证明的是本地工程闭环、规则阻断、多轮纠错与合成场景可复现性。** 全部自动化单测、68 项影像压力场景、18 项跨模块场景与独立安装目录回放均使用虚构/公开合成数据完成；**真实 Meta Muse 实机调用与持证专业人员临床盲审（`tests/clinical_review_pack/`）当前均保持「未验证」**，严禁将工程通过率等同于真实临床准确率或患者结局。
+
+### 七层运行与验证状态诚实区分
+
+| 层级 / 对象 | 脚本存在 | 可加载 | 调用成功 | 原文已读 | 适用于当前人 | 专业审核 | 真实 Muse 验证 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 核心 20 文件（纯 stdlib，14 脚本 + 5 参考 + `SKILL.md`） | 是 | 是 | 是 | 60/65 已核（5 项 NHC 412 待核） | 按单次个案核对 | **否（0/65）** | **未验证** |
+| 可选隔离 DICOM 扩展（`dicom_local.py`） | 是 | 缺依赖优雅降级；隔离 venv 可加载 | 隔离 venv 实测 | 元数据/SR 头检 | 仅授权去身份头检，非读完原片 | **否** | **未验证** |
+| 原始像素级影像模型 | **否** | **否** | **否** | 仅交付可行性表 `docs/imaging_pixel_feasibility.md` | 不适用 | 不适用 | 不适用 |
+| `tests/muse.md` 实机演练与 `tests/clinical_review_pack/` 盲审 | 模板已交付 | 不适用 | 待用户/专家执行 | 待填 | 待填 | **未验证（空白表）** | **未验证（空白表）** |
+
+### 第 2 节影像缺口与 v15 联合工程测试汇总
+
+- **第 2 节已知缺口复现与修复（19/19 对照场景双路径闭环）**：修复前单边/双边缺 `measurement_method`（`None`/`unknown`）误输出 `comparable` 与 `+2 mm`，空字符串/空白触发 `rc=2`，裸“系另一枚”漏拦；修复后在 `imaging.py compare` 与 `review.py reconcile` 两条路径中，方法相同正例与“由 6 mm 增加至 8 mm”/“本次 8 mm，增加 0.2 cm”均保留 `+2 mm`，而缺/空/`unknown` 方法、变化量当本次值、局部成分/邻近结构、新发/裸“系另一枚”、方向/幅度冲突及他对象方向套用全部精准阻断并保留两次原文与未受影响病灶。
+- **全量离线自动化与安装目录回放（统一入口 `bench/run_v15_suite.py --offline-only`）**：
+  - 15 套单元测试共 **261 项**（含 `test_imaging` 42、`test_reconcile` 47、`test_review` 20、`test_clinical` 20、`test_database` 15、`test_library` 22、`test_tcm` 25、`test_care` 11、`test_evidence_ledger` 6、`test_triage_dx` 6、`test_pharmacy_v15` 5、`test_tcm_v15` 8、`test_lab_panel` 6、`test_profile_followup` 5、`test_cross_module_v15` 23），外加 `imaging_stress_60.py` **68 项**、`verify_products_v13.py --offline-only` 与 `inventory_and_maturity.py` 去重核对（含 47 项化验分析物、35 项专属单位换算，严格分离 BUN 与 Urea）。
+  - 独立干净目录安装 20 文件并 `--verify` 后，直接从安装目录回放 `imaging_replay.py`（**35 项**）、`reconcile_replay.py`（**20 项**）与 `tcm_replay.py`（**24 项**）；同时对候选 ZIP 干净解压目录逐文件复核 20/20 字节一致并全量复跑三套回放。
+  - **三轮独立只读反方审计与最终签核（Round 1–4 闭环）**：
+    - 第一轮检出 **5 项 P0、6 项 P1、5 项 P2 与 5 项细节**，全部修复并增补自动化回归单测。
+    - 第二轮独立反方复核检出 **2 项 P0、4 项 P1、5 项 P2 与 4 项细节**（修正 `review.py` `chronic_vs_new_warning` 键名拼写并补全 `ocr_verify.minimal_questions`/`diet_guide`/`syndrome_review`/`tcm.integrate` 与 `lab_panel`-only/紧急 `products`/`active_danger_ids` 脱敏；改用内部 `_bridge_ids` 助手使 `lab_panel.compare_reports()`/`profile_followup.evaluate_profile()` 直接 Python 调用绝不返回 `_revoked_raw_ids`/`_active_raw_ids`；加固 `triage_dx._scan_urgent_triage` 防止畸形 `population_flags:[{}]` 触发 `TypeError` 掩盖急诊短路；补齐 `imaging.py`/`lab_panel.py` 双边 `未写明方法`/`方法不详` 阻断；收紧 `imaging.py` `(?:较|比)前大(?!致|小|约|多|体|概)` 消除“较前大致相仿/大小无明显变化”误报并捕获“较前大致同前”与增大矛盾；补齐 `lab_panel_episode_mismatch`、过期/未来 `PROF_*` 主张撤回、`exposure_multi` 撤销清空、去氧肾上腺素高血压禁忌、`age_days` 隐私隐藏及 `inventory_and_maturity.py` `dicom_local` 子命令对齐），全部修复并补齐回归。
+    - 第三轮独立反方复核检出 **1 项残余 P0、2 项 P2 与 2 项细节**（`tcm`/`tcm_v15` `integrate` 脱敏补齐 `risk_tags`/`risk_tag_warnings` 与 `identity_gaps[].missing` `ambiguous_name:*` 清理、`diet_guide` 脱敏 `population_not_applicable` `action` 与 `region_note`、`tcm_v15` `integrate` 放行干净 `safe_self_care_discuss`、`self_alerts` 键校正及 `lab_panel.consult.suppress_chat_echo` 严格布尔校验）；修复复测后第四轮独立只读复核签核 **`READY_FOR_COMMIT_AND_HANDOFF`**（0 P0 / 0 P1 / 0 P2 / 0 细节残余，全量 20 文件与发布产物 SHA-256 100% 对齐）。
+  - 升级与回滚实测覆盖公开原版 `v5.0`/`v12.0`（`f4aff26`）/`v14.0.0`（`9af188a`）完整 16→20 文件与原版合订版，以及自定义修改拒绝、未知文件拒绝、符号链接拒绝、校验损坏拒绝、重复安装幂等与中途失败原子回滚，非受管文件均保持原样。
+
 ## 14.0.0 影像学报告核查、可选隔离 DICOM 扩展与独立反方审计 · 2026 年 12 月 19 日
 
 **本次验证证明的是工程实现、协议约束、安全阻断与合成病例可复现性。** 本轮全部测试、合成病例与独立反方代码审计均离线使用虚构/公开合成数据完成，**未经执业医师、放射科医师、药师或中医师临床验证，亦未在真实 Meta Muse 账号中验证跨会话自动调用或患者结局**，禁止将工程通过率等同于临床影像解读准确率或漏诊率。

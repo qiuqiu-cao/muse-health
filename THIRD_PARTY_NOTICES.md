@@ -1,6 +1,16 @@
-# Third-Party Notices & Open-Source Adaptation Register (Muse Health 14.0)
+# Third-Party Notices & Open-Source Adaptation Register (Muse Health 14.0 / 15.0.0-rc1)
 
-本文件记录 Muse Health 14.0 影像学模块实际核查、获取并适配的开源项目、固定提交号/发行版、文件 SHA-256、许可证条款、复用方式与修改边界。严格区分“参考流程”“改编复用源代码”“调用隔离安装库”与“未接入/未运行”。
+本文件记录 Muse Health 14.0 及 15.0.0-rc1 实际核查、获取并适配的开源项目、权威公开来源、固定提交号/发行版、文件 SHA-256、许可证条款、复用方式与修改边界。严格区分“参考流程”“改编复用源代码”“调用隔离安装库”与“未接入/未运行”。
+
+## 0. v15.0.0-rc1 新增公开医学来源与刻意未引入项（2026-12-19 实测核验）
+
+- **新增零第三方依赖核心脚本**：`integrations/evidence_ledger.py`、`triage_dx.py`、`lab_panel.py`、`profile_followup.py` 及 `bench/source_update_diff.py`、`inventory_and_maturity.py`、`run_v15_suite.py` 均为本项目原创纯 Python 3.10+ 标准库实现，未复制第三方闭源/受限题库或未授权代码。
+- **公开权威来源（均经实测访问并登记于 `integrations/evidence_ledger.py`，共 65 条）**：
+  - 临床与分诊指南：NICE（CG95、NG127、NG143、NG203、NG253 等）、NHS Health A-Z 症状与药物公开页、CDC 临床指导页（均实测 HTTP 200）。
+  - 检验公式与干预文献（经 `integrations/muse_db.py pmid` 实测核验 PubMed XML）：CKD-EPI 2021（Inker 等，NEJM 2021，PMID `34554658`）、Cockcroft-Gault（1976，PMID `1244564`）、IFCC-NGSP HbA1c 主方程（Hoelzel 等，2004，PMID `14709644`，DOI `10.1373/clinchem.2003.024802`）、Friedewald LDL（1972，PMID `4337382`）、生物素干扰甲功免疫检测（PMID `36889777`）。
+  - 治理与数据标准：WHO 2024 多模态大模型伦理与治理指南（实测 HTTP 200）、BMJ 2024 医疗 AI 生命周期评估参考（`bmj-2024-081554`）、Orphadata HPO（CC BY 4.0，实测 HTTP 200）。
+  - 国家卫健委食养指南：2023/2024 全部 8 项指南已登记官方来源；其中 4 项已完成 PDF 逐页核验，另 4 项（儿童青少年生长迟缓、成人肥胖、儿童青少年肥胖、慢性肾脏病）因 `nhc.gov.cn` 返回 HTTP 412 WAF 拦截而诚实标注 `full_text_read=false` 待人工核验全文。
+- **刻意未引入项**：任何像素级医学影像推理模型（TorchXRayVision、MONAI、nnU-Net v2、TotalSegmentator、VLM 直看截图等，详见 `docs/imaging_pixel_feasibility.md`）、NMPA 绕过验证码抓取器、任何第三方收费 API 或私密病历接口。
 
 ## 1. 上游 Skill 与代码（已实际获取并逐项核查）
 

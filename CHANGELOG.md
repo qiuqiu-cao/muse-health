@@ -1,5 +1,46 @@
 # Changelog
 
+## 15.0.0-rc1 (2026-12-19, dev/v15.0.0, 本地开发候选版)
+
+基于公开正式版 `14.0.0`（`9af188a037d192e489d6b44e2d9b7400d245ee3d`）在本地分支 `dev/v15.0.0` 完成全科、药学、中医、检验、影像、档案与证据治理联合升级；校验词更新为「博闻明辨」；由 16 文件扩展为 **20 文件完整包**（14 个脚本 + 5 份按需参考 + `SKILL.md`；核心保持纯 Python 3.10+ 标准库、零联网、零落盘、`dicom_local.py` 保持隔离可选）并同步生成单文件降级版。
+
+### 第 2 节已知影像缺口闭环（`integrations/imaging.py`）
+- 修复单边或双边缺失、空字符串、空白或 `unknown`/`未提及` `measurement_method` 时仍返回 `comparable` 与净差值的缺陷：现规范化为空并阻断为 `not_comparable`、`diff_mm=None`、`state="hold"`，上报 `measurement_method_missing_or_unknown` 缺项并保留双方原句 `cited_text`（隐私模式下自动脱敏）。
+- 修复裸“系另一枚”/“为另一枚”/“属另一处”/“非前片所示”实体配对遗漏，并同步保持双侧病灶选择性隔离（仅阻断受影响侧，保留未受影响侧可比）。
+- 拆分原文方向/幅度矛盾检测，精准报告 `direction_mismatch` 与 `delta_magnitude_mismatch`。
+
+### 15.0 证据管理、能力盘点与测试基础设施
+- 新增 `integrations/evidence_ledger.py`：收录 65 条经核对公开权威来源（60 条已核全文、5 条诚实标待核全文、0 条专业复核），独立管理 5 项证据状态与 7 层运行状态（任何一层绝不自动推断下一层），严禁将动物/体外/传统使用冒充人体临床疗效或将产品身份混淆为疗效。
+- 新增 `bench/source_update_diff.py`：公开资料差异比对、待审清单生成、安全/剂量/人群变更自动降级与 SHA-256 校验回滚（绝不自动升为可信规则）。
+- 新增 `bench/inventory_and_maturity.py`（自动代码内省去重计数与 20 维度成熟度矩阵）与 `bench/run_v15_suite.py`（统一离线/缓存/联网分层测试入口与机读报告）。
+- 新增 `.github/workflows/offline-checks.yml`（仅 `workflow_dispatch` 手动触发、只读权限，运行离线检查）。
+
+### 15.1 全科问诊、急症分诊与诊断推理
+- 新增 `integrations/triage_dx.py`：首批覆盖全部 20 类主诉（胸痛、呼吸困难、心悸、头痛、眩晕、发热、咳嗽、咽痛、腹痛、恶心呕吐、腹泻、便秘、腰背痛、关节痛、乏力、睡眠、皮疹、泌尿症状、水肿、体重改变）、12 项专科转诊边界与 8 类特殊人群修正规则；全部链接 `evidence_ledger` 编号；优先利用已给信息，非紧急首轮最多 1–3 句注明如何改变行动的区分问诊；禁止输出未校准概率、置信分数或按命中数排名；低风险直接给自我照护不过度转诊；配套 6 指标合成评测（固定同义词表与精确匹配分报）。
+
+### 15.2 专业药学、OCR 核验与高强度工作选药
+- 升级 `integrations/clinical.py`：规范成分由 98 扩至 **118** 项（268 别名）、有来源药对由 188 扩至 **228** 组、工作警觉档案由 26 扩至 **50** 项；新增 `ocr_verify`（8 类高危错漏阻断：缺小数点、同名不同浓度、盐基口径、片/袋、儿童每 mL/每 5 mL、缓释/普通、日夜未分拆、境外/非现行说明书替代）与 `compare_otc`（先判是否需药、严禁自停慢病处方、安全前置筛选后 9 轴并列比较、缺直接头对头拒绝强排最快最好并拒绝零困倦保证）；`main()` 补齐 `parse_constant=reject_constant`。
+
+### 15.3 中医九项完整能力
+- 升级 `integrations/tcm.py`（100% 保留原有 7 模式兼容）：产品分级由 5 级扩至 **6 级**（新增 `medicinal_herb`），`integrate` 补齐 **4 条合用路径**（`planned_addition`/`already_using`/`name_corrected`/`product_switched`）、剂量/频次与重复成分检查，规则增至 **78 条**；新增 6 个专项模式（`intake_v15`、`syndrome_review`、`daily_care` 12 场景、`diet_guide` 国家卫健委 2023/2024 全部 8 项指南、`practice_v15` 6 类功法、`review_window` 7/14/28 天按班次去混淆复盘）及统一 9 项建议契约。
+
+### 15.4 检验医学、医学影像与像素可行性边界
+- 新增 `integrations/lab_panel.py`：覆盖 10 类核心化验面板（47 项分析物、35 项分项目专属精确单位换算，严格分离 BUN `÷2.801` 与 Urea `÷6.006`）、5 项独立参照核对公式（CKD-EPI 2021、Cockcroft-Gault 且严禁脱离说明书与 eGFR 互换、IFCC HbA1c、Friedewald LDL 空腹与高 TG 门禁、non-HDL-C）、危急值急诊短路、溶血/生物素/抗凝/肝肾联合异常提示、界限值保留、按采样日重排与 `supersedes` 无环撤销。
+- 新增 `docs/imaging_pixel_feasibility.md`：原始像素级影像模型独立可行性评估表（明确零权重下载、零像素推理接入）。
+
+### 15.5–15.6 & 16.0 长期档案、跨模块对账、用户体验与空白盲审模板
+- 新增 `integrations/profile_followup.py`：零落盘最小健康档案契约、过期重核、6 类复诊病程分类、无记忆诚实应对、保存失败生成便携摘要（尊重隐私不回显）且无调度能力绝不声称已设提醒。
+- 升级 `integrations/review.py`：启动时按固定 SHA-256 校验全部 7 个核心同伴模块；扩展向后兼容的统一事实契约（`event_type`/`timezone`/`source_quote`/`occurrence`/`version`/`privacy_scope`）；联动 `triage_dx`、`lab_panel`（`LAB_<id>` 级联撤销）、`profile`（`PROF_<id>` 级联撤销）、`ocr_verify`、`otc_compare`、`tcm_v15`、`evidence_ids`、非可信文本提示注入拦截与 7 层 `runtime_status` 输出；配套 18 项跨模块正反多轮验收用例与独立审计回归（`bench/test_cross_module_v15.py`）。
+- 升级 `tests/muse.md`（15.6 实机验证脚本与空白记录表，真实 Muse 栏留「未验证」）并新建 `tests/clinical_review_pack/`（16.0 全科/药师/中医师/放射科四份空白盲审表、差异裁决表与待审队列，全部留空待执业人员审阅）。
+
+### 多轮独立反方全库审计与最终签核（Round 1–4 共闭环 8 项 P0 + 10 项 P1 + 12 项 P2 + 11 项细节）
+- **第一轮审计（5 P0 + 6 P1 + 5 P2 + 5 Nit）**：`show_in_chat=False` 全子模块及紧急短路脱敏；`applicable_to_patient` 严格与静态 `evidence_ids` 解耦；`profile_available=False` 先判 `current_visit.new_red_flags` 急诊短路；`compare_otc` 拦截麻黄/处方药/全口服 NSAID 禁忌/未映射禁忌/睡眠保护兴奋剂及 `chronic_rx_stop_requested=True` 阻断；`run_v15_suite.py` 报告剥离本机绝对路径；`review.py` 前置影像/化验/档案实现 `IMG_*`/`LAB_*`/`PROF_*` 真实级联撤销；`triage_dx` 孕期腹痛急诊与婴幼儿保护；`source_update_diff.py` 禁伪造信任标志并降级缺失条目；`lab_panel.py` 拆分 BUN 与 Urea、无 `reports` 紧急短路及高危联检转 `hold`；`ocr_verify` 全字段核对与 `review_window` 五维结局。
+- **第二轮独立复核（2 P0 + 4 P1 + 5 P2 + 4 Nit）**：修正 `review.py` `chronic_vs_new_warning` 键名拼写并补全 `ocr_verify.minimal_questions`/`diet_guide`/`syndrome_review`/`tcm.integrate` 以及 `lab_panel`-only/紧急 `products`/`active_danger_ids` 脱敏；将 `lab_panel`/`profile_followup` 桥接 ID 移至内部 `_bridge_ids()` 助手（直接 Python 调用零原始 ID 暴露）；加固 `triage_dx._scan_urgent_triage` 防 `population_flags:[{}]` 触发 `TypeError` 掩盖急诊；补全 `imaging.py`/`lab_panel.py` 双边 `未写明方法`/`方法不详` 拦截；收紧 `imaging.py` `(?:较|比)前大(?!致|小|约|多|体|概)` 消除“较前大致相仿/大小无明显变化”误报并捕获“较前大致同前”数值冲突；补齐 `lab_panel_episode_mismatch`、过期/未来 `PROF_*` 主张撤回、`exposure_multi` 撤销清空、去氧肾上腺素高血压禁忌、`age_days` 隐私隐藏及 `inventory_and_maturity.py` `dicom_local` 子命令修正。
+- **第三/四轮独立复核与签核（1 残余 P0 + 2 P2 + 2 Nit 闭环）**：收口 `tcm`/`tcm_v15` `integrate` 脱敏中的 `risk_tags`/`risk_tag_warnings` 与 `identity_gaps[].missing` `ambiguous_name:*`；`diet_guide` 脱敏 `population_not_applicable` `action` 与 `region_note`；`tcm_v15` `integrate` 放行干净 `safe_self_care_discuss`；修正 `self_alerts` 键与 `lab_panel.consult.suppress_chat_echo` 严格布尔校验；第四轮独立只读复核确认 0 P0 / 0 P1 / 0 P2 / 0 细节残余与 100% 校验链对齐，签核 `READY_FOR_COMMIT_AND_HANDOFF`。
+
+### 局限与未验证项
+- 全部离线自动化与合成病例测试均不能代表真实临床准确率；真实 Meta Muse 实机调用与持证专业人员盲审均处于**未验证**状态；4 项国家卫健委 2023/2024 食养指南页面因官网 WAF 412 尚未逐页核验全文，已如实登记为待核缺口；中国大陆现行完整说明书仍无公开免验证码机器接口。
+
 ## 14.0.0 (2026-12-19)
 
 发布十六文件核心包与合订单文件，校验词「澄镜明辨」。影像对比区分当前尺寸、变化量、局部成分与邻近结构。新发病灶不沿用旧编号计算。原句方向或变化量与数值冲突时要求复核。完整包同步核验三个影像相关脚本的摘要，支持从 rc3 升级。测试覆盖两条处理路径和模拟写入失败后的回滚。影像能力限于报告核查与可选的本地元数据、结构化测量读取。

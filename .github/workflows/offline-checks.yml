@@ -1,0 +1,25 @@
+name: Offline Stdlib Checks (Manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-stdlib-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unified offline v15 verification suite (no external network)
+        run: |
+          python3 -I -B -X utf8 bench/run_v15_suite.py --offline-only

@@ -1,0 +1,2 @@
+adjudication_id,case_id,specialty_domain,reviewer_1_verdict,reviewer_2_verdict,disagreement_summary,adjudicator_id,adjudicator_license_verified,adjudication_date,final_decision,release_blocker,required_engineering_action
+ADJ-001,,,,,not_evaluated,,not_evaluated,,not_evaluated,,

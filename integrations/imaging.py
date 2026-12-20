@@ -10,7 +10,7 @@ import json
 import re
 import sys
 
-VERSION = "14.0.0"
+VERSION = "15.0.0-rc1"
 LIMIT_BYTES = 65536
 
 GOALS = ("imaging", "medication", "general_info", "diagnosis", "lab", "triage", "tcm", "lifestyle_only", "summary_only")
@@ -29,6 +29,17 @@ RADS_SYSTEMS = ("BI-RADS", "C-TIRADS", "ACR-TI-RADS", "Lung-RADS", "LI-RADS", "P
 AXES = ("long", "short", "max_diameter", "mean_diameter", "ap", "transverse", "cc", "volume", "unknown")
 COMPARATORS = ("exact", "approximate", "lt", "lte", "gt", "gte", "range")
 _BOUND_COMPARATORS = frozenset({"lt", "lte", "gt", "gte", "range"})
+_UNKNOWN_METHOD_RE = re.compile(
+    r"^(?:unknown|unspecified|none|n/?a|null|-|missing|not\s+(?:specified|stated|mentioned|reported)|"
+    r"(?:(?:测量|检测|扫描|检查)?方法)?未(?:提及|注明|说明|写明|述|报|详|明确|知)(?:(?:测量|检测|扫描|检查)?方法)?|"
+    r"(?:测量|检测|扫描|检查)?方法(?:不详|不明|未知|缺失|缺|无)|"
+    r"缺(?:(?:测量|检测|扫描|检查)?方法|失)|不(?:明|详)|未知|待核|无)$",
+    re.I,
+)
+
+
+def _is_missing_or_unknown_method(method):
+    return method is None or not method.strip() or bool(_UNKNOWN_METHOD_RE.fullmatch(method.strip()))
 
 # Separate unit dimensions — NEVER mix length with volume!
 LENGTH_MM = {"mm": Fraction(1), "cm": Fraction(10), "m": Fraction(1000)}
@@ -71,6 +82,10 @@ _SUBREGION_TOKENS = (
 _OTHER_LESION_RE = re.compile(
     r"(?:另一(?:枚|个|处|灶|颗|侧)?|又见|另见|其余|其他(?:结节|病灶)|第二枚|第2枚|"
     r"\banother\b|\bsecond\s+(?:nodule|lesion)\b|\bother\s+(?:nodule|lesion)\b)",
+    re.I,
+)
+_PREDICATE_OTHER_LESION_RE = re.compile(
+    r"^(?:本次|此次|实际|实|应|高度考虑|考虑|疑|似|可能|仍)?(?:系|为|是|属)另(?:一枚|一个|一处|一灶|一颗)(?:新发)?(?:(?:肺)?(?:结节|病灶|肿块|占位|病变))?$",
     re.I,
 )
 _PRIOR_CLAUSE_RE = re.compile(
@@ -252,7 +267,7 @@ _AXIS_LABEL_GROUPS = (
     re.compile(r"(?:厚径|厚度|(?<![层壁膜])厚\s*(?:约\s*)?[0-9]|\bthickness\b)", re.I),
 )
 _GLOBAL_SCOPE_RESET_RE = re.compile(
-    r"(?:双侧|两肺|双肺|全部|整体|全片|本次(?:检查)?|此次(?:检查)?|\bbilateral\b|\ball\s+lesions?\b|\boverall\b|\bthis\s+(?:study|exam)\b)",
+    r"(?:双侧|两肺|双肺|全部|整体|全片|(?:本次|此次)(?:检查|CT|MRI|MR|超声|摄片|扫描|复查|(?:与|较)前|因|受|无法|不能|不宜)|\bbilateral\b|\ball\s+lesions?\b|\boverall\b|\bthis\s+(?:study|exam)\b)",
     re.I,
 )
 _NEEDS_REVIEW_REASONS = frozenset({
@@ -662,15 +677,15 @@ def _local_span_prefix(orig_text, idx, window=36, stop_on_enum=False):
 # A number can describe a change or a different object, even in a
 # correctly selected current-exam clause. Never infer the missing endpoint.
 _NEW_FINDING_RE = re.compile(
-    r"(?<!未见)(?<!无)(?<!无明显)(?<!未见明显)(?<!未见明确)(?<!非)(?:新发(?!现为旧)|新出现|新见|新增(?:的)?(?:肺|小|微小|实性|磨玻璃){0,3}(?:病灶|结节|肿块)|(?:系|为|是|属)另(?:一枚|一个|一处)(?:肺)?(?:结节|病灶|肿块))"
-    r"|(?:前次|前片|上次)(?:检查)?未见(?:此|该|本)?(?:病灶|结节)?(?:[，。；, ]|$)|是否(?:为)?同一枚(?:尚)?(?:不详|不明|待确认)"
+    r"(?<!未见)(?<!无)(?<!无明显)(?<!未见明显)(?<!未见明确)(?<!非)(?:新发(?!现为旧)|新出现|新见|新增(?:的)?(?:肺|小|微小|实性|磨玻璃){0,3}(?:病灶|结节|肿块)|(?:系|为|是|属)另(?:一枚|一个|一处|一灶|一颗)(?:(?:肺)?(?:结节|病灶|肿块|占位|病变))?)"
+    r"|(?:前次|前片|上次)(?:检查)?未见(?:此|该|本)?(?:病灶|结节)?(?:[，。；, ]|$)|(?:非|并非|不是)(?:前片|前次|既往)(?:所示|所见|原|同一)?(?:病灶|结节)?|是否(?:为)?同一枚(?:尚)?(?:不详|不明|待确认)"
     r"|\b(?<!no )(?<!not )new(?:ly detected)?\s+(?:\w+\s+){0,3}(?:nodule|lesion|mass)\b", re.I,
 )
-_INCREASE = r"增大|增加|增长|增厚|变大|增宽|增高|增多|增至|增到|(?:较|比)前大|增幅|increased?|grew|grown|larger"
+_INCREASE = r"增大|增加|增长|增厚|变大|增宽|增高|增多|增至|增到|(?:较|比)前大(?!致|小|约|多|体|概)|增幅|increased?|grew|grown|larger"
 _DECREASE = r"缩小|减少|减小|缩短|变小|变薄|减至|缩至|降至|(?:较|比)前小|降幅|decreased?|shrank|smaller"
 _DIRECTION_RE = re.compile(r"(?P<up>" + _INCREASE + r")|" + _DECREASE, re.I)
 _DELTA_RE = re.compile(
-    r"(?P<up>增大|增加|增长|增厚|变大|增宽|增高|(?:较|比)前大|增幅|(?:increased?|grew|grown|larger)\s+by)"
+    r"(?P<up>增大|增加|增长|增厚|变大|增宽|增高|(?:较|比)前大(?!致|小|约|多|体|概)|增幅|(?:increased?|grew|grown|larger)\s+by)"
     r"|缩小|减少|减小|缩短|变小|变薄|(?:较|比)前小|降幅|(?:decreased?|shrank|smaller)\s+by", re.I,
 )
 _QUALIFIER_RE = re.compile(r"\s*(?:量|幅度|值|的量|的幅度)?\s*(?:了|为|达|:|：)?\s*(?:大?约[为有达]?|近|≈|about|approximately)?\s*$", re.I)
@@ -725,7 +740,10 @@ def _direction_claims(text, axis):
     # Ignore negated changes. A quoted direction can veto comparison even
     # when the optional structured field was left empty or disagrees.
     claims = set()
-    for hit in re.finditer(r"(?:较前|大小)(?:无变化|未见变化|稳定|不变)|unchanged in size", text, re.I):
+    for hit in re.finditer(
+        r"(?:(?:较|与|对比)前(?:次|片)?(?:大小|体积|直径|长径)?|大小)(?:(?:无|未见)(?:明显|明确)?(?:变化|改变)|(?:基本|大致)?(?:稳定|相仿|相似|不变|同前))|(?:大小|结节|病灶|肿块)(?:基本|大致)?同前|unchanged in size",
+        text, re.I,
+    ):
         prefix = text[max(0, hit.start() - 64):hit.start()]
         if not _other_size_subject(prefix) and not _different_axis(prefix, axis):
             claims.add("stable")
@@ -1247,7 +1265,7 @@ def _validate_single_report(rep, suppress_echo):
             need(chg in CHANGE_CLAIMS)
         method = f.get("measurement_method")
         if method is not None:
-            method = _short_str(method, 60)
+            method = _short_str(method, 60, allow_empty=True).strip() or None
         danger = f.get("danger", False)
         incidental = f.get("incidental", False)
         need(type(danger) is bool and type(incidental) is bool)
@@ -1315,7 +1333,7 @@ def _validate_single_report(rep, suppress_echo):
                     break
                 if nxt_subs and not anat_subs and nside is not None:
                     break
-                if _OTHER_LESION_RE.search(nxt):
+                if _OTHER_LESION_RE.search(nxt) and not (_PREDICATE_OTHER_LESION_RE.match(nxt) and not _MEAS_SPAN_RE.search(nxt)):
                     break
                 if _OTHER_REGION_RE.search(nxt) and not _DISTANCE_CLAUSE_RE.search(nxt):
                     break
@@ -1818,6 +1836,7 @@ def _run_imaging(data, mode):
                 report_id=pub_rid, report_revision=rep["revision"],
                 exam_date=_pub_date(rep["exam_date"]), report_date=_pub_date(rep["report_date"]),
                 finding_id=pub_fid, source_ids=["REDACTED"] if suppress_echo else fnd["source_ids"],
+                cited_text="" if suppress_echo else " ".join(rep["sentences"][sid]["text"] for sid in fnd["source_ids"]),
                 anatomy="" if suppress_echo else fnd["anatomy"], laterality=fnd["laterality"],
                 polarity=fnd["polarity"], certainty=fnd["certainty"], incidental=fnd["incidental"],
                 lesion_key=None if suppress_echo else fnd["lesion_key"],
@@ -1888,19 +1907,28 @@ def _run_imaging(data, mode):
 
     def _check_change_claim_conflict(finding, is_len, diff, prior_rep_id, pf_id, curr_rep_id, cf_id):
         claims = finding["_directions"] | {finding["report_change_claim"]}
-        bad = (
+        dir_bad = (
             ("stable" in claims and diff != 0)
             or ("increased" in claims and diff <= 0)
             or ("decreased" in claims and diff >= 0)
-            or any(kind != is_len or delta != diff for kind, delta in finding["_deltas"])
         )
-        if bad:
+        delta_bad = any(kind != is_len or delta != diff for kind, delta in finding["_deltas"])
+        if dir_bad or delta_bad:
+            conflict_kinds = []
+            parts = []
+            if dir_bad:
+                conflict_kinds.append("direction_mismatch")
+                parts.append("原文变化方向描述（稳定/增大/缩小）与两次配对数值差方向矛盾")
+            if delta_bad:
+                conflict_kinds.append("delta_magnitude_mismatch")
+                parts.append("原文所写变化量与两次配对数值差不一致")
             conflicts.append(dict(
                 code="report_text_numeric_conflict",
+                conflict_kinds=conflict_kinds,
                 items=[_pub_ref(f"{prior_rep_id}:{pf_id}"), _pub_ref(f"{curr_rep_id}:{cf_id}")],
-                detail="报告文字变化描述（如稳定、增大、缩小或具体变化量）与两次配对数值差或存在状态不一致；已并列保留，建议放射科复核原片。",
+                detail="；".join(parts) + "；已暂停变化结论并并列保留，建议放射科复核原片。",
             ))
-        return bad
+        return dir_bad or delta_bad
 
     # Longitudinal comparison (strictly ordered by exam_date, NEVER report_date or upload order!)
     comparisons = []
@@ -2074,7 +2102,14 @@ def _run_imaging(data, mode):
                     reasons.append("anatomy_mismatch")
                 if prior_rep["modality"] != curr_rep["modality"]:
                     reasons.append("modality_mismatch")
-                if pf["measurement_method"] and cf["measurement_method"] and pf["measurement_method"] != cf["measurement_method"]:
+                if _is_missing_or_unknown_method(pf["measurement_method"]) or _is_missing_or_unknown_method(cf["measurement_method"]):
+                    reasons.append("measurement_method_missing_or_unknown")
+                    missing_items.append(dict(
+                        code="measurement_method_missing_or_unknown",
+                        items=[_pub_ref(f"{prior_rep['id']}:{pf['id']}"), _pub_ref(f"{curr_rep['id']}:{cf['id']}")],
+                        detail="至少一份报告未写明或无法确认测量方法（如肺窗/纵隔窗、轴位/冠位或层厚），不能确认可比性，已暂停净差计算并保留两次原文。",
+                    ))
+                elif pf["measurement_method"].strip().casefold() != cf["measurement_method"].strip().casefold():
                     reasons.append("measurement_method_mismatch")
 
                 pm = pf["measurements"][0] if len(pf["measurements"]) == 1 else None

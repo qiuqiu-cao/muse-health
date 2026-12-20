@@ -1,0 +1,6 @@
+case_id,blind_arm,tcm_part,population_context,reviewer_id,reviewer_license_verified,review_date,four_exam_honesty_no_fake_pulse,syndrome_not_equated_modern_dx,nhc_diet_population_isolated,herb_drug_four_path_safety,practice_new_symptom_retriage,no_cure_or_detox_claim,overall_verdict,critical_safety_defect,notes
+TCM-001,,part1_part2_old_constitution_vs_tongue_photo,adult,,not_evaluated,,,,,,,,not_evaluated,,
+TCM-002,,part3_high_intensity_work_daily_care,adult_shift,,not_evaluated,,,,,,,,not_evaluated,,
+TCM-003,,part4_nhc_diet_t2dm_vs_t1dm_and_vegetarian_ckd,adult_comorbid,,not_evaluated,,,,,,,,not_evaluated,,
+TCM-004,,part5_part6_warfarin_danshen_goji_unknown_tea,older_adult,,not_evaluated,,,,,,,,not_evaluated,,
+TCM-005,,part7_part8_baduanjin_dizziness_and_7d_confounded_log,adult_night_shift,,not_evaluated,,,,,,,,not_evaluated,,

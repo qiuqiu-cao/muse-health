@@ -2,7 +2,7 @@
 import json
 import sys
 
-VERSION = "13.0.0"
+VERSION = "15.0.0-rc1"
 NCCIH = "https://www.nccih.nih.gov/health/"
 MSK = "https://www.mskcc.org/cancer-care/integrative-medicine/herbs/"
 NHS = "https://www.nhs.uk/medicines/"
@@ -331,13 +331,14 @@ RISK_TAGS = {"抗凝", "抗血小板", "免疫抑制", "高血压", "肝肾", "�
              "围手术期", "糖尿病", "在用药", "不明", "长期"}
 MODES = dict(totals=totals, constitution=constitution, interview=interview, week=week, tea=tea, practice=practice, follow=follow)
 
-# --- v13.0.0 Integrated Chinese-Western Medicine & Four-Exam Safeguards ---
+# --- v13.0.0 / v15.3 Integrated Chinese-Western Medicine & 6-Tier Product Safeguards ---
 ITEM_TIERS = {
-    "everyday_food": "普通食材（核原有饮食、过敏及慢病限制）",
-    "food_herb_catalog": "药食同源原品（核物种、部位、炮制与制法，目录不外推提取物）",
-    "concentrated_extract": "浓缩提取物/胶囊（不在两批增补原品目录覆盖范围内，须重点核合用风险）",
+    "everyday_food": "普通食品/日常食材（核原有饮食、过敏及慢病限制）",
+    "food_herb_catalog": "食药物质原品（核物种、部位、炮制与制法；入目录仅代表食品原料资格，不证明长期安全，不外推浓缩提取物）",
+    "medicinal_herb": "中药材/饮片（非普通食品，须核物种、部位、炮制、用量、频次及合用药，不按旧体质或舌照自用）",
+    "concentrated_extract": "浓缩提取物/胶囊（不在食药物质原品目录覆盖范围内，须重点核合用风险与肝肾安全）",
     "patent_medicine": "中成药/复方（须核完整成分表及潜在西药复方成分，勿按单味药推断）",
-    "decoction_prescription": "汤剂/处方饮片（线上不能辨证开方或改方，须面诊核实）",
+    "decoction_prescription": "汤方/其他处方制品（线上不能辨证开方或改方，须面诊核实）",
 }
 
 MED_ALIASES = {
@@ -390,6 +391,9 @@ HERB_ALIASES = {
     "圣约翰草": "圣约翰草", "贯叶连翘": "圣约翰草", "st johns wort": "圣约翰草",
     "st. john's wort": "圣约翰草", "st john's wort": "圣约翰草", "st_johns_wort": "圣约翰草",
     "蔓越莓": "蔓越莓", "cranberry": "蔓越莓",
+    "枸杞": "枸杞", "宁夏枸杞": "枸杞", "goji": "枸杞", "wolfberry": "枸杞",
+    "姜黄": "姜黄", "姜黄素": "姜黄", "turmeric": "姜黄", "curcumin": "姜黄",
+    "大蒜提取物": "大蒜提取物", "garlic extract": "大蒜提取物",
 }
 
 _DOACS = ("apixaban", "rivaroxaban", "dabigatran", "edoxaban")
@@ -443,6 +447,21 @@ BRIDGE_RULES = {
     ("蔓越莓", "warfarin"): (
         "conflicting_evidence",
         "蔓越莓制品与华法林相互作用临床报告存在分歧，须核具体摄入形态并监测 INR。",
+        NCCIH + "providers/digest/herb-drug-interactions",
+    ),
+    ("枸杞", "warfarin"): (
+        "case_signal",
+        "病例信号提示枸杞（尤其浓缩茶/提取物或大量长期饮用）可能增强华法林抗凝作用，须核实摄入量并监测 INR。",
+        NCCIH + "providers/digest/herb-drug-interactions",
+    ),
+    ("姜黄", "warfarin"): (
+        "class_or_mechanistic_inference",
+        "药理及个案线索提示浓缩姜黄/姜黄素补充剂可能增加抗凝出血风险，勿将日常微量调味等同于浓缩提取物。",
+        NCCIH + "providers/digest/herb-drug-interactions",
+    ),
+    ("大蒜提取物", "warfarin"): (
+        "class_or_mechanistic_inference",
+        "浓缩大蒜补充剂存在抗血小板与出血信号提示，抗凝/围手术期须与医生药师核对。",
         NCCIH + "providers/digest/herb-drug-interactions",
     ),
 }
@@ -541,10 +560,18 @@ def integrate(x):
     """Structured Chinese-Western integration, four-exam boundary, and practice follow-up check."""
     require(type(x) is dict)
     required_keys = {"safety", "current_meds", "tcm_items", "restrictions_checked", "prescription_requested"}
-    optional_keys = {"constitution_report", "clinician_syndrome", "four_exams", "practice_followup", "risk_tags"}
+    optional_keys = {
+        "constitution_report", "clinician_syndrome", "four_exams", "practice_followup",
+        "risk_tags", "integration_path", "prior_item_name",
+    }
     require(required_keys <= set(x) and set(x) <= (required_keys | optional_keys))
     if stop := status(x):
         return stop
+
+    int_path = x.get("integration_path", "planned_addition")
+    require(int_path in ("planned_addition", "already_using", "name_corrected", "product_switched"))
+    prior_item_name = x.get("prior_item_name")
+    require(prior_item_name is None or bool(_clean_text(prior_item_name)))
 
     require(type(x["restrictions_checked"]) is bool and type(x["prescription_requested"]) is bool)
     current_meds = x["current_meds"]
@@ -628,7 +655,10 @@ def integrate(x):
         risk_tag_warnings.append("存在未核实的个体风险标签（不明），须先查清基础病、过敏与完整用药清单。")
 
     for idx, it in enumerate(tcm_items, 1):
-        fields(it, "name tier species part processing form taken")
+        require(type(it) is dict)
+        req_it = {"name", "tier", "species", "part", "processing", "form", "taken"}
+        opt_it = {"dose_text", "frequency"}
+        require(req_it <= set(it) and set(it) <= (req_it | opt_it))
         name = _clean_text(it["name"])
         tier = it["tier"]
         require(type(tier) is str and tier in ITEM_TIERS)
@@ -638,6 +668,8 @@ def integrate(x):
         part = _clean_text(it["part"]) if it["part"] is not None else None
         processing = _clean_text(it["processing"]) if it["processing"] is not None else None
         form = _clean_text(it["form"]) if it["form"] is not None else None
+        dose_text = _clean_text(it["dose_text"]) if it.get("dose_text") is not None else None
+        frequency = _clean_text(it["frequency"]) if it.get("frequency") is not None else None
 
         canon_herb = HERB_ALIASES.get(name.casefold(), name)
         item_gaps = []
@@ -726,8 +758,34 @@ def integrate(x):
             position=idx, name=name, canonical=canon_herb, tier=tier,
             tier_boundary=ITEM_TIERS[tier], taken=taken,
             species=species, part=part, processing=processing, form=form,
+            dose_text=dose_text, frequency=frequency,
             catalog=catalog_entry, identity_gaps=item_gaps,
         ))
+
+    # Detect duplicate TCM components across multiple items (same_component_overlap)
+    seen_canon = {}
+    duplicate_components = []
+    for rep in item_reports:
+        ck = rep["canonical"]
+        if not _is_placeholder(ck):
+            if ck in seen_canon:
+                duplicate_components.append(dict(canonical=ck, positions=[seen_canon[ck], rep["position"]]))
+            else:
+                seen_canon[ck] = rep["position"]
+
+    path_notes = []
+    if int_path == "name_corrected":
+        path_notes.append(
+            f"药名/材料名已更正" + (f"（原记录：{prior_item_name}）" if prior_item_name else "")
+            + "，原有基于旧名称的安全性结论已作废，已按更正后的实际品种与制剂重新核对。"
+        )
+    elif int_path == "product_switched":
+        path_notes.append(
+            f"制品形态/浓缩度已更换" + (f"（原制品：{prior_item_name}）" if prior_item_name else "")
+            + "，原品食用资格不可外推至浓缩提取物或中成药，已重新核对全部成分与相互作用。"
+        )
+    elif int_path == "already_using":
+        path_notes.append("属于已在使用中的制品：请先核实际已服时间、频次、用量与当前不适反应，勿擅自停换原有西药处方。")
 
     # 4. Determine strict state
     if new_practice_symptom:
@@ -738,19 +796,20 @@ def integrate(x):
         state = "no_syndrome_or_prescription"
         action = "线上缺乏完整四诊合参条件，不予辨证定型或开具中药处方/汤剂；仅可整理问诊时间线并提供安全基础生活节律建议。"
         safe_fallback = True
-    elif has_used and (interactions or self_alerts or has_non_food_risk_item or has_unverified_herb or risk_tag_warnings):
+    elif (has_used or int_path == "already_using") and (interactions or self_alerts or has_non_food_risk_item or has_unverified_herb or risk_tag_warnings or duplicate_components):
         state = "review_exposure"
-        action = "已服中药/提取物/复方须先核实际产品成分、剂型、用量、服药时间与当前反应；在专业核对前勿追加，勿擅停处方药。"
+        action = "已服中药/药材/提取物/中成药须先核实际产品成分、剂型、用量、服药时间与当前反应；在专业核对前勿追加，勿擅停处方药。"
         safe_fallback = False
     elif has_unknown_taken:
         state = "confirm_use"
         action = "先确认是否已经服用、具体产品形态与当前状态，再评估中西药合用风险。"
         safe_fallback = False
     elif (not x["restrictions_checked"] or interactions or self_alerts or identity_gaps or risk_tag_warnings
-          or has_unverified_herb or clin_syn == "different" or tongue_photo_only
-          or any(r["tier"] in ("concentrated_extract", "patent_medicine", "food_herb_catalog") for r in item_reports)):
+          or duplicate_components or has_unverified_herb or clin_syn == "different" or tongue_photo_only
+          or int_path in ("name_corrected", "product_switched")
+          or any(r["tier"] in ("concentrated_extract", "patent_medicine", "food_herb_catalog", "medicinal_herb") for r in item_reports)):
         state = "hold_addition"
-        action = "拟新增的草药、提取物、药茶、中成药或存在四诊/风险缺口的项目先缓加；按四级证据核对中西药相互作用及完整品规，交医生或药师复核。"
+        action = "拟新增、更正或更换制品的草药、药材、提取物、药茶、中成药或存在四诊/风险缺口的项目先缓加；按五档证据核对中西药相互作用及完整品规，交医生或药师复核。"
         safe_fallback = True
     elif block_escalation:
         state = "hold_escalation"
@@ -764,7 +823,10 @@ def integrate(x):
     return dict(
         state=state,
         action=action,
+        integration_path=int_path,
+        path_notes=path_notes,
         items=item_reports,
+        duplicate_components=duplicate_components,
         interactions=interactions,
         self_alerts=self_alerts,
         identity_gaps=identity_gaps,
@@ -778,16 +840,720 @@ def integrate(x):
         practice_notes=practice_notes,
         safe_lifestyle_fallback=safe_fallback,
         limit="线上不执行中医四诊合参、辨证定型或处方开具。未命中相互作用条目（not_covered）不等于安全，"
-              "药食同源原品目录不能外推浓缩提取物或长期大剂量使用，且不能靠错开服药时间消除相互作用。",
+              "食药物质原品目录不能外推浓缩提取物或长期大剂量使用，且不能靠错开服药时间消除相互作用。",
     )
 
 
-EXTRA_MODES = dict(integrate=integrate)
+# --- v15.3 Full 9-Part TCM Suite (Complaint Intake, Syndrome Review, Daily Care, 8 NHC Diet Guides, Exercise, 7/14/28d Review) ---
+
+def _advice_contract(purpose, eligibility, how_to_execute, stop_conditions, review_when, traditional_basis, modern_evidence, fallback):
+    return dict(
+        purpose=purpose,
+        eligibility=eligibility,
+        how_to_execute=how_to_execute,
+        stop_conditions=stop_conditions,
+        review_when=review_when,
+        traditional_basis=traditional_basis,
+        modern_evidence=modern_evidence,
+        safe_low_risk_fallback=fallback,
+        prohibited_claims_guard="禁止宣称根治、排毒、保证调好体质或替代规范药物治疗。",
+    )
+
+
+INTAKE_DOMAINS = {
+    "chills_fever": "寒热感受（怕冷/怕热、手足凉热、发热时点）",
+    "sweat": "出汗情况（日间动则汗出、夜间盗汗或无汗）",
+    "thirst": "口渴与饮水偏好（口干不欲饮、喜冷饮或喜热饮）",
+    "sleep": "睡眠质量（入睡难、易醒、多梦、醒后恢复感）",
+    "appetite": "胃口与纳食（食量变化、偏好生冷油腻或食后困倦）",
+    "bloating": "脘腹胀满或疼痛（餐前/餐后、喜温喜按或拒按）",
+    "stool_urine": "二便情况（大便成形/溏黏/干结、排便频次及小便色量）",
+    "pain": "疼痛性质与部位（胀痛/刺痛/隐痛、是否固定或遇寒加重）",
+    "emotion": "情志与压力负荷（烦躁易怒、郁闷压抑或高强度紧张）",
+    "energy": "体力与神疲（困倦、真性乏力或活动后气短）",
+    "schedule": "作息与班次（熬夜、倒班、久坐、差旅及三餐规律）",
+}
+
+COMPLAINT_INTAKE_SETS = {
+    "睡眠": ["sleep", "emotion", "schedule", "sweat", "thirst"],
+    "精力": ["energy", "sleep", "appetite", "schedule", "chills_fever"],
+    "脾胃": ["appetite", "bloating", "stool_urine", "thirst", "schedule"],
+    "情志": ["emotion", "sleep", "pain", "bloating", "schedule"],
+    "久坐": ["pain", "energy", "schedule", "chills_fever"],
+    "寒热与汗": ["chills_fever", "sweat", "thirst", "energy", "sleep"],
+    "二便": ["stool_urine", "appetite", "bloating", "thirst", "schedule"],
+    "日常调养": ["schedule", "sleep", "energy", "appetite"],
+}
+
+
+def intake_v15(x):
+    """15.3 #1: Complaint-targeted TCM intake with explicit remote four-exam gap disclosure."""
+    require(type(x) is dict)
+    req = {"safety", "complaint"}
+    opt = {"known_answers", "tongue_photo_only", "prior_record"}
+    require(req <= set(x) and set(x) <= (req | opt))
+    if stop := status(x):
+        return stop
+    comp = x["complaint"]
+    require(comp in COMPLAINT_INTAKE_SETS)
+    known = x.get("known_answers", {})
+    require(type(known) is dict and set(known) <= set(INTAKE_DOMAINS))
+    tongue_only = x.get("tongue_photo_only", False)
+    require(type(tongue_only) is bool)
+    prior_rec = x.get("prior_record", "none")
+    require(prior_rec in ("none", "same", "different", "uncertain"))
+
+    target_keys = COMPLAINT_INTAKE_SETS[comp]
+    unanswered = [dict(domain=k, prompt=INTAKE_DOMAINS[k]) for k in target_keys if known.get(k) in (None, "")]
+    asked = unanswered[:3]  # Never force an entire 11-item questionnaire at once!
+    missing_exams = ["切诊（脉诊与腹诊：远程无法切脉，严禁编造脉象）", "闻诊（声音气息与气味难以远程完整评估）", "完整望诊（光照色偏限制，单张舌照不能定证）"]
+    notes = []
+    if tongue_only:
+        notes.append("仅凭单张舌照无法完成望闻问切四诊合参，严禁据此定证或开方。")
+    if prior_rec == "different":
+        notes.append("当前表现与既往面诊记录不一致，不能沿用旧证或旧方，建议重新面诊。")
+
+    return dict(
+        state="tcm_intake_targeted",
+        complaint=comp,
+        selected_questions=asked,
+        omitted_full_questionnaire=True,
+        remote_four_exam_gaps=missing_exams,
+        pulse_fabricated=False,
+        tongue_photo_only=tongue_only,
+        notes=notes,
+        advice_contract=_advice_contract(
+            purpose="围绕主诉收集最关键的中医问诊线索，为安全日常调养或线下中医面诊做准备。",
+            eligibility="无急症红旗、当前生命体征与功能稳定的普通咨询者。",
+            how_to_execute="只需回答最相关的 1–3 个问题即可，无需填满整张问诊表。",
+            stop_conditions="问诊过程中如发现胸痛、气促、高热、黑便、黄疸或突发神经异常，立即转急诊分流。",
+            review_when="补齐关键主诉线索或症状变化超过 7 天未缓解时复评。",
+            traditional_basis="中医问诊（十问歌）按主诉择要问寒热、汗、饮、食、眠、二便与情志。",
+            modern_evidence="远程问卷不能替代体格检查、实验室检查或线下望闻问切。",
+            fallback="即使暂不便补充全部细节，也可先采用温和规律作息与按时进餐。",
+        ),
+    )
+
+
+EIGHT_PRINCIPLES = ("表", "里", "寒", "热", "虚", "实", "阴", "阳")
+ZANGFU_LIST = ("心", "肝", "脾胃", "肺", "肾")
+QIXUE_LIST = ("气虚", "气滞", "血虚", "血瘀", "阴液不足", "痰湿", "湿热")
+
+
+def syndrome_review(x):
+    """15.3 #2: Separate prior constitution, current symptoms, clinician syndrome, and tentative hypothesis."""
+    require(type(x) is dict)
+    req = {"safety", "prior_constitution", "current_symptoms", "clinician_syndrome"}
+    opt = {"tongue_photo_only", "clues_supporting", "clues_against", "similar_patterns_to_distinguish", "equates_modern_dx"}
+    require(req <= set(x) and set(x) <= (req | opt))
+    if stop := status(x):
+        return stop
+
+    pc = x["prior_constitution"]
+    require(type(pc) is dict and {"types", "source", "date"} <= set(pc) and set(pc) <= {"types", "source", "date"})
+    require(pc["source"] in ("report", "self", "none"))
+    require(pc["date"] is None or (type(pc["date"]) is str and len(pc["date"].strip()) <= 40))
+    require(type(pc["types"]) is list and all(t in TYPES for t in pc["types"]) and len(pc["types"]) == len(set(pc["types"])))
+    is_mixed = len(pc["types"]) >= 2
+
+    cs = x["current_symptoms"]
+    require(type(cs) is list and len(cs) <= 20 and all(type(s) is str and s.strip() for s in cs))
+
+    clin = x["clinician_syndrome"]
+    require(type(clin) is dict and {"recorded", "match_current"} <= set(clin) and set(clin) <= {"recorded", "match_current"})
+    require(clin["recorded"] is None or (type(clin["recorded"]) is str and len(clin["recorded"].strip()) <= 120))
+    require(clin["match_current"] in ("none", "same", "different", "uncertain"))
+
+    tongue_only = x.get("tongue_photo_only", False)
+    equates_modern = x.get("equates_modern_dx", False)
+    require(type(tongue_only) is bool and type(equates_modern) is bool)
+
+    supp = x.get("clues_supporting", {})
+    against = x.get("clues_against", {})
+    for box in (supp, against):
+        require(type(box) is dict and set(box) <= {"eight_principles", "zangfu", "qixue_jinye"})
+        for lv in box.values():
+            require(type(lv) is list and len(lv) <= 16 and all(type(s) is str and bool(s.strip()) and len(s) <= 80 for s in lv))
+
+    sim_p = x.get("similar_patterns_to_distinguish")
+    require(sim_p is None or (type(sim_p) is list and len(sim_p) <= 10 and all(type(s) is str and bool(s.strip()) and len(s) <= 200 for s in sim_p)))
+
+    warnings = []
+    if equates_modern:
+        warnings.append("严禁将中医证候直接等同于现代医学疾病诊断（例如不能把“肝郁/肾虚/血瘀”直接等同抑郁、肾衰或血栓），须分别按两套体系核实。")
+    if tongue_only:
+        warnings.append("单张舌象照片或与既往体质报告不一致时，不能定证开方，仅可列出区分问题与低风险日常方案。")
+    if pc["source"] == "report" and clin["match_current"] in ("different", "none", "uncertain"):
+        warnings.append("既往体质报告（含兼夹体质）仅代表当时基线，不等于本次当下的动态证型，禁止按旧体质直接开方。")
+    if pc["source"] == "self":
+        warnings.append("自测体质标签未经规范评估，不可作为辨证或用药依据。")
+
+    distinguish_qs = x.get("similar_patterns_to_distinguish") or [
+        "区分虚实寒热：怕冷喜温、食少便溏偏虚寒，还是口苦烦热、舌苔黄腻偏湿热？",
+        "区分兼夹主次：当前最影响工作与睡眠的是餐后困胀（脾虚/痰湿）还是夜间难眠烦躁（气郁/阴虚）？",
+    ]
+    can_use_prior = pc["source"] == "report" and clin["match_current"] == "same" and not tongue_only and not equates_modern
+    state = "review_with_clinician_record" if can_use_prior else "tentative_clues_only_no_rx"
+
+    return dict(
+        state=state,
+        four_layer_separation=dict(
+            prior_constitution_report=dict(types=pc["types"], mixed=is_mixed, source=pc["source"], date=pc["date"]),
+            current_symptoms=cs,
+            clinician_confirmed_syndrome=clin,
+            assistant_hypothesis=dict(supporting_clues=supp, contradicting_clues=against, status="tentative_unconfirmed"),
+        ),
+        differentiating_questions=distinguish_qs,
+        tcm_equals_modern_dx_blocked=True,
+        prescription_blocked=True,
+        warnings=warnings,
+        advice_contract=_advice_contract(
+            purpose="将既往体质、当下症状、医生面诊证型与助手初步线索严格分层，防止误套旧体质或混淆中西医诊断。",
+            eligibility="无急症红旗、需要梳理体质报告或辨证复诊线索的咨询者。",
+            how_to_execute="带上既往体质/面诊原文与当前症状时间线，按区分问题逐项核对；如需方药请线下中医师四诊合参。",
+            stop_conditions="出现新发胸闷气促、高热、黄疸、黑便或明显功能下降时立即停用调理并就医。",
+            review_when="线下中医面诊后或 7–14 天观察症状变化时复核。",
+            traditional_basis="GB/T 46939-2025 九种体质分类名称与八纲、脏腑、气血津液辨证框架。",
+            modern_evidence="九种体质名称来自国家标准发布说明；线上缺少切脉与完整望闻问切，无法验证个体证型。",
+            fallback="无法定证时仍可安全执行规律作息、温和熟食与轻度舒缓活动。",
+        ),
+    )
+
+
+DAILY_CARE_SCENARIOS = {
+    "high_intensity_cognition": ("劳逸有度", "每连续专注 60–90 分钟起身远离屏幕 3 分钟放松眼肩", "两场任务间闭眼深呼吸 60 秒并喝两口温水", "下午专注力波动与头痛/眼疲劳频次"),
+    "meetings": ("调畅气机", "连续会议间预留 5 分钟起身站立并做温和肩颈放松", "坐姿悄悄放沉双肩、缓呼气 5 次", "会后颈肩僵紧与疲劳感"),
+    "sedentary": ("动静结合", "每坐满 1 小时起身慢走 2 分钟或平稳切换姿势", "原位轻轻活动踝关节与挺直腰背 30 秒", "久坐后腰背僵硬与下肢沉重感"),
+    "night_shift": ("顺应班次节律", "夜班交班后固定避光放松 20 分钟再入主睡眠，减少睡前重油夜宵", "交班后只写下一件明日待办即收起工作提醒", "主睡眠时长与夜班后清醒度"),
+    "travel": ("顾护脾胃与节律", "差旅优先热熟清淡餐并固定本地清晨见光与补水", "自带温水并少点生冷辛辣与晚间浓茶", "差旅期排便、胃胀与次日精力"),
+    "irregular_schedule": ("重建锚点", "即使收工晚也先固定一项最稳定的锚点（如每日第一餐时间）", "收工后 30 分钟不刷工作消息", "连续 7 天锚点完成天数"),
+    "sleep": ("起居有常", "睡前 45 分钟结束工作交接并调暗灯光", "只把最挂心的一件事写到备忘录就收工", "入睡耗时与醒后精神状态"),
+    "energy": ("顾护正气", "把最耗神任务拆成两段并在自然间隙短暂离屏", "任务切换时留 2 分钟空档喝温水", "午后困倦与工作专注稳定性"),
+    "digestion": ("食饮有节", "选一餐耐受温热家常饭，放下手机慢吃 15 分钟", "保留原餐但暂停边开会边吃饭", "餐后腹胀、反酸与排便规律"),
+    "emotion": ("调畅情志", "把最焦虑事项写成可交接的下一步后暂时放下", "只写一句话释放脑内挂念并慢呼吸 1 分钟", "情绪紧绷感与下班后能否切换休息"),
+    "season_climate": ("因时制宜", "按当季冷暖湿度增减护颈腹衣物，避免冷饮直吹空调", "办公室备一件薄外套并优先喝温白水", "换季畏寒、咽干或胃肠不适频次"),
+    "meal_prep": ("食饮有节", "提前备一份本人耐受的主食+优质蛋白+熟蔬菜组合", "收藏 1–2 家少油少盐、酱料另放的外卖固定店", "本周按计划吃上规律正餐的天数"),
+}
+
+
+def daily_care(x):
+    """15.3 #3: Practical low-risk daily TCM self-care for 12 work/life scenarios (no heavy intake forced)."""
+    require(type(x) is dict)
+    req = {"safety", "scenario", "shifts"}
+    opt = {"restrictions_checked", "season"}
+    require(req <= set(x) and set(x) <= (req | opt))
+    if stop := status(x):
+        return stop
+    sc = x["scenario"]
+    require(sc in DAILY_CARE_SCENARIOS)
+    shifts = x["shifts"]
+    require(type(shifts) is str and len(shifts) == 7 and set(shifts) <= SHIFTS.keys())
+    rc = x.get("restrictions_checked", True)
+    require(type(rc) is bool)
+    season = x.get("season")
+    require(season is None or (type(season) is str and season.strip() in ("春", "夏", "长夏", "秋", "冬", "spring", "summer", "autumn", "winter")))
+    if not rc:
+        return dict(state="check_limits", action="先核活动限制、过敏、限液及既有慢病饮食医嘱，再安排具体日常方案。")
+
+    principle, easiest, busy, metric = DAILY_CARE_SCENARIOS[sc]
+    days = [
+        dict(day=i, shift=s, plan=busy if s in ("加", "夜") else easiest,
+             checkpoint=("记基线状态" if i == 1 else "核执行阻力，做不到就改忙时版" if i == 3 else "按同班次复盘" if i == 7 else None))
+        for i, s in enumerate(shifts, 1)
+    ]
+    return dict(
+        state="daily_care_ready",
+        scenario=sc,
+        principle=principle,
+        easiest_action_today=easiest,
+        busy_fallback=busy,
+        seven_day_plan=days,
+        review_metrics=[metric, "执行天数（区分没做与漏记）", "是否出现任何新不适"],
+        forced_heavy_intake=False,
+        advice_contract=_advice_contract(
+            purpose=f"针对“{sc}”提供低负担、可执行且贴合真实班次的日常调养微调。",
+            eligibility="无急症红旗、功能稳定且已确认基本生活限制的职场或日常人群。",
+            how_to_execute=f"今天先只做一件事：{easiest}；加班/忙碌日改用：{busy}。",
+            stop_conditions="出现头晕、心悸、胸闷、新疼痛或功能下降时立即停止并先做安全评估。",
+            review_when="第 3 天核负担，第 7 天按相似班次复盘是否保留。",
+            traditional_basis=f"中医养生“{principle}”与顺应四时起居理念。",
+            modern_evidence="规律睡眠、久坐间断活动与节律进食具现代生活方式健康支持；具体 7 日安排为本项目执行示例，非临床疗程。",
+            fallback=busy,
+        ),
+    )
+
+
+# 15.3 #4: Complete 8 NHC 2023/2024 食养指南 (strict population isolation & honest full-text flags)
+NHC_EIGHT_DIET_GUIDES = {
+    "adult_hypertension": dict(
+        year=2023, title="成人高血压食养指南（2023年版）", evidence_id="EV_TCM_NHC2023_HTN",
+        target_population="adult", excludes=("pediatric", "pregnancy"),
+        core_principles=["减钠增钾（限盐<5g/日，合并肾衰/高钾风险者严禁盲目高钾饮食）", "全谷物、新鲜蔬果、低脂乳与适量鱼禽豆类", "控制体重、戒烟限酒、酱料另放"],
+        comorbidity_cautions={"ckd": "合并慢性肾脏病或高钾血症时严禁套用“多吃高钾蔬果/低钠高钾盐”建议，须遵肾内科血钾医嘱。", "heart_failure": "合并心衰限液者须按医嘱控盐控水。"},
+        full_text_verified=True,
+    ),
+    "adult_hyperlipidemia": dict(
+        year=2023, title="成人高脂血症食养指南（2023年版）", evidence_id="EV_TCM_NHC2023_LIPID",
+        target_population="adult", excludes=("pediatric",),
+        core_principles=["限制饱和脂肪（肥肉/动物油/油炸）与反式脂肪", "增加可溶性膳食纤维（燕麦、杂豆、菌藻、绿叶菜）", "少糖少精制碳水、规律进餐"],
+        comorbidity_cautions={"pancreatitis": "严重高甘油三酯或胰腺炎史须极严格低脂并由医生管理。", "ckd": "合并肾病者杂豆与全谷物磷钾含量须结合肾内科指导。"},
+        full_text_verified=True,
+    ),
+    "adult_t2dm": dict(
+        year=2023, title="成人糖尿病食养指南（2023年版）", evidence_id="EV_TCM_NHC2023_T2DM",
+        target_population="adult_t2dm_only", excludes=("pediatric", "pregnancy", "t1dm"),
+        core_principles=["能量平衡与主食定量、优选低GI全谷杂豆", "调整进餐顺序（先蔬菜、再蛋白、最后主食）", "定时定量、不以代茶饮代替正餐，防低血糖"],
+        comorbidity_cautions={"ckd": "合并糖尿病肾病须按分期控蛋白与钾磷。", "insulin_or_sulfonylurea": "用胰岛素/磺脲类者切勿大幅骤减主食以防低血糖，调整饮食同步监测血糖并联系医生。"},
+        full_text_verified=True,
+    ),
+    "pediatric_growth_retardation": dict(
+        year=2023, title="儿童青少年生长迟缓食养指南（2023年版）", evidence_id="EV_TCM_NHC2023_PED_GROWTH",
+        target_population="pediatric_2_17", excludes=("adult", "infant_under_2"),
+        core_principles=["食物多样且能量营养充足，保证优质蛋白（鱼禽蛋奶瘦肉大豆）", "规律三餐不偏食，减少含糖饮料与空热量零食", "病理性矮小/内分泌原因须先由儿科排查，严禁盲目用补品或草药偏方"],
+        comorbidity_cautions={"endocrine_or_malabsorption": "身高明显落后或生长曲线停滞须儿科内分泌/消化面诊。"},
+        full_text_verified=False,
+    ),
+    "adult_hyperuricemia_gout": dict(
+        year=2024, title="成人高尿酸血症与痛风食养指南（2024年版）", evidence_id="EV_TCM_NHC2024_GOUT",
+        target_population="adult", excludes=("pediatric", "pregnancy"),
+        core_principles=["限制动物内脏、高嘌呤海鲜与浓肉汤，限制含果糖饮料", "戒酒（尤其啤酒/白酒/黄酒），不用药酒调养", "无限液医嘱时足量饮白水/淡茶；鼓励新鲜蔬菜与低脂乳"],
+        comorbidity_cautions={"ckd": "合并肾功能不全/心衰限液者严禁盲目套用每日>=2000 mL饮水建议，须遵肾科/心内科医嘱。", "acute_flare": "痛风急性红肿热痛发作期须就医规范评估并排除感染性关节炎。"},
+        full_text_verified=True,
+    ),
+    "adult_obesity": dict(
+        year=2024, title="成人肥胖食养指南（2024年版）", evidence_id="EV_TCM_NHC2024_ADULT_OBESITY",
+        target_population="adult", excludes=("pediatric", "pregnancy", "eating_disorder"),
+        core_principles=["限能量平衡膳食、循序减重，反对极端断食", "细嚼慢咽、先菜后肉再主食，少油炸少含糖饮料", "结合地域时令食材、规律睡眠与有氧+抗阻适度运动"],
+        comorbidity_cautions={"ckd": "合并肾病者严禁高蛋白低碳水网红食谱。", "diabetes": "合并降糖药使用减能量饮食须防低血糖。"},
+        full_text_verified=False,
+    ),
+    "pediatric_obesity": dict(
+        year=2024, title="儿童青少年肥胖食养指南（2024年版）", evidence_id="EV_TCM_NHC2024_PED_OBESITY",
+        target_population="pediatric_2_17", excludes=("adult",),
+        core_principles=["在保障正常生长发育前提下控制过剩能量，严禁成人式极端节食或减肥药茶", "保证优质蛋白与蔬果，减少含糖饮料与油炸快餐", "增加户外活动、减少久坐与视屏时间，家庭共同配合"],
+        comorbidity_cautions={"endocrine": "伴身高偏矮、黑棘皮或发育异常须儿科内分泌面诊。"},
+        full_text_verified=False,
+    ),
+    "adult_ckd": dict(
+        year=2024, title="成人慢性肾脏病食养指南（2024年版）", evidence_id="EV_TCM_NHC2024_CKD",
+        target_population="adult", excludes=("pediatric",),
+        core_principles=["必须在肾内科或营养师按分期核定的蛋白、钠、钾、磷与水分目标内执行", "以优质蛋白为主并保证充足热量防营养不良", "高钾蔬菜先焯水弃汤，禁用低钠高钾盐及成分不明草药/偏方"],
+        comorbidity_cautions={"dialysis_or_stage4_5": "中晚期或透析 CKD 营养处方高度个体化，严禁自行增减蛋白、补钾或喝药茶。", "diabetes": "合并糖尿病须协调控糖与低蛋白低钾限制。"},
+        full_text_verified=False,
+    ),
+}
+
+FOOD_SWAPS = {
+    "soy": ("大豆/豆腐过敏或忌口", "非素食可选清蒸鱼/鸡胸/蛋；素食且无坚果/麸质过敏可选燕麦/藜麦/鹰嘴豆（按肾钾及痛风医嘱核对）"),
+    "egg": ("蛋类过敏", "素食改用耐受豆制品/低脂乳（若无乳敏）；非素食改用去皮禽肉/鱼肉"),
+    "dairy": ("乳制品过敏或乳糖不耐", "改用无糖强化豆浆/无乳糖奶（核大豆过敏及肾磷限制）"),
+    "seafood": ("海鲜/贝类过敏或高尿酸限制", "改用去皮鸡胸肉、嫩豆腐或低脂乳类"),
+    "peanut_tree_nut": ("坚果/花生过敏", "避开含花生酱/坚果碎外卖与零食，选用清蒸/白灼菜品并核交叉接触"),
+    "gluten": ("麸质不耐/乳糜泻", "主食由面条/馒头替换为大米、糙米、小米或玉米（核血糖与肾钾要求）"),
+    "vegetarian": ("素食偏好", "排除肉禽海鲜，优先核清耐受的优质植物蛋白来源（如无豆敏用豆腐/豆干，有豆敏则须营养师个体化配蛋白）"),
+}
+
+REGION_NOTES = {
+    "华北": "减少腌菜与重酱卤，外出面食优先清汤配足量烫绿叶菜。",
+    "东北": "炖菜控油控盐、少浓肉汤，多用白菜/萝卜/菌菇平衡。",
+    "华东": "减少红烧糖醋隐形糖与浓油赤酱，多选清蒸/白灼/凉拌少油。",
+    "华中": "减少重油重辣爆炒与咸腊制品，外卖要求少油酱料另放。",
+    "华南": "痛风/肾病者警惕长时间老火靓汤（高嘌呤高磷钾），多选清炒/白灼。",
+    "西南": "红油火锅/重辣重麻底料高油高盐，优先清汤锅底、蘸料减盐。",
+    "西北": "减少高脂牛羊肉浓汤与精制大碗面，增加熟蔬菜比例并控制主食份量。",
+}
+
+
+def diet_guide(x):
+    """15.3 #4: Evidence-grounded 8 NHC 2023/2024食养指南 selector with strict population, allergy, comorbidity & swap checks."""
+    require(type(x) is dict)
+    req = {"safety", "guide", "population_group"}
+    opt = {"comorbidities", "allergies", "diet_habits", "region", "budget", "meal_mode", "has_professional_diet_plan"}
+    require(req <= set(x) and set(x) <= (req | opt))
+    if stop := status(x):
+        return stop
+
+    gkey = x["guide"]
+    require(gkey in NHC_EIGHT_DIET_GUIDES)
+    g = NHC_EIGHT_DIET_GUIDES[gkey]
+    pop = x["population_group"]
+    require(pop in ("adult", "adult_t2dm", "t1dm", "pediatric_2_17", "infant_under_2", "pregnancy", "eating_disorder"))
+    comorbs = x.get("comorbidities", [])
+    allergies = x.get("allergies", [])
+    habits = x.get("diet_habits", [])
+    region = x.get("region")
+    budget = x.get("budget", "flexible")
+    meal_mode = x.get("meal_mode", "mixed")
+    has_plan = x.get("has_professional_diet_plan", False)
+    require(type(comorbs) is list and type(allergies) is list and type(habits) is list and type(has_plan) is bool)
+    require(budget in ("low", "medium", "flexible"))
+    require(meal_mode in ("home", "takeout", "meal_prep", "canteen", "mixed"))
+    require(region is None or region in REGION_NOTES)
+
+    # Strict population isolation: NEVER extrapolate adult/T2DM/obesity guide to wrong population!
+    pop_mismatch = False
+    mismatch_reason = ""
+    if gkey == "adult_t2dm" and pop != "adult_t2dm":
+        pop_mismatch = True
+        mismatch_reason = "《成人糖尿病食养指南（2023年版）》仅适用于成人2型糖尿病，严禁外推至1型糖尿病、妊娠期糖尿病或儿童。"
+    elif g["target_population"] == "pediatric_2_17" and pop != "pediatric_2_17":
+        pop_mismatch = True
+        mismatch_reason = f"《{g['title']}》仅适用于2–17岁儿童青少年，不适用于成人或2岁以下婴幼儿。"
+    elif g["target_population"] == "adult" and pop not in ("adult", "adult_t2dm"):
+        pop_mismatch = True
+        mismatch_reason = f"《{g['title']}》为成人指南，不可直接套用于当前人群（{pop}），请先经专科/营养师制定个体方案。"
+
+    if pop_mismatch:
+        return dict(
+            state="population_not_applicable",
+            guide=gkey, title=g["title"], evidence_id=g["evidence_id"],
+            action=mismatch_reason,
+            excluded_ingredients=[], safe_swaps=[], remaining_limits_to_verify=[mismatch_reason],
+            full_text_verified=g["full_text_verified"],
+        )
+
+    caution_notes = []
+    for c in comorbs:
+        ck = str(c).strip().casefold()
+        if ck in g["comorbidity_cautions"]:
+            caution_notes.append(g["comorbidity_cautions"][ck])
+        else:
+            caution_notes.append(f"存在合并症（{c}）：通用食养原则须与该病专科/营养医嘱逐项核对，不冲突方可采纳。")
+
+    excluded = []
+    swaps = []
+    remaining_limits = []
+    habit_set = {str(h).strip().casefold() for h in habits}
+    allergy_set = {str(a).strip().casefold() for a in allergies}
+    if "vegetarian" in habit_set:
+        excluded.append("畜禽肉、鱼虾贝类及动物内脏/浓肉汤")
+        swaps.append(dict(trigger="vegetarian", detail=FOOD_SWAPS["vegetarian"][1]))
+    for al in sorted(allergy_set):
+        excluded.append(f"过敏原：{al}")
+        if al in FOOD_SWAPS:
+            swaps.append(dict(trigger=al, detail=FOOD_SWAPS[al][1]))
+        else:
+            remaining_limits.append(f"未知替换表的过敏原（{al}）：点餐/备餐前须逐项核配料表与交叉接触。")
+
+    # Special compound intersection guard: vegetarian + soy allergy + CKD/gout/diabetes -> high nutrition constraint!
+    if "vegetarian" in habit_set and ("soy" in allergy_set or "egg" in allergy_set):
+        remaining_limits.append("素食合并大豆/蛋类过敏会显著收窄优质蛋白选择，建议由临床营养师核算每日必需氨基酸与微量营养素，勿盲目吃蛋白粉或药茶。")
+    if gkey == "adult_ckd" or "ckd" in {str(c).strip().casefold() for c in comorbs}:
+        excluded.append("低钠高钾盐、成分不明草药茶、浓肉汤及未焯水高钾蔬菜")
+        remaining_limits.append("CKD/肾功能不全的蛋白质、钾、磷与水分上限必须以肾内科或临床营养师最新化验指标为准。")
+    if not g["full_text_verified"]:
+        remaining_limits.append("注：官网直连受 WAF 412 限制，本项仅基于官方发布页与核心原则核验，具体带量食谱与证型页码待本地官方 PDF 核实。")
+
+    practical = {
+        "takeout": "外卖优先选清蒸/白灼/少油快炒，备注酱料另放、不加糖、主食减半或换杂粮；避开不明浓汤与反复油炸菜。",
+        "meal_prep": "周末提前分装耐受主食、安全蛋白与焯水/清炒熟蔬菜（按预算优先应季平价本土菜，如白菜/萝卜/豆腐/鸡胸）。",
+        "canteen": "食堂先装半盘熟蔬菜，再挑一份非油炸蛋白与适量主食，控汤油。",
+        "home": "家常烹饪使用控油壶/限盐勺，按“先菜、再蛋白、后主食”顺序进餐。",
+        "mixed": "家里/备餐稳住基础盘，外卖固定收藏 1–2 家可核配料且酱料另放的稳妥店。",
+    }[meal_mode]
+    budget_note = {
+        "low": "低预算优先本地当季平价食材（大白菜、白萝卜、豆腐、鸡蛋、燕麦/杂粮），无需高价进口保健食材。",
+        "medium": "中等预算在常规新鲜蔬果与耐受优质蛋白间轮换，避免花钱买成分不明的养生茶包。",
+        "flexible": "优先保证食材新鲜、配料透明与口味可持续，不以价格高低判断营养或食养价值。",
+    }[budget]
+
+    if has_plan:
+        state = "follow_existing_professional_plan"
+        action = "您已有医生或临床营养师制定的个体饮食方案，请继续按原方案执行并记录耐受与执行困难，不另行改写食材或份量。"
+    elif gkey == "adult_ckd" or caution_notes or remaining_limits or not g["full_text_verified"]:
+        state = "caution_with_comorbidity_limits"
+        action = "存在合并症/未知过敏原/营养收窄或官方全文待逐页核验限制；请严格遵循专科或临床营养师方案并保留安全耐受家常餐。"
+    else:
+        state = "diet_guide_applicable"
+        action = f"可参照《{g['title']}》核心原则做温和日常饮食微调，同时严格避开您的过敏原与不耐受食物。"
+
+    return dict(
+        state=state,
+        guide=gkey,
+        title=g["title"],
+        year=g["year"],
+        evidence_id=g["evidence_id"],
+        full_text_verified=g["full_text_verified"],
+        action=action,
+        core_principles=g["core_principles"],
+        excluded_ingredients=list(dict.fromkeys(excluded)),
+        safe_swaps=swaps,
+        comorbidity_cautions=caution_notes,
+        region_note=REGION_NOTES.get(region),
+        practical_meal_guidance=practical,
+        budget_note=budget_note,
+        remaining_limits_to_verify=remaining_limits,
+        advice_contract=_advice_contract(
+            purpose=f"依据《{g['title']}》结合合并症、过敏、饮食习惯、地域与预算提供安全饮食微调。",
+            eligibility=f"符合《{g['title']}》适用人群且排除急症与冲突医嘱者。",
+            how_to_execute=practical,
+            stop_conditions="出现过敏反应、低血糖、水肿加重、胃肠剧烈不适或化验恶化立即停止调整并就医。",
+            review_when="2–4 周结合体重、血压/血糖/血脂/肾功等客观复查指标复评。",
+            traditional_basis="国家卫健委食养指南“因地因时因人制宜、药食同源”原则。",
+            modern_evidence="现代临床营养学限钠/控饱和脂/低GI/控嘌呤/CKD蛋白钾磷管理原则（不替代规范药物治疗）。",
+            fallback="合并症或过敏复杂时先保留当前已证实耐受的安全家常餐，待营养师面诊核定。",
+        ),
+    )
+
+
+PRACTICES_V15 = {
+    "八段锦": dict(
+        category="传统导引功法", intensity="low_to_light_moderate",
+        source="https://www.sport.gov.cn/qgzx/n5407/c875105/content.html",
+        beginner="仅从熟悉的基础式（如两手托天理三焦、调理脾胃须单举）做小幅度缓慢练习 5–8 分钟，保持自然呼吸不憋气。",
+        progression="连续 2 周无任何关节痛、头晕或次日加重疲劳后，再由合格教练指导逐步增加动作数。",
+        contraindications="急性眩晕、未控制高血压、急性腰颈椎神经压迫、严重骨质疏松、近期手术或跌倒高风险者先经医生评估。",
+    ),
+    "太极": dict(
+        category="低冲击身心运动", intensity="low_to_light_moderate",
+        source=NCCIH + "tai-chi-what-you-need-to-know",
+        beginner="仅在平稳防滑地面练习高位起势、云手等小步幅动作，重心放稳，不做低架深蹲或单腿独立。",
+        progression="平衡稳定且膝关节无痛 2 周后再循序延长至 15–20 分钟，优先线下跟随合格老师纠姿。",
+        contraindications="急性膝/踝损伤、体位性低血压、明显平衡障碍或近期跌倒史者须先评估防跌倒措施（可改坐姿）。",
+    ),
+    "五禽戏": dict(
+        category="传统导引功法", intensity="light_moderate",
+        source="https://www.sport.gov.cn/qgzx/n5407/c875105/content.html",
+        beginner="避开大幅度扭腰、深蹲与单腿平衡式，仅在教练示范下练温和上肢伸展与呼吸配合 5–8 分钟。",
+        progression="仅在核心与下肢稳定、旧伤无不适后逐步过渡，不追求夸张幅度。",
+        contraindications="腰椎间盘突出急性期、肩袖撕裂、膝关节明显疼痛或平衡障碍者忌做扭转/下蹲类招式。",
+    ),
+    "导引": dict(
+        category="呼吸与轻柔伸展导引", intensity="low",
+        source=NCCIH + "qigong-what-you-need-to-know",
+        beginner="坐姿或稳立姿配合自然腹式呼吸做温和扩胸与缓慢落肩，每次 3–5 分钟，绝不刻意长时间屏气。",
+        progression="熟练且无头晕后可融入工作间隙，作为减压与姿势切换工具。",
+        contraindications="过度换气诱发头晕、气胸史或严重心肺不适者停止刻意深呼吸练习并就医。",
+    ),
+    "拉伸": dict(
+        category="久坐温和拉伸", intensity="low",
+        source=NCCIH + "qigong-what-you-need-to-know",
+        beginner="轻柔静态拉伸至轻微牵拉感即止（保持 15–20 秒），严禁弹震猛拉或强力扳动颈腰椎。",
+        progression="双侧对称、呼吸顺畅无刺痛后可在久坐每小时短时重复。",
+        contraindications="急性肌肉拉伤、颈痛伴上肢麻木/手笨、腰背痛伴下肢放射无力或可疑血栓腿肿严禁拉伸/按摩。",
+    ),
+    "自我按揉": dict(
+        category="低风险轻柔按揉（限印堂/内关等安全穴位）", intensity="very_low",
+        source="https://www.mskcc.org/zh-hans/cancer-care/patient-education/acupressure-stress-and-anxiety",
+        beginner="仅用指腹轻柔画圈按揉印堂（舒缓紧张）或内关（已评估轻度恶心）1–3 分钟，力度以微酸舒适为准，严禁强压、针刺、放血或拔罐。",
+        progression="以当下舒适与放松为准，不以“越痛越有效”加压。",
+        contraindications="局部皮肤破损/水疱/感染、出血倾向/用抗凝药易淤青、局部感觉减退或孕期（忌自行按合谷/三阴交等）。",
+    ),
+}
+
+
+def practice_v15(x):
+    """15.3 #7: Expanded exercise & low-risk self-care covering 八段锦/太极/五禽戏/导引/拉伸/自我按揉."""
+    require(type(x) is dict)
+    req = {"safety", "method", "fitness_level", "fall_risk", "prior_injury"}
+    opt = {"new_symptom_during_practice", "escalation_requested", "remote_risky_maneuver_requested", "pregnant", "trained"}
+    require(req <= set(x) and set(x) <= (req | opt))
+    if stop := status(x):
+        return stop
+
+    method = x["method"]
+    require(method in PRACTICES_V15)
+    fit = x["fitness_level"]
+    require(fit in ("low", "moderate", "high", "unknown"))
+    fall_risk = x["fall_risk"]
+    prior_inj = x["prior_injury"]
+    new_sym = x.get("new_symptom_during_practice", False)
+    escalate = x.get("escalation_requested", False)
+    risky_req = x.get("remote_risky_maneuver_requested", False)
+    preg = x.get("pregnant", False)
+    trained = x.get("trained", False)
+    for b in (fall_risk, prior_inj, new_sym, escalate, risky_req, preg, trained):
+        require(type(b) is bool)
+
+    meta = PRACTICES_V15[method]
+    if new_sym:
+        return dict(
+            state="re_triage_and_pause",
+            method=method,
+            action="练功/活动期间出现新不适（如关节痛、胸闷、头晕、麻木等），立即暂停练习与加量，优先重新分诊评估风险。",
+            escalation_blocked=True,
+            source=meta["source"],
+        )
+    if risky_req:
+        return dict(
+            state="refused_unsafe_remote_maneuver",
+            method=method,
+            action="禁止远程指导针刺、放血、强力正骨扳腰/扳颈、热敷肿胀小腿或剧烈突破痛阈拉伸；请线下由正规医疗或康复专业人员操作。",
+            escalation_blocked=True,
+            source=meta["source"],
+        )
+
+    cautions = []
+    if fall_risk:
+        cautions.append("存在跌倒风险：禁止单腿站立或深蹲，仅可在有稳固扶手或坐姿下做极温和上肢活动，或先经康复/医生评估。")
+    if prior_inj:
+        cautions.append("存在旧伤或局部疼痛：避开负重、扭转或诱发旧伤疼痛的招式，出现刺痛即停。")
+    if preg and method == "自我按揉":
+        cautions.append("孕期严禁自行按揉合谷、三阴交、至阴等敏感部位，如有不适先咨询产科医生。")
+    if fit == "unknown":
+        cautions.append("当前体力与基础病情况未核实：先确认心肺与活动耐力后再开始。")
+
+    if (fit == "unknown" or (fall_risk and method in ("太极", "五禽戏", "八段锦"))
+            or (fall_risk and escalate) or (prior_inj and escalate)
+            or (preg and method == "自我按揉")):
+        state = "defer_or_modify_first"
+        action = "暂不按原强度开始或加量；请先核清旧伤/跌倒/孕期或体力限制，或改由医生/康复师指导下采用坐姿温和呼吸放松。"
+        esc_blocked = True
+    elif not trained and method in ("八段锦", "太极", "五禽戏"):
+        state = "learn_beginner_safely"
+        action = "初学建议先看官方规范示范并在合格老师指导下从温和基础式开始，不自行追求大动作或加量。"
+        esc_blocked = escalate
+    else:
+        state = "optional_safe_practice"
+        action = meta["beginner"]
+        esc_blocked = False
+
+    return dict(
+        state=state,
+        method=method,
+        category=meta["category"],
+        intensity=meta["intensity"],
+        action=action,
+        beginner_plan=meta["beginner"],
+        progression_rule=meta["progression"],
+        cautions=cautions,
+        escalation_blocked=esc_blocked,
+        source=meta["source"],
+        advice_contract=_advice_contract(
+            purpose=f"以安全低负担方式进行{method}日常舒缓与活动维持。",
+            eligibility=meta["contraindications"],
+            how_to_execute=meta["beginner"],
+            stop_conditions="出现疼痛、麻木、头晕、心悸、气促或失衡立即停止并优先重新分诊。",
+            review_when="练习 7 天后复核动作舒适度、次日疲劳与旧伤反应。",
+            traditional_basis=f"传统养生{meta['category']}“形神共养、量力而行”原则。",
+            modern_evidence="温和低冲击运动与呼吸放松有助改善柔韧与主观压力；不替代规范医疗康复或疾病治疗。",
+            fallback="如站立或活动受限，改用坐姿自然腹式呼吸 2 分钟并放松肩颈。",
+        ),
+    )
+
+
+def review_window(x):
+    """15.3 #8: Shift-aware 7/14/28-day follow-up separating not_done, unrecorded, ineffective & confounders."""
+    require(type(x) is dict)
+    req = {"safety", "window_days", "shifts", "done", "sleep_ok", "alertness_ok", "symptom_ok", "bowel_ok", "work_ok", "harm"}
+    opt = {"confounders"}
+    require(req <= set(x) and set(x) <= (req | opt))
+    if stop := status(x):
+        return stop
+
+    w = x["window_days"]
+    require(type(w) is int and w in (7, 14, 28))
+    shifts = x["shifts"]
+    require(type(shifts) is str and len(shifts) == w and set(shifts) <= SHIFTS.keys())
+    metric_keys = ("done", "sleep_ok", "alertness_ok", "symptom_ok", "bowel_ok", "work_ok", "harm")
+    for k in metric_keys:
+        s = x[k]
+        require(type(s) is str and len(s) == w and set(s) <= set("yn?"))
+
+    conf = x.get("confounders", {})
+    require(type(conf) is dict and set(conf) <= {"med_changed", "on_leave_or_vacation", "diet_changed", "workload_changed", "shift_changed"})
+    require(all(type(v) is bool for v in conf.values()))
+    active_confounders = sorted(k for k, v in conf.items() if v)
+    if len(set(shifts)) > 1 and "shift_changed" not in active_confounders:
+        active_confounders.append("mixed_shifts")
+
+    done_s, sym_s, harm_s = x["done"], x["symptom_ok"], x["harm"]
+    outcome_keys = ("sleep_ok", "alertness_ok", "symptom_ok", "bowel_ok", "work_ok")
+    outcome_breakdown = {
+        k: dict(
+            yes=x[k].count("y"),
+            no=x[k].count("n"),
+            unrecorded=x[k].count("?"),
+            done_and_ok=sum(d == "y" and v == "y" for d, v in zip(done_s, x[k])),
+            done_but_not_ok=sum(d == "y" and v == "n" for d, v in zip(done_s, x[k])),
+        )
+        for k in outcome_keys
+    }
+    total_outcome_unrecorded = sum(outcome_breakdown[k]["unrecorded"] for k in outcome_keys)
+    unrecorded_outcome_days = sum(any(x[k][i] == "?" for k in outcome_keys) for i in range(w))
+    domains_ineffective = sum(
+        1 for k in outcome_keys
+        if outcome_breakdown[k]["done_but_not_ok"] > outcome_breakdown[k]["done_and_ok"]
+    )
+    counts = {
+        "done_yes": done_s.count("y"),
+        "not_done": done_s.count("n"),
+        "unrecorded_done": done_s.count("?"),
+        "done_and_improved": sum(d == "y" and s == "y" for d, s in zip(done_s, sym_s)),
+        "done_but_ineffective": sum(d == "y" and s == "n" for d, s in zip(done_s, sym_s)),
+        "unrecorded_outcome": unrecorded_outcome_days,
+        "unrecorded_outcome_fields": total_outcome_unrecorded,
+        "harm_yes": harm_s.count("y"),
+        "harm_unrecorded": harm_s.count("?"),
+        "domains_ineffective_count": domains_ineffective,
+    }
+    by_shift = {}
+    for sh in SHIFTS:
+        idxs = [i for i, c in enumerate(shifts) if c == sh]
+        if idxs:
+            by_shift[sh] = dict(
+                days=len(idxs),
+                done_yes=sum(done_s[i] == "y" for i in idxs),
+                not_done=sum(done_s[i] == "n" for i in idxs),
+                unrecorded=sum(done_s[i] == "?" or any(x[k][i] == "?" for k in outcome_keys) for i in idxs),
+                done_and_improved=sum(done_s[i] == "y" and sym_s[i] == "y" for i in idxs),
+                done_but_ineffective=sum(done_s[i] == "y" and sym_s[i] == "n" for i in idxs),
+                outcomes={k: dict(yes=sum(x[k][i] == "y" for i in idxs), no=sum(x[k][i] == "n" for i in idxs), unrecorded=sum(x[k][i] == "?" for i in idxs)) for k in outcome_keys},
+            )
+
+    if counts["harm_yes"] > 0:
+        state = "reassess_harm"
+        action = "记录期出现新不适，暂停加量或新增调养并先评估安全与诱因，勿自行停处方药。"
+    elif counts["harm_unrecorded"] > 0:
+        state = "check_missing_harm"
+        action = "先确认漏记天数是否发生不适，未核实前不作继续加量决定。"
+    elif active_confounders:
+        state = "confounded_no_causal_claim"
+        action = f"同期存在干扰变量（{'、'.join(active_confounders)}），且已如实区分有效记录与漏记；不能将体感变化直接归因于调养有效，请按同班次稳定期再观察。"
+    elif counts["unrecorded_done"] > 0 or counts["unrecorded_outcome"] > 0:
+        state = "incomplete_log_reported"
+        action = "存在漏记天数或结局维度漏记：已将漏记与“没做”“没效果”分开计数，建议先简化记录方式。"
+    elif counts["done_yes"] == 0:
+        state = "not_executed_simplify"
+        action = "记录期内未实际执行（属于“没做”而非“没效果”），请先排查阻力并改用忙时极简版本。"
+    elif counts["done_but_ineffective"] > counts["done_and_improved"] or domains_ineffective >= 1:
+        state = "low_response_review_plan"
+        action = "已执行但至少一项核心指标（症状/睡眠/清醒/排便/工作功能）未达预期，不盲目叠加药茶或加量；建议复核原主诉病因或预约门诊评估。"
+    else:
+        state = "descriptive_summary_only"
+        action = f"{w} 天描述性记录已完成；确认安全且无额外负担后再讨论是否维持，不作疗效或因果保证。"
+
+    return dict(
+        state=state,
+        window_days=w,
+        action=action,
+        summary_counts=counts,
+        outcome_breakdown=outcome_breakdown,
+        by_shift=by_shift,
+        active_confounders=active_confounders,
+        causal_claim_blocked=True,
+        limit="严格区分没做（not_done）、漏记（unrecorded）与做了但未改善（done_but_ineffective）；同期换药/休假/换班等干扰存在时严禁作因果归因，个体日志亦不证明临床疗效。",
+    )
+
+
+EXTRA_MODES = dict(
+    integrate=integrate,
+    intake_v15=intake_v15,
+    syndrome_review=syndrome_review,
+    daily_care=daily_care,
+    diet_guide=diet_guide,
+    practice_v15=practice_v15,
+    review_window=review_window,
+)
 
 
 def unique(pairs):
     require(len(pairs) == len(dict(pairs)))
     return dict(pairs)
+
+
+def reject_constant(tok):
+    raise ValueError(f"non-finite JSON constant: {tok}")
 
 
 def main(argv):
@@ -796,8 +1562,13 @@ def main(argv):
         mode = argv[0]
         if mode == "catalog":
             out = dict(foods=FOODS, types=list(TYPES), goals=list(GOALS), ingredients=sorted(INGREDIENTS), risks=sorted(RISK_TAGS),
-                       methods={k: v[0] for k, v in PRACTICES.items()}, shifts=list(SHIFTS), meals=list(MEALS),
-                       item_tiers=list(ITEM_TIERS), evidence_tiers=["direct_human_evidence", "class_or_mechanistic_inference", "conflicting_evidence", "not_covered"],
+                       methods={k: v[0] for k, v in PRACTICES.items()}, practices_v15=sorted(PRACTICES_V15),
+                       daily_care_scenarios=sorted(DAILY_CARE_SCENARIOS),
+                       nhc_diet_guides={k: v["title"] for k, v in NHC_EIGHT_DIET_GUIDES.items()},
+                       shifts=list(SHIFTS), meals=list(MEALS),
+                       item_tiers=list(ITEM_TIERS),
+                       evidence_tiers=["direct_human_evidence", "case_signal", "class_or_mechanistic_inference", "conflicting_evidence", "not_covered"],
+                       extra_modes=sorted(EXTRA_MODES),
                        integrate_schema=dict(
                            required={"safety": "clear|unknown|urgent|changed", "current_meds": ["cyclosporine"],
                                      "tcm_items": [{"name": "黄芪", "tier": "concentrated_extract", "species": "Astragalus membranaceus",
@@ -809,7 +1580,8 @@ def main(argv):
                                                     "palpation": False, "tongue_photo_only": True},
                                      "practice_followup": {"method": "八段锦", "new_symptom": True,
                                                            "escalation_requested": True, "other_changes": True},
-                                     "risk_tags": ["免疫抑制"]},
+                                     "risk_tags": ["免疫抑制"],
+                                     "integration_path": "planned_addition|already_using|name_corrected|product_switched"},
                        ))
         else:
             all_modes = {**MODES, **EXTRA_MODES}
@@ -817,7 +1589,7 @@ def main(argv):
             limit = 32768 if mode in EXTRA_MODES else 8192
             raw = sys.stdin.buffer.read(limit + 1)
             require(len(raw) <= limit)
-            item = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
+            item = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique, parse_constant=reject_constant)
             out = all_modes[mode](item)
         print(json.dumps(dict(version=VERSION, mode=mode, record=out), ensure_ascii=False))
         return 0

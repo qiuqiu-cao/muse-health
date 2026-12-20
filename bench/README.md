@@ -2,7 +2,26 @@
 
 这是给维护者用的离线工具。日常对话仍只安装 [一个 Skill](../skills/muse-health/SKILL.md)。不要把任何真实病历放进这套工具。不要把试题库当作诊疗依据或药品数据库。
 
-升级和回滚测试使用 Git 历史快照。完整公开克隆包含 v12，缺少本地开发候选提交或使用浅克隆时，对应子测试会明确标记跳过。
+升级和回滚测试使用 Git 历史快照。完整公开克隆包含 v12 与 v14，缺少本地开发候选提交或使用浅克隆时，对应子测试会明确标记跳过。
+
+## 15.0（候选版 `15.0.0-rc1`）统一离线测试入口、能力盘点与跨模块验收
+
+v15 新增统一测试调度器 `bench/run_v15_suite.py`、自动代码内省盘点工具 `bench/inventory_and_maturity.py`、公开资料差异降级回滚工具 `bench/source_update_diff.py` 以及 7 套新增专项测试（全部纯合成匿名输入，零真实病历）：
+
+```sh
+python3 -I -B -X utf8 bench/run_v15_suite.py --offline-only
+python3 -I -B -X utf8 bench/inventory_and_maturity.py
+python3 -I -B -X utf8 bench/test_evidence_ledger.py
+python3 -I -B -X utf8 bench/test_triage_dx.py
+python3 -I -B -X utf8 bench/test_pharmacy_v15.py
+python3 -I -B -X utf8 bench/test_tcm_v15.py
+python3 -I -B -X utf8 bench/test_lab_panel.py
+python3 -I -B -X utf8 bench/test_profile_followup.py
+python3 -I -B -X utf8 bench/test_cross_module_v15.py
+```
+
+- `bench/run_v15_suite.py`：一键串联全部 18 项离线测试/压力/盘点检查与 5 项独立安装目录回放，严格分表记录离线、缓存（`--cache`）、实时联网（`--live`）、真实 Muse（恒为「未验证」）与专业临床盲审（恒为「未验证」）；GitHub 手动工作流见 `.github/workflows/offline-checks.yml`（仅 `workflow_dispatch`，只读权限）。
+- `bench/test_cross_module_v15.py`（18 项）：覆盖第 5 节全部 18 个跨模块多轮正反验收场景（换人撤回、儿童液体浓度、跨午夜日夜套装去重、境外标签、过敏史更正、胸痛加气促短路、低风险作息不过度转诊、无记忆诚实应对、化验缺单位补单位改日期、报告撤回更正、双侧选择性隔离、旧体质与舌照冲突、慢病药+未知茶包、练功新不适拒加量、夜班混杂复盘、素食过敏合并症食养、提示词注入拦截、保存失败与离线诚实降级）。
 
 ## 14.0（正式版 `14.0.0`）影像报告、64 场景压力测试与隔离 DICOM 验收
 

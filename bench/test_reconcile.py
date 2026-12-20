@@ -776,28 +776,27 @@ class TestAdversarialEdgesAndContracts(unittest.TestCase):
     def test_companion_tampering_blocks_review(self):
         import shutil
         import tempfile
+        companions = (
+            "review.py", "clinical.py", "tcm.py", "imaging.py",
+            "evidence_ledger.py", "triage_dx.py", "lab_panel.py", "profile_followup.py",
+        )
         with tempfile.TemporaryDirectory() as tmp:
             dst = Path(tmp)
-            for name in ("review.py", "clinical.py", "tcm.py", "imaging.py"):
+            for name in companions:
                 shutil.copy2(Path(rv.__file__).with_name(name), dst / name)
             # Clean copy runs cleanly
             ok_in = json.dumps(dict(consult=base_consult(goal="summary_only"), facts=[])).encode()
             r1 = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(dst / "review.py"), "reconcile"],
                                 input=ok_in, capture_output=True)
             self.assertEqual(r1.returncode, 0)
-            # Tamper imaging.py -> exit code 2 with missing_or_modified_component
-            (dst / "imaging.py").write_bytes(b"raise AssertionError\n")
-            r_img = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(dst / "review.py"), "reconcile"],
-                                   input=ok_in, capture_output=True)
-            self.assertEqual(r_img.returncode, 2)
-            self.assertEqual(json.loads(r_img.stdout)["reason"], "missing_or_modified_component")
-            # Restore imaging.py and tamper clinical.py -> exit code 2 with missing_or_modified_component
-            shutil.copy2(Path(rv.__file__).with_name("imaging.py"), dst / "imaging.py")
-            (dst / "clinical.py").write_bytes(b"raise AssertionError\n")
-            r2 = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(dst / "review.py"), "reconcile"],
-                                input=ok_in, capture_output=True)
-            self.assertEqual(r2.returncode, 2)
-            self.assertEqual(json.loads(r2.stdout)["reason"], "missing_or_modified_component")
+            # Tamper each companion (including new v15 modules) -> exit code 2 with missing_or_modified_component
+            for target_mod in ("imaging.py", "clinical.py", "triage_dx.py", "lab_panel.py", "evidence_ledger.py"):
+                (dst / target_mod).write_bytes(b"raise AssertionError\n")
+                rt = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(dst / "review.py"), "reconcile"],
+                                    input=ok_in, capture_output=True)
+                self.assertEqual(rt.returncode, 2, f"tampered {target_mod} must exit 2")
+                self.assertEqual(json.loads(rt.stdout)["reason"], "missing_or_modified_component")
+                shutil.copy2(Path(rv.__file__).with_name(target_mod), dst / target_mod)
 
     def test_v12_full_13_file_upgrade_and_installed_reconcile(self):
         import tempfile

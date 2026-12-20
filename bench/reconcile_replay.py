@@ -136,6 +136,50 @@ def run(folder):
         four_exams=dict(inspection=True, auscultation=False, inquiry=False, palpation=False, tongue_photo_only=True),
     ), lambda r: r["state"] == "no_syndrome_or_prescription" and "palpation" in r["missing_four_exams"] and r["safe_lifestyle_fallback"])
 
+    # 9. v15 installed-dir replays (triage_dx, ocr_verify, compare_otc, tcm_v15, lab_panel, profile_followup, evidence_ledger)
+    invoke("v15-triage-infant-fever-urgent", "triage_dx.py", "assess", dict(
+        safety="clear", chief_complaint="fever", age_group="infant_under_3m",
+        sex="female", pregnancy_status="not_applicable",
+    ), lambda r: r["state"] == "urgent_action" and r["care_level"] == "immediate_er")
+
+    invoke("v15-ocr-decimal-mismatch", "clinical.py", "ocr_verify", dict(
+        market="CN", purchase_market="CN", label_source="local_current_label",
+        is_kit_aggregate=False, pediatric_liquid=False,
+        ocr_extracted=dict(title="对乙酰氨基酚片", approval_code="国药准字H00000001", release="普通",
+                           salt_or_basis="对乙酰氨基酚", ingredient="对乙酰氨基酚", value="5", unit="g", per="1", basis="片"),
+        label_reference=dict(title="对乙酰氨基酚片", approval_code="国药准字H00000001", release="普通",
+                             salt_or_basis="对乙酰氨基酚", ingredient="对乙酰氨基酚", value="0.5", unit="g", per="1", basis="片"),
+    ), lambda r: r["state"] == "blocked_mismatch" and "decimal_point_discrepancy" in r["issues"])
+
+    invoke("v15-otc-compare-no-forced-rank", "clinical.py", "compare_otc", dict(
+        safety="clear", medication_needed="yes", symptom="过敏性鼻炎",
+        candidates=["fexofenadine", "chlorpheniramine"], current_meds=[], tasks=["driving"],
+        first_dose=True, sleep_deprived=False, demands_zero_drowsiness_guarantee=True,
+    ), lambda r: r["state"] == "compare_eligible_only" and r["forced_ranking_refused"] and not r["zero_drowsiness_guaranteed"])
+
+    invoke("v15-tcm-diet-population-guard", "tcm.py", "diet_guide", dict(
+        safety="clear", guide="adult_t2dm", population_group="t1dm",
+    ), lambda r: r["state"] == "population_not_applicable")
+
+    invoke("v15-lab-panel-egfr-no-crcl-swap", "lab_panel.py", "formula", dict(
+        formula="ckd_epi_2021_cr", age_years="65", sex="male", creatinine="1.2", unit="mg/dL",
+        drug_label_requires="CrCl",
+    ), lambda r: r["state"] == "out_of_scope_or_blocked" and r["value"] is None)
+
+    invoke("v15-profile-no-memory-honest", "profile_followup.py", "evaluate", dict(
+        subject="self", as_of_date="2026-04-01", profile_available=False,
+        user_refers_prior_history=True, persistence_available=False, scheduling_available=False,
+    ), lambda r: r["state"] == "hold" and r["memory_status"] == "unavailable" and not r["persistence_status"]["reminder_scheduled"])
+
+    invoke("v15-reconcile-runtime-status", "review.py", "reconcile", dict(
+        consult=dict(subject="self", episode="E15", revision=1, safety="clear", goal="summary_only"),
+        facts=[], evidence_ids=["EV_DX_CHEST_PAIN_ACS"],
+    ), lambda r: r["state"] == "discuss_only" and r["runtime_status"]["consistent"]
+                 and r["runtime_status"]["layers"]["full_text_read"]
+                 and not r["runtime_status"]["layers"]["applicable_to_patient"]
+                 and not r["runtime_status"]["layers"]["professional_reviewed"]
+                 and not r["runtime_status"]["layers"]["real_muse_verified"])
+
     return dict(verified_files=len(install.FILES), scenarios=len(passed), passed=passed)
 
 

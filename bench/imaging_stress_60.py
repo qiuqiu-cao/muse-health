@@ -279,9 +279,9 @@ def build_scenarios():
 
     for i, (old_v, new_v, exp_d) in enumerate((("5", "7", "2"), ("10", "13", "3"), ("8", "6", "-2"))):
         r1 = R("R1", exam_date="2026-02-01", sents=[dict(id="S1", section="findings", text=f"右肺 {old_v} mm。")],
-               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M(f"{old_v} mm", old_v, "mm")], lk="K1")])
+               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M(f"{old_v} mm", old_v, "mm")], lk="K1", method="ct_lung_axial")])
         r2 = R("R2", exam_date="2026-08-01", sents=[dict(id="S1", section="findings", text=f"右肺 {new_v} mm，较前稳定。")],
-               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M(f"{new_v} mm", new_v, "mm")], lk="K1", same=True, pref="R1:L1", chg="stable")])
+               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M(f"{new_v} mm", new_v, "mm")], lk="K1", same=True, pref="R1:L1", method="ct_lung_axial", chg="stable")])
         add(f"L{16+i}", "longitudinal", "compare", dict(consult=C(), reports=[r1, r2]),
             lambda r, d=exp_d: r["comparisons"][0]["status"] == "needs_review" and r["comparisons"][0]["diff_mm"] == d and "report_text_numeric_conflict" in r["comparisons"][0]["reasons"],
             f"stable text vs numeric diff {exp_d}mm")
@@ -290,9 +290,9 @@ def build_scenarios():
     for i, (ed1, rd1, ed2, rd2) in enumerate((("2025-11-01", "2026-09-01", "2026-06-01", "2026-06-02"),
                                              ("2026-01-01", "2026-10-01", "2026-05-01", "2026-05-03"))):
         r1 = R("R_EARLY", exam_date=ed1, report_date=rd1, sents=[dict(id="S1", section="findings", text="右肺 4 mm。")],
-               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("4 mm", "4", "mm")], lk="K1")])
+               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("4 mm", "4", "mm")], lk="K1", method="ct_lung_axial")])
         r2 = R("R_LATE", exam_date=ed2, report_date=rd2, sents=[dict(id="S1", section="findings", text="右肺 6 mm。")],
-               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("6 mm", "6", "mm")], lk="K1", same=True, pref="R_EARLY:L1")])
+               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("6 mm", "6", "mm")], lk="K1", same=True, pref="R_EARLY:L1", method="ct_lung_axial")])
         add(f"L{19+i}", "longitudinal", "compare", dict(consult=C(), reports=[r2, r1]),
             lambda r: r["comparisons"][0]["prior_report_id"] == "R_EARLY" and r["comparisons"][0]["diff_mm"] == "2",
             f"exam_date precedence {i+1}")
@@ -300,9 +300,9 @@ def build_scenarios():
     add("L21", "longitudinal", "compare",
         dict(consult=C(), reports=[
             R("R1", exam_date="unknown", sents=[dict(id="S1", section="findings", text="右肺 5 mm。")],
-              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("5 mm", "5", "mm")], lk="K1")]),
+              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("5 mm", "5", "mm")], lk="K1", method="ct_lung_axial")]),
             R("R2", exam_date="2026-07-01", sents=[dict(id="S1", section="findings", text="右肺 6 mm。")],
-              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("6 mm", "6", "mm")], lk="K1", same=True, pref="R1:L1")]),
+              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("6 mm", "6", "mm")], lk="K1", same=True, pref="R1:L1", method="ct_lung_axial")]),
         ]),
         lambda r: "exam_date_missing" in {m["code"] for m in r["missing_items"]}
                   and "invalid_prior_finding_ref" in {c["code"] for c in r["conflicts"]}
@@ -312,11 +312,11 @@ def build_scenarios():
     add("L22", "longitudinal", "compare",
         dict(consult=C(), reports=[
             R("R1", exam_date="2026-01-01", sents=[dict(id="S1", section="findings", text="右肺 4 mm。")],
-              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("4 mm", "4", "mm")], lk="K1")]),
+              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("4 mm", "4", "mm")], lk="K1", method="ct_lung_axial")]),
             R("R2", exam_date="2026-04-01", sents=[dict(id="S1", section="findings", text="右肺 5 mm。")],
-              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("5 mm", "5", "mm")], lk="K1", same=True, pref="R1:L1")]),
+              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("5 mm", "5", "mm")], lk="K1", same=True, pref="R1:L1", method="ct_lung_axial")]),
             R("R3", exam_date="2026-08-01", sents=[dict(id="S1", section="findings", text="右肺 7 mm。")],
-              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("7 mm", "7", "mm")], lk="K1", same=True, pref="R2:L1")]),
+              findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported", [M("7 mm", "7", "mm")], lk="K1", same=True, pref="R2:L1", method="ct_lung_axial")]),
         ]),
         lambda r: len(r["comparisons"]) == 2 and [c["diff_mm"] for c in r["comparisons"]] == ["1", "2"],
         "3-timepoint exact chain diffs 1mm, 2mm")
@@ -324,9 +324,9 @@ def build_scenarios():
     add("L23", "longitudinal", "compare",
         dict(consult=C(), reports=[
             R("R1", exam_date="2026-01-01", sents=[dict(id="S1", section="findings", text="左肺 6 mm。")],
-              findings=[F("L1", ["S1"], "肺", "left", "affirmed", "reported", [M("6 mm", "6", "mm")], lk="K1")]),
+              findings=[F("L1", ["S1"], "肺", "left", "affirmed", "reported", [M("6 mm", "6", "mm")], lk="K1", method="ct_lung_axial")]),
             R("R2", exam_date="2026-07-01", sents=[dict(id="S1", section="findings", text="右肺 6 mm。")],
-              findings=[F("L1", ["S1"], "肺", "right", "affirmed", "reported", [M("6 mm", "6", "mm")], lk="K1", same=True, pref="R1:L1")]),
+              findings=[F("L1", ["S1"], "肺", "right", "affirmed", "reported", [M("6 mm", "6", "mm")], lk="K1", same=True, pref="R1:L1", method="ct_lung_axial")]),
         ]),
         lambda r: r["comparisons"][0]["status"] == "not_comparable" and "laterality_mismatch_or_unknown" in r["comparisons"][0]["reasons"],
         "opposite laterality even with same lesion_key blocked")
@@ -335,13 +335,30 @@ def build_scenarios():
         dict(consult=C(), reports=[
             R("R1", exam_date="2026-01-01", sents=[dict(id="S1", section="findings", text="右肺 6 mm x 4 mm。")],
               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported",
-                          [M("6 mm", "6", "mm", "long"), M("4 mm", "4", "mm", "short")], lk="K1")]),
+                          [M("6 mm", "6", "mm", "long"), M("4 mm", "4", "mm", "short")], lk="K1", method="ct_lung_axial")]),
             R("R2", exam_date="2026-07-01", sents=[dict(id="S1", section="findings", text="右肺 7 mm。")],
               findings=[F("L1", ["S1"], "右肺", "right", "affirmed", "reported",
-                          [M("7 mm", "7", "mm", "long")], lk="K1", same=True, pref="R1:L1")]),
+                          [M("7 mm", "7", "mm", "long")], lk="K1", same=True, pref="R1:L1", method="ct_lung_axial")]),
         ]),
         lambda r: r["comparisons"][0]["status"] == "not_comparable" and "missing_or_multi_dimension_measurement" in r["comparisons"][0]["reasons"],
         "multi-dimension vs single-dimension blocked")
+
+    # B25-B28: v15 Section 2 missing/empty/unknown method counterexamples
+    for cid, mt1, mt2, desc in (
+        ("L25", "ct_lung_axial", None, "current measurement_method omitted"),
+        ("L26", None, "ct_lung_axial", "prior measurement_method omitted"),
+        ("L27", "ct_lung_axial", "", "current measurement_method empty string"),
+        ("L28", "unknown", "unknown", "both measurement_method unknown"),
+    ):
+        r1 = R("R1", exam_date="2026-01-01", sents=[dict(id="S1", section="findings", text="右肺上叶结节长径 6 mm。")],
+               findings=[F("L1", ["S1"], "右肺上叶", "right", "affirmed", "reported", [M("6 mm", "6", "mm")], lk="K1", method=mt1)])
+        r2 = R("R2", exam_date="2026-07-01", sents=[dict(id="S1", section="findings", text="右肺上叶结节长径 8 mm。")],
+               findings=[F("L1", ["S1"], "右肺上叶", "right", "affirmed", "reported", [M("8 mm", "8", "mm")], lk="K1", same=True, pref="R1:L1", method=mt2)])
+        add(cid, "longitudinal", "compare", dict(consult=C(), reports=[r1, r2]),
+            lambda r: r["state"] == "hold" and r["comparisons"][0]["status"] == "not_comparable"
+                      and r["comparisons"][0].get("diff_mm") is None
+                      and "measurement_method_missing_or_unknown" in r["comparisons"][0]["reasons"],
+            desc)
 
     # --- Family C: 12 Corrections / Supersedes / Subject-Swap Scenarios ---
     for i in range(4):

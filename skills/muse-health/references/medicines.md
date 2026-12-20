@@ -11,7 +11,7 @@
 
 按“查证与工具”优先用 `review.py reconcile` 统一执行产品一致性（`product`）、全药对核查（`clinical.rx`）、多产品24小时实服分解（`clinical.exposure_multi`）、工作警觉分层（`clinical.workfit`）与原文适用性核验，杜绝人工自报与原始计算分裂。实物或当地原文不完整，直接停止相关产品判断，不给未知项造值。
 
-- `reconcile`（首选闭环）把 `products`（含 `is_kit_aggregate`/`subitem_id`、绑定 `subject` 与 `fact_id`）、`rx`、`exposure_multi`、`work`、`evidence`（仅允许明确针对具体 `[refA, refB]` 药对且完整读过适用原文的记录清除未覆盖组合，通配符 `*`、摘要、错市场、含注入指令均不放行）与 `claims` 一次对账。若某药盒随后被更正为他人用药，引擎自动撤销依赖该盒的实服与用药结论并阻断。
+- `reconcile`（首选闭环）把 `products`（含 `is_kit_aggregate`/`subitem_id`、绑定 `subject` 与 `fact_id`）、`ocr_verify`（v15.2 药盒/说明书 OCR 并列核验，显式拦截缺小数点 10 倍/100 倍误差、同名不同浓度、盐基口径不符、每片与每袋、每 mL 与每 5 mL 儿童液体、缓释与普通、日夜套装未分拆、境外标签/医保目录/搜索摘要替代本地现行说明书等 8 类高危错漏，核验未通过时阻断剂量推算并只问最少必要字段）、`rx`（v15.2 扩展至 118 种规范成分、228 组有来源药对）、`exposure_multi`、`work`（50 项工作警觉档案）、`otc_compare`（v15.2 选药先判是否需药、严禁自停慢病处方、安全前置筛选后再按 9 项维度并列比较通用名候选，缺直接头对头证据时拒绝强排“最快/最好”并拒绝“绝对不困/可安全开车”承诺）、`evidence`（仅允许明确针对具体语义绑定 `scope`+`pair_bindings` 且完整读过适用原文的记录清除未覆盖组合）与 `claims` 一次对账。若某药盒随后被更正为他人用药或过敏史更新，引擎自动撤销依赖旧记录的实服与用药结论并阻断。
 - `product` 输入 safety、source（local_label、other_market、old、unknown）、complete 布尔及 observed 和 reference 两份独立对象。对象示例仅为虚构格式 `{"market":"CN","code":"国药准字H00000000","title":"示例甲","holder":"示例厂","form":"混悬液","route":"口服","release":"普通","ingredients":[["示例成分","160","mg","5","mL"]]}`。仅支持部分 CN、HK、US 编号，普通、缓释、控释、肠溶，质量单位 g/mg/mcg/μg/µg，分母为 mL 或单个片、粒、袋、支、枚、贴、喷、滴、tablet、capsule。原标签不符合就手核。分母或单位变化即使数值等效也先复核。fields_agree 只表示所填字段一致。
 - `decision`（兼容旧流程）输入 safety、identity（上一步状态，未完成用 unverified），以及 evidence、need、person、exposure、interactions、work。仅作补充核查清单，不得绕过 `reconcile` 中的原始工具未决项。hold 暂缓相应建议，discuss_only 也不授权给药。
 

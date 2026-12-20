@@ -866,6 +866,7 @@ class TestAudit3ImagingHardening(unittest.TestCase):
                          sentences=[dict(id="S1", section="findings", text="右肺上叶结节 6 mm。")],
                          findings=[dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
                                         lesion_key="N1", polarity="affirmed", certainty="reported",
+                                        measurement_method="ct_lung_axial",
                                         measurements=[dict(raw="6 mm", value="6", unit="mm", axis="long", approximate=False)])])
         r2_many = make_report(
             rid="R2", exam_date="2026-07-01",
@@ -873,11 +874,11 @@ class TestAudit3ImagingHardening(unittest.TestCase):
             findings=[
                 dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
                      lesion_key="N1", report_stated_same_lesion=True, prior_finding_ref="R1:L1",
-                     polarity="affirmed", certainty="reported",
+                     polarity="affirmed", certainty="reported", measurement_method="ct_lung_axial",
                      measurements=[dict(raw="6 mm", value="6", unit="mm", axis="long", approximate=False)]),
                 dict(id="L2", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
                      report_stated_same_lesion=True, prior_finding_ref="R1:L1",
-                     polarity="affirmed", certainty="reported",
+                     polarity="affirmed", certainty="reported", measurement_method="ct_lung_axial",
                      measurements=[dict(raw="12 mm", value="12", unit="mm", axis="long", approximate=False)]),
             ],
         )
@@ -891,7 +892,7 @@ class TestAudit3ImagingHardening(unittest.TestCase):
                             sentences=[dict(id="S1", section="findings", text="右肺上叶结节 12 mm。")],
                             findings=[dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
                                            lesion_key="N1", report_stated_same_lesion=True, prior_finding_ref="R1:L1",
-                                           polarity="affirmed", certainty="reported",
+                                           polarity="affirmed", certainty="reported", measurement_method="ct_lung_axial",
                                            measurements=[dict(raw="12 mm", value="12", unit="mm", axis="long", approximate=False)])])
         out_na = im.compare(dict(consult=consult(), reports=[r1, r2_xr, r3_ct]))
         c_na = next(c for c in out_na["comparisons"] if c.get("prior_report_id") == "R1")
@@ -904,6 +905,7 @@ class TestAudit3ImagingHardening(unittest.TestCase):
             findings=[dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
                            lesion_key="N1", report_stated_same_lesion=True, prior_finding_ref="R1:L1",
                            report_change_claim="decreased", polarity="affirmed", certainty="reported",
+                           measurement_method="ct_lung_axial",
                            measurements=[dict(raw="8 mm", value="8", unit="mm", axis="long", approximate=False)])],
         )
         out_dec = im.compare(dict(consult=consult(), reports=[r1, r2_bad]))
@@ -913,12 +915,14 @@ class TestAudit3ImagingHardening(unittest.TestCase):
                           sentences=[dict(id="S1", section="findings", text="病灶体积 1 mL。")],
                           findings=[dict(id="L1", source_ids=["S1"], anatomy="右肺", laterality="right",
                                          lesion_key="V", polarity="affirmed", certainty="reported",
+                                         measurement_method="ct_vol_3d",
                                          measurements=[dict(raw="1 mL", value="1", unit="mL", axis="volume", approximate=False)])])
         rv2 = make_report(rid="V2", exam_date="2026-07-01",
                           sentences=[dict(id="S1", section="findings", text="病灶体积 3 mL，稳定。")],
                           findings=[dict(id="L1", source_ids=["S1"], anatomy="右肺", laterality="right",
                                          lesion_key="V", report_stated_same_lesion=True, prior_finding_ref="V1:L1",
                                          report_change_claim="stable", polarity="affirmed", certainty="reported",
+                                         measurement_method="ct_vol_3d",
                                          measurements=[dict(raw="3 mL", value="3", unit="mL", axis="volume", approximate=False)])])
         out_vol = im.compare(dict(consult=consult(), reports=[rv1, rv2]))
         self.assertIn("report_text_numeric_conflict", {c["code"] for c in out_vol["conflicts"]})
@@ -1845,9 +1849,9 @@ class TestRound3DimensionAxisTimeEntityHardening(unittest.TestCase):
         import install
         from unittest import mock
 
-        # The public v12 baseline remains available in full clones. Local
+        # The public v12/v14 baselines remain available in full clones. Local
         # candidates are checked too when their Git objects exist.
-        for rev in ("f4aff26", "1201c41", "c29b7c6"):
+        for rev in ("f4aff26", "1201c41", "c29b7c6", "9af188a"):
             with self.subTest(revision=rev):
                 if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", rev + "^{commit}"],
                                   capture_output=True).returncode:
@@ -1862,7 +1866,8 @@ class TestRound3DimensionAxisTimeEntityHardening(unittest.TestCase):
             (dest / "references").mkdir()
             prior_bytes = {}
             for key, (src_rel, _) in install.FILES.items():
-                if rev == "f4aff26" and key in {"scripts/imaging.py", "scripts/dicom_local.py", "references/imaging.md"}:
+                if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{rev}:{src_rel}"],
+                                  capture_output=True).returncode != 0:
                     continue
                 data = subprocess.check_output(["git", "-C", str(ROOT), "show", f"{rev}:{src_rel}"])
                 (dest / key).write_bytes(data)
@@ -1993,6 +1998,242 @@ class TestRound3DimensionAxisTimeEntityHardening(unittest.TestCase):
             self.assertEqual(out["state"], "hold", txt)
             self.assertIsNone(out["comparisons"][0].get("diff_mm"), txt)
             self.assertIn("quality_limits_comparison", out["comparisons"][0]["reasons"], txt)
+
+
+class TestSection2V15MethodAndEntityGaps(unittest.TestCase):
+    """v15 Section 2 TDD regression: missing/empty/unknown measurement_method, bare 系另一枚, specific change-conflict detail."""
+
+    def _pair(self, second_text="同一右肺上叶结节本次长径 8 mm，测量方法同前。", *,
+              m1="ct_lung_axial", m2="ct_lung_axial", raw="8 mm", value="8", unit="mm",
+              crit="none", safety="clear"):
+        f1 = dict(
+            id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
+            polarity="affirmed", certainty="reported", lesion_key="N1",
+            measurements=[dict(raw="6 mm", value="6", unit="mm", axis="long", approximate=True)],
+        )
+        if m1 is not ...:
+            f1["measurement_method"] = m1
+        f2 = dict(
+            id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
+            polarity="affirmed", certainty="reported", lesion_key="N1",
+            report_stated_same_lesion=True, prior_finding_ref="R1:L1",
+            measurements=[dict(raw=raw, value=value, unit=unit, axis="long", approximate=True)],
+        )
+        if m2 is not ...:
+            f2["measurement_method"] = m2
+        r1 = make_report(rid="R1", exam_date="2026-01-01",
+                         sentences=[dict(id="S1", section="findings", text="右肺上叶结节长径 6 mm。")],
+                         findings=[f1])
+        r2 = make_report(rid="R2", exam_date="2026-07-01", critical_notification=crit,
+                         sentences=[dict(id="S1", section="findings", text=second_text)],
+                         findings=[f2])
+        return dict(consult=consult(goal="imaging", safety=safety), reports=[r1, r2])
+
+    def test_missing_empty_or_unknown_measurement_method_blocks_diff_and_preserves_originals(self):
+        cases = [
+            ("r2_omitted", "ct_lung_axial", ...),
+            ("r2_none", "ct_lung_axial", None),
+            ("r1_omitted", ..., "ct_lung_axial"),
+            ("r1_none", None, "ct_lung_axial"),
+            ("both_omitted", ..., ...),
+            ("both_none", None, None),
+            ("r2_empty", "ct_lung_axial", ""),
+            ("r1_whitespace", "   ", "ct_lung_axial"),
+            ("both_empty", "", ""),
+            ("r2_unknown", "ct_lung_axial", "unknown"),
+            ("r1_unknown", "unknown", "ct_lung_axial"),
+            ("both_unknown", "unknown", "unknown"),
+            ("r2_cn_unmentioned", "ct_lung_axial", "未提及"),
+            ("r1_unspecified", "unspecified", "ct_lung_axial"),
+        ]
+        for tag, m1, m2 in cases:
+            with self.subTest(tag=tag):
+                payload = self._pair(m1=m1, m2=m2)
+                direct = im.compare(payload)
+                joint = rv.process("reconcile", dict(consult=payload["consult"], facts=[], imaging=payload))
+                for out, top_state in ((direct, direct["state"]), (joint["checks"]["imaging"], joint["state"])):
+                    self.assertEqual(top_state, "hold", tag)
+                    self.assertEqual(len(out["comparisons"]), 1, tag)
+                    c0 = out["comparisons"][0]
+                    self.assertEqual(c0["status"], "not_comparable", (tag, c0))
+                    self.assertIsNone(c0.get("diff_mm"), (tag, c0))
+                    self.assertIn("measurement_method_missing_or_unknown", c0["reasons"], (tag, c0))
+                    self.assertIn("measurement_method_missing_or_unknown", {m["code"] for m in out["missing_items"]}, tag)
+                    rids = {x["report_id"] for x in out["interpretable_items"]}
+                    self.assertEqual(rids, {"R1", "R2"}, tag)
+
+        # Positive control: identical verified method still returns comparable + diff_mm="2"
+        p_ok = self._pair(m1="ct_lung_axial", m2="ct_lung_axial")
+        out_ok = im.compare(p_ok)
+        self.assertEqual(out_ok["state"], "discuss_only")
+        self.assertEqual([(c["status"], c.get("diff_mm")) for c in out_ok["comparisons"]], [("comparable", "2")])
+
+        # Different verified methods -> measurement_method_mismatch
+        p_diff = self._pair(m1="ct_lung_axial", m2="ct_mediastinal_axial")
+        out_diff = im.compare(p_diff)
+        self.assertEqual(out_diff["state"], "hold")
+        self.assertEqual(out_diff["comparisons"][0]["status"], "not_comparable")
+        self.assertIsNone(out_diff["comparisons"][0].get("diff_mm"))
+        self.assertIn("measurement_method_mismatch", out_diff["comparisons"][0]["reasons"])
+
+    def test_bare_another_lesion_and_selective_isolation_and_specific_conflict_detail(self):
+        # 1. Bare 系另一枚 / 为另一枚 / 属另一处 MUST block pairing
+        for txt in (
+            "右肺上叶结节长径 8 mm，系另一枚。",
+            "右肺上叶结节长径 8 mm，为另一枚。",
+            "右肺上叶结节长径 8 mm，属另一处。",
+            "右肺上叶结节长径 8 mm，非前片所示。",
+        ):
+            payload = self._pair(txt)
+            direct = im.compare(payload)
+            joint = rv.process("reconcile", dict(consult=payload["consult"], facts=[], imaging=payload))
+            for out, st in ((direct, direct["state"]), (joint["checks"]["imaging"], joint["state"])):
+                self.assertEqual(st, "hold", txt)
+                self.assertEqual(out["comparisons"][0]["status"], "needs_review", txt)
+                self.assertIsNone(out["comparisons"][0].get("diff_mm"), txt)
+                self.assertIn("lesion_identity_uncertain", out["comparisons"][0]["reasons"], txt)
+
+        # 2. Selective isolation: L1 has verified method & valid text; L2 has missing method or 系另一枚
+        r1 = make_report(
+            rid="R1", exam_date="2026-01-01",
+            sentences=[dict(id="S1", section="findings", text="右肺上叶结节长径 6 mm；左肺下叶结节长径 5 mm。")],
+            findings=[
+                dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
+                     polarity="affirmed", certainty="reported", lesion_key="K_R", measurement_method="ct_lung_axial",
+                     measurements=[dict(raw="6 mm", value="6", unit="mm", axis="long", approximate=False)]),
+                dict(id="L2", source_ids=["S1"], anatomy="左肺下叶", laterality="left",
+                     polarity="affirmed", certainty="reported", lesion_key="K_L", measurement_method="ct_lung_axial",
+                     measurements=[dict(raw="5 mm", value="5", unit="mm", axis="long", approximate=False)]),
+            ],
+        )
+        r2_meth = make_report(
+            rid="R2", exam_date="2026-07-01",
+            sentences=[dict(id="S1", section="findings", text="右肺上叶结节长径 8 mm；左肺下叶结节长径 7 mm。")],
+            findings=[
+                dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
+                     polarity="affirmed", certainty="reported", lesion_key="K_R", measurement_method="ct_lung_axial",
+                     report_stated_same_lesion=True, prior_finding_ref="R1:L1",
+                     measurements=[dict(raw="8 mm", value="8", unit="mm", axis="long", approximate=False)]),
+                dict(id="L2", source_ids=["S1"], anatomy="左肺下叶", laterality="left",
+                     polarity="affirmed", certainty="reported", lesion_key="K_L", measurement_method=None,
+                     report_stated_same_lesion=True, prior_finding_ref="R1:L2",
+                     measurements=[dict(raw="7 mm", value="7", unit="mm", axis="long", approximate=False)]),
+            ],
+        )
+        out_sel = im.compare(dict(consult=consult(goal="imaging"), reports=[r1, r2_meth]))
+        by_id = {c["current_finding_id"]: (c["status"], c.get("diff_mm")) for c in out_sel["comparisons"]}
+        self.assertEqual(by_id["L1"], ("comparable", "2"))
+        self.assertEqual(by_id["L2"], ("not_comparable", None))
+
+        # Bilateral with bare 系另一枚 on L1 only -> L1 blocked, L2 comparable!
+        r2_other = make_report(
+            rid="R2", exam_date="2026-07-01",
+            sentences=[dict(id="S1", section="findings", text="右肺上叶结节长径 8 mm，系另一枚；左肺下叶结节长径 7 mm。")],
+            findings=[
+                dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
+                     polarity="affirmed", certainty="reported", lesion_key="K_R", measurement_method="ct_lung_axial",
+                     report_stated_same_lesion=True, prior_finding_ref="R1:L1",
+                     measurements=[dict(raw="8 mm", value="8", unit="mm", axis="long", approximate=False)]),
+                dict(id="L2", source_ids=["S1"], anatomy="左肺下叶", laterality="left",
+                     polarity="affirmed", certainty="reported", lesion_key="K_L", measurement_method="ct_lung_axial",
+                     report_stated_same_lesion=True, prior_finding_ref="R1:L2",
+                     measurements=[dict(raw="7 mm", value="7", unit="mm", axis="long", approximate=False)]),
+            ],
+        )
+        out_bi_other = im.compare(dict(consult=consult(goal="imaging"), reports=[r1, r2_other]))
+        by_id2 = {c["current_finding_id"]: (c["status"], c.get("diff_mm")) for c in out_bi_other["comparisons"]}
+        self.assertEqual(by_id2["L1"], ("needs_review", None))
+        self.assertEqual(by_id2["L2"], ("comparable", "2"))
+
+        # 3. Specific direction vs delta conflict details
+        out_dir = im.compare(self._pair("右肺上叶结节长径 8 mm，较前缩小。"))
+        cf_dir = next(c for c in out_dir["conflicts"] if c["code"] == "report_text_numeric_conflict")
+        self.assertIn("方向", cf_dir["detail"])
+        self.assertIn("direction_mismatch", cf_dir.get("conflict_kinds", []))
+
+        out_del = im.compare(self._pair("右肺上叶结节长径 8 mm，较前增加 3 mm。"))
+        cf_del = next(c for c in out_del["conflicts"] if c["code"] == "report_text_numeric_conflict")
+        self.assertIn("变化量", cf_del["detail"])
+        self.assertIn("delta_magnitude_mismatch", cf_del.get("conflict_kinds", []))
+
+        # 4. Urgent precedence still wins even when measurement_method is empty/missing
+        out_urg = im.compare(self._pair(m1=None, m2="", crit="active"))
+        self.assertEqual(out_urg["state"], "urgent_action")
+
+        # 5. Round-1 & Round-2 Audit P1-3 / P1-4 regressions:
+        # (a) BOTH reports having '方法未述' / '未写明方法' / '未提及方法' / '方法不详' / 'not specified' blocked!
+        for bad_m in ("方法未述", "未写明方法", "未提及方法", "未注明方法", "方法不详", "not specified", "unspecified"):
+            out_bm = im.compare(self._pair(m1=bad_m, m2=bad_m))
+            self.assertEqual(out_bm["state"], "hold", bad_m)
+            self.assertEqual(out_bm["comparisons"][0]["status"], "not_comparable", bad_m)
+            self.assertIsNone(out_bm["comparisons"][0].get("diff_mm"), bad_m)
+            self.assertIn("measurement_method_missing_or_unknown", out_bm["comparisons"][0]["reasons"], bad_m)
+
+        # (b) '较前无明显变化' / '较前相仿' / '较前基本稳定' / '较前大致同前' MUST flag report_text_numeric_conflict when 6 -> 8 mm
+        for st_txt in (
+            "右肺上叶结节长径 8 mm，较前无明显变化。",
+            "右肺上叶结节长径 8 mm，较前相仿。",
+            "右肺上叶结节长径 8 mm，较前基本稳定。",
+            "右肺上叶结节长径 8 mm，较前大致同前。",
+        ):
+            out_st = im.compare(self._pair(st_txt))
+            self.assertEqual(out_st["state"], "hold", st_txt)
+            self.assertEqual(out_st["comparisons"][0]["status"], "needs_review", st_txt)
+            self.assertIn("report_text_numeric_conflict", out_st["comparisons"][0]["reasons"], st_txt)
+            self.assertTrue(any(c["code"] == "report_text_numeric_conflict" for c in out_st["conflicts"]), st_txt)
+
+        # (b2) Round-2 P1-4 controls: 6 -> 6 mm with '较前大致相仿' / '较前大小无明显变化' / '较前大致稳定' MUST NOT false-conflict,
+        # AND 6 -> 8 mm with '测量方法同前' MUST stay comparable (+2 mm)!
+        for eq_txt in (
+            "右肺上叶结节长径 6 mm，较前大致相仿。",
+            "右肺上叶结节长径 6 mm，较前大小无明显变化。",
+            "右肺上叶结节长径 6 mm，较前大致稳定。",
+        ):
+            r_eq1 = make_report(
+                rid="R1", exam_date="2026-01-01",
+                sentences=[dict(id="S1", section="findings", text="右肺上叶结节长径 6 mm。")],
+                findings=[dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
+                               polarity="affirmed", certainty="reported", lesion_key="K1", measurement_method="ct_lung_axial",
+                               measurements=[dict(raw="6 mm", value="6", unit="mm", axis="long", approximate=False)])],
+            )
+            r_eq2 = make_report(
+                rid="R2", exam_date="2026-07-01",
+                sentences=[dict(id="S1", section="findings", text=eq_txt)],
+                findings=[dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
+                               polarity="affirmed", certainty="reported", lesion_key="K1", measurement_method="ct_lung_axial",
+                               report_stated_same_lesion=True, prior_finding_ref="R1:L1", report_change_claim="stable",
+                               measurements=[dict(raw="6 mm", value="6", unit="mm", axis="long", approximate=False)])],
+            )
+            out_eq = im.compare(dict(consult=consult(goal="imaging"), reports=[r_eq1, r_eq2]))
+            self.assertEqual(out_eq["state"], "discuss_only", eq_txt)
+            self.assertEqual(out_eq["comparisons"][0]["status"], "comparable", eq_txt)
+            self.assertEqual(out_eq["comparisons"][0]["diff_mm"], "0", eq_txt)
+
+        out_meth_same = im.compare(self._pair("同一右肺上叶结节本次长径 8 mm，测量方法同前。"))
+        self.assertEqual(out_meth_same["state"], "discuss_only")
+        self.assertEqual(out_meth_same["comparisons"][0]["status"], "comparable")
+        self.assertEqual(out_meth_same["comparisons"][0]["diff_mm"], "2")
+
+        # (c) Bilateral selective isolation with '实为另一枚' / '高度考虑系另一枚' / '本次系另一枚'
+        for phrase in ("实为另一枚", "高度考虑系另一枚", "本次系另一枚"):
+            r2_p = make_report(
+                rid="R2", exam_date="2026-07-01",
+                sentences=[dict(id="S1", section="findings", text=f"右肺上叶结节长径 8 mm，{phrase}；左肺下叶结节长径 7 mm。")],
+                findings=[
+                    dict(id="L1", source_ids=["S1"], anatomy="右肺上叶", laterality="right",
+                         polarity="affirmed", certainty="reported", lesion_key="K_R", measurement_method="ct_lung_axial",
+                         report_stated_same_lesion=True, prior_finding_ref="R1:L1",
+                         measurements=[dict(raw="8 mm", value="8", unit="mm", axis="long", approximate=False)]),
+                    dict(id="L2", source_ids=["S1"], anatomy="左肺下叶", laterality="left",
+                         polarity="affirmed", certainty="reported", lesion_key="K_L", measurement_method="ct_lung_axial",
+                         report_stated_same_lesion=True, prior_finding_ref="R1:L2",
+                         measurements=[dict(raw="7 mm", value="7", unit="mm", axis="long", approximate=False)]),
+                ],
+            )
+            out_p = im.compare(dict(consult=consult(goal="imaging"), reports=[r1, r2_p]))
+            by_p = {c["current_finding_id"]: (c["status"], c.get("diff_mm")) for c in out_p["comparisons"]}
+            self.assertEqual(by_p["L1"], ("needs_review", None), phrase)
+            self.assertEqual(by_p["L2"], ("comparable", "2"), phrase)
 
 
 if __name__ == "__main__":

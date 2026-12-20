@@ -1,6 +1,16 @@
 # 工具接入与核验
 
-[完整版安装](../SETUP.md)包括技能入口、五份按需资料、三个公开来源查询文件、六个离线脚本（含可选隔离环境 DICOM 扩展）和一份压缩索引。核心十六文件只用 Python 3.10+ 标准库，无需第三方包、MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的隔离 DICOM、MCP 和离线快照命令仅供用户/维护者按需启用。
+[完整版安装](../SETUP.md)包括技能入口、五份按需资料、三个公开来源查询文件、九个纯标准库离线核心脚本、一个可选隔离环境扩展（`dicom_local.py`）和一份压缩索引（`catalog.json.gz`），共 **20 个受管文件**。核心二十文件只用 Python 3.10+ 标准库，无需第三方包、MCP 或常驻服务。无脚本权限可按单文件手工核算并用网页核查原文。下文的隔离 DICOM、MCP 和离线快照命令仅供用户/维护者按需启用。
+
+## 15.0.0-rc1 新增离线核心模块与统一对账扩展
+
+- **[evidence_ledger.py](evidence_ledger.py)**（纯标准库，上限 64 KiB，零联网零落盘）：模式 `catalog`、`lookup`、`validate`、`runtime_status`。内置 65 条经核对公开权威来源（60 条已核全文、5 条待核全文、0 条专业复核），强制执行 5 项独立证据状态与 7 层独立运行状态非自动外推约束，阻断撤稿/待审条目放行及动物/体外/传统使用冒充人体临床疗效。
+- **[triage_dx.py](triage_dx.py)**（纯标准库，上限 64 KiB，零联网零落盘）：模式 `catalog`、`assess`。覆盖 20 类常见主诉、12 项专科转诊边界与 8 类特殊人群修正规则；优先利用已给信息，非紧急首轮最多 1–3 句注明如何改变行动的区分问诊；禁止生成未校准概率、置信分数或按命中数排名疾病；低风险直接给自我照护不过度转诊。
+- **[lab_panel.py](lab_panel.py)**（纯标准库，上限 64 KiB，零联网零落盘）：模式 `catalog`、`convert`、`formula`、`compare`。覆盖 10 类化验面板（47 项分析物、35 项分项目专属精确单位换算，严格分离 BUN `÷2.801` 与 Urea `÷6.006`）、5 项经独立参照测试公式（CKD-EPI 2021、Cockcroft-Gault 且严禁脱离说明书与 eGFR 互换、IFCC HbA1c、Friedewald LDL 空腹与高 TG 门禁、non-HDL-C）、危急值急诊短路、溶血/生物素/抗凝/肝肾联合异常提示、界限值保留、按采样日重排与 `supersedes` 无环撤销。
+- **[profile_followup.py](profile_followup.py)**（纯标准库，上限 64 KiB，零联网**零写盘**）：模式 `catalog`、`evaluate`。最小健康档案契约、按类型阈值提示过期重核、6 类复诊病程分类（当天优先）、无记忆“上次那个又犯了”诚实提示、缺持久化时生成便携摘要卡（尊重 `suppress_chat_echo`）且无调度能力绝不声称已设提醒。
+- **[clinical.py](clinical.py)**（15.2 升级）：扩至 **118 种规范成分（268 别名）、228 组有源药对、50 项工作警觉档案**；新增 `ocr_verify`（8 类高危误差阻断）与 `compare_otc`（先判需药、严禁自停慢病处方、安全前置 9 轴并列比较、拒绝无头对头强排最快最好及零困倦承诺）；`main()` 补齐 `parse_constant=reject_constant`。
+- **[tcm.py](tcm.py)**（15.3 升级，完全兼容原有 7 模式）：6 级产品分级、4 条中西医合用路径、78 条四级证据桥规则，并新增 6 个专项模式（`intake_v15`、`syndrome_review`、`daily_care`、`diet_guide`〔国家卫健委 2023/2024 全部 8 项指南〕、`practice_v15`〔6 类功法〕、`review_window`〔7/14/28 天去混淆复盘〕）。
+- **[review.py](review.py)**（15.0 统一总控）：启动时按固定 SHA-256 校验全部 7 个核心同伴模块；向后兼容扩展统一事实契约（`event_type`/`timezone`/`source_quote`/`occurrence`/`version`/`privacy_scope`）；统一联动 `triage_dx`、`lab_panel`（`LAB_<id>` 级联撤销）、`profile`（`PROF_<id>` 级联撤销）、`ocr_verify`、`otc_compare`、`tcm_v15`、`evidence_ids`、非可信文本提示注入拦截与 7 层 `runtime_status` 输出。
 
 ## 14.0 独立影像报告核查与可选本地 DICOM 扩展
 

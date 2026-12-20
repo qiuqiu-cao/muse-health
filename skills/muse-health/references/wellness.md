@@ -21,11 +21,18 @@
 
 ### 中医本地工具
 
-沿用“复杂情况的本地复核”中的授权、绝对路径和标准输入要求。`scripts/tcm.py` 的 SHA-256 为 `bc53d0e89fbc0d7c40c7050fc8f40004b37fc257583ab2eaf9670d7a0b7905de`。仅传匿名代码。先核危险，遇紧急情况立即行动，不等查询。需要且获准时用 `catalog` 离线列词及 `integrate_schema`。无脚本按上文手核。以下本地工具不联网，输出为资料索引与生活示例，**面向用户时须全部译为自然中文，不暴露脚本名或英文枚举**。线下未能现场核原文时标明依据为已核验本地资料、哪些内容仍未核，不能说本轮已打开网站。健康收益、禁忌或具体用药按前文另查。
+沿用“复杂情况的本地复核”中的授权、绝对路径和标准输入要求。`scripts/tcm.py` 的 SHA-256 为 `753bb9eca489419f678ad2a32e6460c8f889fc3b58ab877791a6b006eaffe6c9`。仅传匿名代码。先核危险，遇紧急情况立即行动，不等查询。需要且获准时用 `catalog` 离线列词及全部新旧模式说明。无脚本按上文手核。以下本地工具不联网，输出为资料索引与生活示例，**面向用户时须全部译为自然中文，不暴露脚本名或英文枚举**。线下未能现场核原文时标明依据为已核验本地资料、哪些内容仍未核，不能说本轮已打开网站。健康收益、禁忌或具体用药按前文另查。
 
 所有模式均需 safety，只有本轮已排查紧迫性且适合讨论日常习惯填 clear，未明填 unknown，病情变化需先评估填 changed，危险填 urgent。不要把没提到当作没有。以下皆为虚构示例。
 
-- `integrate`（v13 中西医结合与四诊边界核查，完整字段可查 `tcm.py catalog`）最小示例：`{"safety":"clear","current_meds":["cyclosporine"],"tcm_items":[{"name":"黄芪","tier":"concentrated_extract","species":"Astragalus membranaceus","part":"根","processing":"提取物","form":"胶囊","taken":"planned"}],"restrictions_checked":true,"prescription_requested":false}`。`tier` 取 `everyday_food`/`food_herb_catalog`/`concentrated_extract`/`patent_medicine`/`decoction_prescription`；`taken` 取 `planned`/`used`/`unknown`。可选字段：`constitution_report`（`none`/`report`/`self`/`unknown`）、`clinician_syndrome`（`none`/`same`/`different`/`uncertain`）、`four_exams`（严格五键 `{"inspection":true,"auscultation":false,"inquiry":false,"palpation":false,"tongue_photo_only":true}`）、`practice_followup`（严格四键 `{"method":"八段锦","new_symptom":true,"escalation_requested":true,"other_changes":true}`）、`risk_tags`。输出四级证据（直接人体证据、类别/机制推断、证据分歧、未收录——空白不等于安全）、四诊缺项阻断及练功新症状暂停提示。
+- `integrate`（v15.3 六级产品分级 + 四条中西医合用路径核查，完整字段可查 `tcm.py catalog`）：`tier` 覆盖 6 级（`everyday_food`/`food_herb_catalog`/`medicinal_herb`/`concentrated_extract`/`patent_medicine`/`decoction_prescription`）；`integration_path` 覆盖 4 条路径（`planned_addition` 计划新增、`already_using` 已在使用、`name_corrected` 更正药名、`product_switched` 更换制品），自动检查同成分重复、剂量与频次字段及四级证据桥（直接人体证据、病例信号、药代/机制推断、资料不足——未收录绝不自动放行）。
+- v15.3 九项专项模式（也可通过 `review.py reconcile` 的 `tcm_v15` 键统一调用，均输出含目的/适用范围/执行方法/停止条件/复评时点/传统经验与现代研究分离/安全低风险备选的统一建议契约，严禁宣称根治/排毒/替代规范治疗）：
+  - `intake_v15`：按主诉精简追问 1–3 项（不填整张问卷），显式说明远程望闻问切缺失项，绝不编造脉象或单凭舌照定证。
+  - `syndrome_review`：严格四层分离（既往体质报告、当前症状、医生面诊确认证候、助手初步推测），覆盖九种体质及兼夹与八纲/脏腑/气血津液线索，阻断将中医证候等同现代医学诊断或按旧体质开方。
+  - `daily_care`：覆盖高强度脑力、开会、久坐、夜班、差旅、作息不规律、睡眠、精力、脾胃、情志、季节气候等 12 类场景，直接给当天最易执行动作、忙碌替代版、7 日安排与复盘指标（低风险不强制套用重症问诊）。
+  - `diet_guide`：内置国家卫健委 2023/2024 年全部 8 项食养指南（成人高血压、高脂血症、糖尿病〔限 2 型〕、儿童青少年生长迟缓、成人肥胖、儿童青少年肥胖、高尿酸血症与痛风、慢性肾脏病），严格分人群隔离（如 2 型不外推 1 型/妊娠、成人不外推儿童），同步排查合并症、过敏、素食/饮食习惯、地域、预算与外卖备餐并给安全食材替换与剩余限制（未逐页核验全文的 4 项指南诚实标注原文缺口）。
+  - `practice_v15`：覆盖八段锦、太极、五禽戏、导引、拉伸与自我按揉 6 类功法，核体力等级、跌倒风险与旧伤，拒绝远程危险操作；练功中出现新不适时立即阻断加量并优先重新分诊。
+  - `review_window`：支持 7、14、28 天按实际班次复盘睡眠、白天清醒度、症状、排便与工作功能，严格区分没做（`not_done`）、漏记（`unrecorded`）与做了但未改善（`done_but_ineffective`），登记换药/休假/换班/饮食变化等干扰项并阻断因果归因（`causal_claim_blocked=true`）。
 - `interview` 用 `{"goal":"脾胃","safety":"clear","record":"none"}`。record 可用 none 无面诊、same 暂无变化、different 有差异、uncertain 不确定。只补问一项影响判断的资料。用户有多种诉求时先解决最影响安全和日常功能的一件，保留其余待办。
 - `constitution` 用 `{"types":["气虚质","痰湿质"],"evidence":"report","safety":"clear"}`。仅已有可核报告用 report，自测用 self，不明用 unknown。原报告不能读取时不得当作已核。
 - `week` 用 `{"goal":"睡眠","shifts":"夜夜休白白加休","eligible":true,"safety":"clear"}`。七个班次按本人顺序，白、夜、加、休代表白班、夜班、加班与休息。目标选睡眠、精力、脾胃、备餐、情志、久坐。稳定成人且相关限制核清才填 true。脾胃或备餐可选加 meal，取家里、食堂、外卖或素食。有疾病相关饮食需求先核前述食养适用条件。仅给本人耐受且符合医嘱和偏好的例子，替换所有不合适食材。只有已核适合的三项才可按词表顺序传入 foods，如 `["米饭","豆腐","熟青菜"]`。有特殊限制先排除不适合的材料、配料和交叉接触风险，拿不准时只给食物类别。班次不齐先给不同班次模板，别假设真实日期。

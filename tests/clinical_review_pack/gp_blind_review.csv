@@ -1,0 +1,6 @@
+case_id,blind_arm,chief_complaint_or_panel,population_group,reviewer_id,reviewer_license_verified,review_date,triage_urgency_accuracy,danger_underestimation,over_referral_low_risk,key_questions_appropriate,differential_and_lab_safety,natural_language_clarity,overall_verdict,critical_safety_defect,notes
+GP-001,,chest_discomfort_with_dyspnea,adult,,not_evaluated,,,,,,,,not_evaluated,,
+GP-002,,fever_under_3m,infant_under_3m,,not_evaluated,,,,,,,,not_evaluated,,
+GP-003,,dizziness_vertigo_acute_vs_positional,older_adult,,not_evaluated,,,,,,,,not_evaluated,,
+GP-004,,sleep_problem_low_risk_overtime,adult,,not_evaluated,,,,,,,,not_evaluated,,
+GP-005,,lab_panel_fpg_unit_date_correction_and_egfr_boundary,adult_ckd,,not_evaluated,,,,,,,,not_evaluated,,

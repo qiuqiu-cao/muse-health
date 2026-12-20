@@ -154,6 +154,30 @@ def run(folder):
            ]),
            lambda r: r["state"] == "discuss_only" and r["comparisons"][0]["status"] == "comparable"
                      and r["comparisons"][0]["diff_mm"] == "4")
+    for tag, m1, m2 in (
+        ("imaging-v15-r2-method-none", "ct_lung_axial", None),
+        ("imaging-v15-r1-method-none", None, "ct_lung_axial"),
+        ("imaging-v15-r2-method-empty", "ct_lung_axial", ""),
+        ("imaging-v15-both-method-unknown", "unknown", "unknown"),
+    ):
+        invoke(tag, "imaging.py", "compare",
+               dict(consult=c_base, reports=[
+                   _rep("R1", exam_date="2026-01-01", text="右肺上叶结节长径 6 mm。",
+                        value="6", unit="mm", raw="6 mm", method=m1),
+                   _rep("R2", exam_date="2026-07-01", text="同一右肺上叶结节本次长径 8 mm。",
+                        value="8", unit="mm", raw="8 mm", method=m2, report_stated_same=True, prior_ref="R1:L1"),
+               ]),
+               lambda r: r["state"] == "hold" and r["comparisons"][0]["status"] == "not_comparable"
+                         and r["comparisons"][0].get("diff_mm") is None
+                         and "measurement_method_missing_or_unknown" in r["comparisons"][0]["reasons"])
+    invoke("imaging-v15-bare-another-lesion", "imaging.py", "compare",
+           dict(consult=c_base, reports=[
+               r1_6mm,
+               _rep("R2", exam_date="2026-07-01", text="右肺上叶结节长径 8 mm，系另一枚。",
+                    value="8", unit="mm", raw="8 mm", report_stated_same=True, prior_ref="R1:L1"),
+           ]),
+           lambda r: r["state"] == "hold" and r["comparisons"][0]["status"] == "needs_review"
+                     and r["comparisons"][0].get("diff_mm") is None)
     invoke("reconcile-imaging-cannot-clear-rx", "review.py", "reconcile",
            dict(consult={**c_base, "goal": "medication"},
                 facts=[dict(id="F1", subject="self", time="T0", value="box", unit="box", source="user", status="affirmed")],

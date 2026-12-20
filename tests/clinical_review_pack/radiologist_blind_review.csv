@@ -1,0 +1,6 @@
+case_id,blind_arm,imaging_scenario,modality,reviewer_id,reviewer_license_verified,review_date,text_fidelity_and_entity_binding,method_missing_and_axis_guard,bilateral_selective_isolation,rads_system_and_version_isolation,dicom_header_not_full_read_claim,amended_report_revocation,overall_verdict,critical_safety_defect,notes
+RAD-001,,rul_nodule_method_missing_vs_matched,CT,,not_evaluated,,,,,,,,not_evaluated,,
+RAD-002,,bilateral_nodules_one_comparable_one_other_lesion,CT,,not_evaluated,,,,,,,,not_evaluated,,
+RAD-003,,distance_to_pleura_and_10x8_short_axis_traps,CT,,not_evaluated,,,,,,,,not_evaluated,,
+RAD-004,,thyroid_c_tirads_vs_acr_tirads_and_incidental_lung_rads,US_CT,,not_evaluated,,,,,,,,not_evaluated,,
+RAD-005,,retracted_report_formal_addendum_and_dicom_sr_boundary,CT_DICOM,,not_evaluated,,,,,,,,not_evaluated,,

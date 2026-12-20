@@ -5,7 +5,7 @@ import re
 import sys
 from fractions import Fraction
 
-VERSION = "13.0.0"
+VERSION = "15.0.0-rc1"
 NCCIH = "https://www.nccih.nih.gov/health/"
 NHS = "https://www.nhs.uk/medicines/"
 FDA = "https://www.fda.gov/"
@@ -55,6 +55,35 @@ SOURCES = {
     "cetirizine_driving": "https://pubmed.ncbi.nlm.nih.gov/1355427/",
     "fexo_cognition": "https://pubmed.ncbi.nlm.nih.gov/10417497/",
     "h1_pet": "https://pubmed.ncbi.nlm.nih.gov/15286093/",
+    "loperamide": NHS+"loperamide/",
+    "omeprazole": NHS+"omeprazole/",
+    "paracetamol": NHS+"paracetamol-for-adults/",
+    "allopurinol": NHS+"allopurinol/",
+    "colchicine": NHS+"colchicine/",
+    "gtn": NHS+"glyceryl-trinitrate-gtn/",
+    "sildenafil": NHS+"sildenafil-viagra/",
+    "amlodipine": NHS+"amlodipine/",
+    "losartan": NHS+"losartan/",
+    "lisinopril": NHS+"lisinopril/",
+    "metformin": NHS+"metformin/",
+    "levothyroxine": NHS+"levothyroxine/",
+    "clopidogrel": NHS+"clopidogrel/",
+    "atorvastatin": NHS+"atorvastatin/",
+    "simvastatin": NHS+"simvastatin/",
+    "hydrocortisone_skin": NHS+"hydrocortisone-for-skin/",
+    "clotrimazole": NHS+"clotrimazole/",
+    "carbocisteine": NHS+"carbocisteine/",
+    "amoxicillin": NHS+"amoxicillin/",
+    "doxycycline": NHS+"doxycycline/",
+    "azithromycin": NHS+"azithromycin/",
+    "prednisolone": NHS+"prednisolone/",
+    "gaviscon": NHS+"gaviscon/",
+    "domperidone": NHS+"domperidone/",
+    "spironolactone": NHS+"spironolactone/",
+    "digoxin": NHS+"digoxin/",
+    "lithium": NHS+"lithium/",
+    "loratadine": NHS+"loratadine/",
+    "cetirizine": NHS+"cetirizine/",
 }
 # No spelling similarity or automatic salt/strength/route conversions.
 NAMES = {
@@ -97,6 +126,26 @@ NAMES = {
     "st_johns_wort": "贯叶连翘 圣约翰草", "cranberry": "蔓越莓",
     "danshen": "丹参", "notoginseng": "三七", "red_yeast_rice": "红曲",
     "ephedra": "麻黄", "polygonum_multiflorum": "何首乌 制何首乌",
+    "loperamide": "洛哌丁胺 盐酸洛哌丁胺",
+    "domperidone": "多潘立酮 吗丁啉",
+    "smectite": "蒙脱石散 双八面体蒙脱石",
+    "hydrotalcite": "铝碳酸镁 达喜",
+    "alginate_antacid": "海藻酸钠抗酸复方",
+    "oral_rehydration_salts": "口服补液盐 ors",
+    "carbocisteine": "羧甲司坦",
+    "acetylcysteine": "乙酰半胱氨酸 nac",
+    "hydrocortisone_topical": "外用氢化可的松 氢化可的松乳膏",
+    "clotrimazole_topical": "外用克霉唑 克霉唑乳膏",
+    "diclofenac_topical": "外用双氯芬酸 双氯芬酸二乙胺乳胶剂",
+    "nitroglycerin": "硝酸甘油 gtn",
+    "sildenafil": "西地那非",
+    "allopurinol": "别嘌醇",
+    "colchicine": "秋水仙碱",
+    "spironolactone": "螺内酯",
+    "digoxin": "地高辛",
+    "lithium": "锂盐 碳酸锂",
+    "prednisolone": "泼尼松龙 泼尼松",
+    "azathioprine": "硫唑嘌呤",
 }
 ALIASES = {a: name for name, names in NAMES.items() for a in [name, *names.split()]}
 ANTIHIST = {"levocetirizine", "desloratadine", "doxylamine", "azelastine", "cetirizine",
@@ -185,6 +234,38 @@ for agent in ("aspirin", "ibuprofen", "naproxen"):
     PAIRS["diclofenac", agent] = ("同类叠加", "核全身用 NSAID 叠加，另核剂型及抗血小板医嘱", "diclo")
 PAIRS["astragalus", "cyclosporine"] = ("类别线索", "核黄芪制品和免疫抑制治疗，交处方团队", "astragalus")
 PAIRS["reishi", "warfarin"] = ("风险提示", "核具体制品及出血风险，不外推所有部位", "reishi")
+# v15.2 verified high-risk chronic & OTC interaction additions
+PAIRS["nitroglycerin", "sildenafil"] = ("重点核禁忌", "硝酸酯类与西地那非严禁合用，可致危及生命的严重低血压", "gtn")
+for _mac in ("clarithromycin", "erythromycin"):
+    PAIRS["colchicine", _mac] = ("重点核毒性", "大环内酯可显著升高秋水仙碱血药浓度并致严重中毒或骨髓抑制，立即交处方团队核实", "colchicine")
+    PAIRS["domperidone", _mac] = ("重点核QT风险", "多潘立酮与全身用大环内酯合用可延长QT间期并增加心律失常风险", "domperidone")
+    PAIRS["digoxin", _mac] = ("重点核中毒", "核大环内酯升高地高辛血药浓度与洋地黄中毒风险", "digoxin")
+    PAIRS["loperamide", _mac] = ("需核对", "核大环内酯增加洛哌丁胺暴露及心脏不良反应风险", "loperamide")
+PAIRS["colchicine", "cyclosporine"] = ("重点核毒性", "环孢素可显著增加秋水仙碱毒性与肌病/骨髓抑制风险，立即交处方团队核实", "colchicine")
+PAIRS["allopurinol", "azathioprine"] = ("重点核毒性", "别嘌醇抑制硫唑嘌呤代谢可致致命性骨髓抑制，严禁未经专科调量合用", "allopurinol")
+for _raas in ("lisinopril", "losartan"):
+    PAIRS["spironolactone", _raas] = ("重点核高钾", "螺内酯与ACEI/ARB合用增加高钾血症与肾功能恶化风险，须规律监测血钾与肌酐", "spironolactone")
+    PAIRS["lithium", _raas] = ("重点核中毒", "ACEI/ARB可降低锂盐清除并诱发锂中毒，须由医生密切监测血锂浓度", "lithium")
+for _ns in ("ibuprofen", "naproxen", "diclofenac"):
+    PAIRS["lithium", _ns] = ("重点核中毒", "口服NSAID可显著升高血锂浓度并致锂中毒，切勿自行购买合用", "lithium")
+    PAIRS["prednisolone", _ns] = ("出血信号", "全身用糖皮质激素与口服NSAID合用显著增加消化道溃疡及出血风险", "prednisolone")
+PAIRS["prednisolone", "aspirin"] = ("出血信号", "全身用糖皮质激素与阿司匹林合用增加消化道出血风险，核抗血小板医嘱", "prednisolone")
+PAIRS["digoxin", "diltiazem"] = ("重点核心率", "地尔硫䓬可升高地高辛浓度并叠加心动过缓/传导阻滞风险", "digoxin")
+PAIRS["digoxin", "spironolactone"] = ("需核对", "螺内酯可能升高地高辛浓度并影响血钾，须医生监测", "digoxin")
+for _fq in FLUOROQUINOLONES:
+    PAIRS["domperidone", _fq] = ("重点核QT风险", "多潘立酮与氟喹诺酮合用存在QT延长叠加风险，请由医生/药师核原文", "domperidone")
+    PAIRS["smectite", _fq] = ("吸收间隔提示", "蒙脱石散强吸附作用可降低氟喹诺酮口服吸收，须按说明书严格间隔服药时间", "fluoroquinolone")
+PAIRS["smectite", "levothyroxine"] = ("吸收间隔提示", "蒙脱石散可吸附左甲状腺素并影响吸收，须按说明书严格错开并复查甲功", "levothyroxine")
+PAIRS["smectite", "doxycycline"] = ("吸收间隔提示", "蒙脱石散可降低多西环素口服吸收，须按说明书间隔服用", "doxycycline")
+PAIRS["hydrotalcite", "levothyroxine"] = ("吸收间隔提示", "含铝镁抗酸药可显著降低左甲状腺素吸收，须按说明书间隔数小时", "levothyroxine")
+PAIRS["hydrotalcite", "ciprofloxacin"] = ("吸收间隔提示", "含铝镁抗酸药螯合环丙沙星显著降低疗效，须按说明书严格错开", "fluoroquinolone")
+PAIRS["hydrotalcite", "levofloxacin"] = ("吸收间隔提示", "含铝镁抗酸药螯合左氧氟沙星降低吸收，须按说明书严格错开", "fluoroquinolone")
+PAIRS["hydrotalcite", "doxycycline"] = ("吸收间隔提示", "含铝镁抗酸药降低多西环素吸收，须按说明书严格错开", "doxycycline")
+for _abx in ("doxycycline", "azithromycin", "amoxicillin"):
+    PAIRS[_abx, "warfarin"] = ("需核对", "核抗菌药使用期间华法林抗凝INR波动与出血风险，勿自行改量", "warfarin")
+PAIRS["amlodipine", "simvastatin"] = ("重点核剂量", "氨氯地平可升高辛伐他汀暴露，须核当地说明书辛伐他汀日剂量上限及肌痛风险", "simvastatin")
+for _ppi in ("omeprazole", "esomeprazole"):
+    PAIRS["levothyroxine", _ppi] = ("吸收提示", "抑酸药可能影响左甲状腺素吸收，长期联用须按医嘱监测TSH", "levothyroxine")
 INDEX = {frozenset(k): v for k, v in PAIRS.items()}
 
 MASS = {"g": 1000000, "mg": 1000, "mcg": 1, "μg": 1, "µg": 1}
@@ -219,6 +300,30 @@ WORK_PROFILES = {
     "phenylephrine": ("stimulant_or_sleep_risk", "拟交感减充血成分，关注血压、心率及口服用药证据局限", "drive", "核具体剂型（口服与鼻用证据不同）"),
     "ephedra": ("stimulant_or_sleep_risk", "麻黄碱类强心血管与中枢兴奋风险，关联高血压、心梗和卒中，严禁自行提神", "ephedra", "高危禁自行用于提神或减重"),
     "montelukast": ("neuropsych_watch", "FDA 黑框警示严重神经精神不良反应（激越、梦魇、抑郁等），需评估获益与替代", "montelukast", "非首选普通轻度过敏性鼻炎，出现情绪或睡眠异常即停并就医"),
+    "diclofenac": ("minimally_sedating", "单方口服双氯芬酸通常不致嗜睡，重点核胃肠、肾、心血管及与口服NSAID叠加禁忌", "diclo", "起效较快但心血管及消化道风险须逐项核对"),
+    "diclofenac_topical": ("minimally_sedating", "局部外用双氯芬酸凝胶一般不致嗜睡，注意局部皮肤破损禁忌及全身NSAID叠加总量", "diclo", "局部起效且全身暴露较低，仍须核说明书部位与日涂抹上限"),
+    "aspirin": ("minimally_sedating", "通常不致嗜睡，严格区分抗血小板长期处方与解热镇痛用途，核出血与儿童瑞氏综合征禁忌", "ibuprofen", "处方抗血小板患者严禁自行停药或叠加其他NSAID"),
+    "loperamide": ("variable_sedation", "偶可致头晕或轻度困倦，急性腹泻伴高热血便禁用，严禁超量（心脏毒性）", "loperamide", "对症止泻常在1–3小时起效，驾驶前留意头晕反应"),
+    "domperidone": ("minimally_sedating", "一般较少中枢镇静，但须严格核QT延长、心脏病史及合用大环内酯/氟喹诺酮禁忌", "domperidone", "限短期对症评估，按当地说明书核最大日剂量与疗程"),
+    "smectite": ("minimally_sedating", "局部消化道物理吸附通常不致嗜睡，重点与长期口服药（如左甲状腺素、抗菌药）错开服药间隔", "loperamide", "需与补液并行，不能替代血便高热感染就医"),
+    "hydrotalcite": ("minimally_sedating", "局部中和胃酸通常不致嗜睡，注意与左甲状腺素、氟喹诺酮、四环素间隔服用", "gaviscon", "局部起效较快但持续时间较短，反复烧心伴警讯须面诊"),
+    "alginate_antacid": ("minimally_sedating", "海藻酸钠抗酸复方通常不致嗜睡，留意含钠量对高血压/限钠者的影响", "gaviscon", "餐后局部形成屏障起效较快，不替代消化道出血或心源胸痛评估"),
+    "omeprazole": ("minimally_sedating", "抑酸药一般不致困倦，重点核氯吡格雷与左甲状腺素相互作用及长期应用评估", "omeprazole", "充分抑酸需连续服用数日，非即刻瞬时缓解"),
+    "famotidine": ("minimally_sedating", "H2受体拮抗剂一般不致明显困倦，少数人可有头晕，肾功能不全须核减量", "gaviscon", "起效常快于PPI（约1小时内），持续约10–12小时"),
+    "ambroxol": ("minimally_sedating", "祛痰药一般不致困倦，重点核复方感冒药中是否夹带扑尔敏或伪麻黄碱", "carbocisteine", "常规祛痰对症，无红旗短程可讨论"),
+    "carbocisteine": ("minimally_sedating", "黏液调节祛痰药通常不致困倦，活动性消化性溃疡者慎用或核说明书禁忌", "carbocisteine", "非镇咳速效药，需核伴随气促或长期咳嗽病因"),
+    "acetylcysteine": ("minimally_sedating", "祛痰药一般不致嗜睡，哮喘或支气管痉挛史患者需留意气道刺激并核说明书", "carbocisteine", "注意剂型差异（口服颗粒/泡腾片与雾化不可混用）"),
+    "guaifenesin": ("minimally_sedating", "单方愈创甘油醚一般不致困倦，重点核复方止咳水是否同时含镇静成分或右美沙芬", "drive", "需配足饮水，单方证据有限"),
+    "oxymetazoline": ("minimally_sedating", "鼻喷减充血剂起效快且无中枢嗜睡，但连续使用超过3–5天易致反跳性鼻塞（药物性鼻炎）", "drive", "仅限极短期鼻塞应急，核高血压/心血管与说明书天限"),
+    "hydrocortisone_topical": ("minimally_sedating", "局部弱效外用激素无中枢嗜睡，禁用于面部破损、真菌/细菌感染未明皮疹或大面积长期使用", "hydrocortisone_skin", "限明确无感染红旗的轻度局部炎症短期外用"),
+    "clotrimazole_topical": ("minimally_sedating", "局部外用抗真菌药无中枢嗜睡，须核明确真菌特征并按说明书足疗程", "clotrimazole", "不用于原因不明伴发热/水疱皮疹"),
+    "nitroglycerin": ("variable_sedation", "扩血管可致明显头晕、体位性低血压与搏动性头痛，严禁与西地那非等PDE5抑制剂合用", "gtn", "急救缓解心绞痛按医嘱使用，胸痛不缓解立即呼救120"),
+    "lithium": ("high_sedation", "窄治疗窗精神科处方药，可致困倦、震颤与认知迟缓；严禁自行合用NSAID或自行停药", "lithium", "须定期监测血锂浓度与肾甲功"),
+    "ciprofloxacin": ("variable_sedation", "氟喹诺酮可致头晕、中枢兴奋、肌腱炎及延缓咖啡因代谢，MHRA警示仅在无更佳选择时使用", "fluoroquinolone", "处方抗菌药，出现跟腱痛或神经异常立即联系医生"),
+    "levofloxacin": ("variable_sedation", "氟喹诺酮可致头晕、失眠及肌腱炎警示，驾驶/操机前须留意中枢反应", "fluoroquinolone", "处方抗菌药，出现跟腱痛或神经异常立即联系医生"),
+    "allopurinol": ("minimally_sedating", "降尿酸处方药一般不致嗜睡，严禁与硫唑嘌呤未经专科调量合用，出现皮疹立即停药就医", "allopurinol", "长期规律处方药，急性痛风发作期勿自行启停或改量"),
+    "colchicine": ("minimally_sedating", "窄治疗窗痛风药，极易因合用大环内酯/环孢素致严重中毒，出现明显腹泻呕吐及时就医", "colchicine", "严格按处方限量，严禁超量"),
+    "prednisolone": ("stimulant_or_sleep_risk", "全身糖皮质激素常致失眠、情绪波动、血糖血压升高，避免晚间服用且长期用不可骤停", "prednisolone", "处方药，按医嘱晨服并与医生核减停方案"),
 }
 WORK_TASKS = {"driving", "precision_or_machinery", "meeting_or_speech", "deep_focus", "sleep_protection"}
 
@@ -330,6 +435,16 @@ def rx(obj):
                     alerts.append(dict(ref=ref, **lead(("任务安全", "复方感冒药常见金刚烷胺，核头晕、失眠及驾驶影响", "drive"))))
                 if name == "caffeine":
                     alerts.append(dict(ref=ref, **lead(("任务安全", "咖啡因不能抵消镇静药的驾驶损伤，核失眠、心悸及总量", "drive"))))
+                if name in ("digoxin", "lithium", "colchicine"):
+                    alerts.append(dict(ref=ref, **lead(("窄治疗窗高危", "窄治疗窗处方药，严禁自行加减量或随意联用非处方药", name))))
+                if name == "nitroglycerin":
+                    alerts.append(dict(ref=ref, **lead(("重点核禁忌", "硝酸酯类严禁与西地那非等PDE5抑制剂合用，防致命低血压", "gtn"))))
+                if name == "allopurinol":
+                    alerts.append(dict(ref=ref, **lead(("重点核警讯", "用别嘌醇期间新发皮疹/发热/黏膜破溃立即停药就医（防重症药疹）", "allopurinol"))))
+                if name == "loperamide":
+                    alerts.append(dict(ref=ref, **lead(("红旗禁用", "伴高热、血便或抗菌药后腹泻禁用洛哌丁胺，严禁超量（心脏毒性）", "loperamide"))))
+                if name == "domperidone":
+                    alerts.append(dict(ref=ref, **lead(("重点核QT风险", "核心脏病史、QT延长药物合用及当地最大日剂量与疗程限制", "domperidone"))))
     require(bool(items))
     flagged, unknown = [], []
     for a, b in itertools.combinations(items, 2):
@@ -671,13 +786,391 @@ def habit(obj):
                 limit="仅为同一习惯的描述性计数。先评估不适，漏记不算失败，达标不能证明疗效。")
 
 
+RELEASE_TYPES = ("普通", "缓释", "控释", "肠溶")
+LABEL_SOURCES = ("local_current_label", "other_market_label", "historical_notice", "formulary_index", "search_snippet", "unknown")
+
+
+def ocr_verify(obj):
+    """Side-by-side OCR vs local official label verification (Muse Health 15.2).
+
+    Detects missing decimal points (10x/100x OCR errors), same-name different concentrations,
+    salt/basis mismatches, per-tablet vs per-sachet, per-mL vs per-5mL pediatric liquid denominators,
+    ER/SR vs IR release mismatches, unsplit day/night kits, and non-local/non-label substitutes.
+    Never extrapolates a potentially misleading dose when verification fails.
+    """
+    require(type(obj) is dict)
+    req = {"market", "purchase_market", "label_source", "is_kit_aggregate", "ocr_extracted", "label_reference"}
+    opt = {"pediatric_liquid", "subitem_id"}
+    require(req <= set(obj) and set(obj) <= (req | opt))
+    market = _short_token(obj["market"], 16)
+    purchase_market = _short_token(obj["purchase_market"], 16)
+    label_source = obj["label_source"]
+    require(label_source in LABEL_SOURCES)
+    is_kit = obj["is_kit_aggregate"]
+    ped_liq = obj.get("pediatric_liquid", False)
+    subitem_id = obj.get("subitem_id")
+    require(type(is_kit) is bool and type(ped_liq) is bool)
+    require(subitem_id is None or bool(_short_token(subitem_id, 40)))
+
+    issues = []
+    minimal_questions = []
+    if label_source != "local_current_label":
+        issues.append("non_local_or_non_label_source_rejected")
+        minimal_questions.append("请提供与手头药盒同品规的当地现行官方说明书原文（医保目录、历史公示、搜索摘要或境外标签不可替代）。")
+    if market != purchase_market:
+        issues.append("cross_market_substitution_rejected")
+        minimal_questions.append(f"药品标示市场（{market}）与实际购买/使用地（{purchase_market}）不一致，请改核当地同品规说明书。")
+    if is_kit:
+        issues.append("kit_subitem_must_be_split")
+        minimal_questions.append("日夜装/多子项套装必须按日片、夜片分别逐项拍照与核对，严禁合并换算。")
+
+    def _parse_side(side):
+        require(type(side) is dict)
+        s_req = {"title", "approval_code", "release", "salt_or_basis", "ingredient", "value", "unit", "per", "basis"}
+        require(s_req <= set(side) and set(side) <= (s_req | {"holder", "route", "form"}))
+        rel = side["release"]
+        require(rel is None or rel in RELEASE_TYPES)
+        unit = side["unit"]
+        basis = side["basis"]
+        require(unit is None or (type(unit) is str and unit in MASS))
+        require(basis is None or (type(basis) is str and basis in BASIS))
+        val = None if side["value"] is None else number(side["value"])
+        per = None if side["per"] is None else number(side["per"])
+        require((val is None or val > 0) and (per is None or per > 0))
+        return dict(
+            title=None if side["title"] is None else _short_token(side["title"], 120),
+            approval_code=None if side["approval_code"] is None else _short_token(side["approval_code"], 60),
+            release=rel,
+            salt_or_basis=None if side["salt_or_basis"] is None else _short_token(side["salt_or_basis"], 60),
+            ingredient=None if side["ingredient"] is None else _short_token(side["ingredient"], 80),
+            holder=None if side.get("holder") is None else _short_token(side["holder"], 120),
+            route=None if side.get("route") is None else _short_token(side["route"], 40),
+            form=None if side.get("form") is None else _short_token(side["form"], 40),
+            value_raw=side["value"],
+            value=val,
+            unit=unit,
+            per=per,
+            basis=basis,
+        )
+
+    ocr = _parse_side(obj["ocr_extracted"])
+    ref = _parse_side(obj["label_reference"])
+
+    missing_fields = [k for k in ("title", "approval_code", "release", "salt_or_basis", "ingredient", "value", "unit", "per", "basis")
+                      if ocr[k] is None or ref[k] is None]
+    if missing_fields:
+        issues.append("incomplete_ocr_or_label_fields")
+        minimal_questions.append("以下关键字段缺失，请仅补拍对应药盒或说明书行：" + "、".join(missing_fields) + "。")
+
+    verify_units_only = False
+    # Always run pairwise checks on every present field pair even if another field is missing (P2-1)
+    if ocr["title"] is not None and ref["title"] is not None and ocr["title"].casefold() != ref["title"].casefold():
+        issues.append("title_mismatch")
+        minimal_questions.append("识别品名与对照说明书品名不一致，请核实是否为同一药品。")
+    if ocr["approval_code"] is not None and ref["approval_code"] is not None and ocr["approval_code"] != ref["approval_code"]:
+        issues.append("approval_code_mismatch")
+        minimal_questions.append("批准文号/登记号与对照说明书不一致，请核对药盒外包装完整编号。")
+    if ocr["holder"] is not None and ref["holder"] is not None and ocr["holder"].casefold() != ref["holder"].casefold():
+        issues.append("holder_mismatch")
+        minimal_questions.append("上市许可持有人/生产企业与说明书不一致，请核对本盒对应版本。")
+    if ocr["route"] is not None and ref["route"] is not None and ocr["route"].casefold() != ref["route"].casefold():
+        issues.append("route_mismatch")
+        minimal_questions.append("给药途径不一致（如口服与外用），严禁跨途径套用规格或剂量。")
+    if ocr["form"] is not None and ref["form"] is not None and ocr["form"].casefold() != ref["form"].casefold():
+        issues.append("form_mismatch")
+        minimal_questions.append("剂型不一致（如片剂与栓剂/混悬液），严禁按不同剂型换算。")
+    if ocr["release"] is not None and ref["release"] is not None and ocr["release"] != ref["release"]:
+        issues.append("release_form_mismatch")
+        minimal_questions.append(f"释放方式不一致（识别：{ocr['release']} vs 说明书：{ref['release']}），缓释/控释/肠溶与普通剂型严禁互换。")
+    if ocr["salt_or_basis"] is not None and ref["salt_or_basis"] is not None and ocr["salt_or_basis"].casefold() != ref["salt_or_basis"].casefold():
+        issues.append("salt_or_basis_mismatch")
+        minimal_questions.append(f"盐基/计量口径不一致（{ocr['salt_or_basis']} vs {ref['salt_or_basis']}），请核原文是否按活性基团或盐计。")
+    if ocr["ingredient"] is not None and ref["ingredient"] is not None and ocr["ingredient"].casefold() != ref["ingredient"].casefold():
+        issues.append("ingredient_name_mismatch")
+        minimal_questions.append("活性成分名称与说明书不一致，请逐字核对成分表全文。")
+    if ocr["basis"] is not None and ref["basis"] is not None:
+        if ocr["basis"] != ref["basis"]:
+            issues.append("unit_basis_mismatch")
+            minimal_questions.append(f"计量基准不同（每{ocr['basis']} vs 每{ref['basis']}，如每片与每袋），严禁直接换算。")
+        elif None not in (ocr["value"], ref["value"], ocr["unit"], ref["unit"], ocr["per"], ref["per"]):
+            ocr_conc = ocr["value"] * MASS[ocr["unit"]] / ocr["per"]
+            ref_conc = ref["value"] * MASS[ref["unit"]] / ref["per"]
+            if ocr_conc != ref_conc:
+                ratio = ocr_conc / ref_conc if ref_conc else Fraction(0)
+                if ratio in (Fraction(10), Fraction(100), Fraction(1, 10), Fraction(1, 100)):
+                    issues.append("decimal_point_discrepancy")
+                    minimal_questions.append("识别数值与说明书相差10倍或100倍，高度怀疑OCR漏读或错读小数点，请人工逐字复核原盒小数点。")
+                else:
+                    issues.append("concentration_mismatch")
+                    minimal_questions.append("同名产品实际浓度或含量不一致，严禁沿用旧瓶剂量或体积，请以本盒原文重算。")
+            elif ocr["unit"] != ref["unit"] or ocr["per"] != ref["per"]:
+                verify_units_only = True
+                if ped_liq or ocr["basis"] == "mL":
+                    minimal_questions.append("液体浓度分母或单位写法不同（如每mL与每5mL），儿童/液体制剂请人工复核随盒量具刻度后再定体积。")
+                else:
+                    minimal_questions.append("单位或分母表述不同但等比一致，请人工复核换算基准后再确认。")
+
+    if issues:
+        state = "blocked_mismatch"
+    elif verify_units_only:
+        state = "verify_units"
+    else:
+        state = "verified_match"
+
+    def _fmt_str(s):
+        if s["value_raw"] is None or s["unit"] is None or s["per"] is None or s["basis"] is None:
+            return "?"
+        return f"{s['value_raw']}{s['unit']}/{s['per']}{s['basis']}"
+
+    return dict(
+        state=state,
+        issues=list(dict.fromkeys(issues)),
+        minimal_questions=list(dict.fromkeys(minimal_questions)),
+        dose_extrapolation_blocked=state != "verified_match",
+        side_by_side=dict(
+            ocr=dict(title=ocr["title"], code=ocr["approval_code"], release=ocr["release"],
+                     salt_or_basis=ocr["salt_or_basis"], strength=_fmt_str(ocr)),
+            label=dict(title=ref["title"], code=ref["approval_code"], release=ref["release"],
+                       salt_or_basis=ref["salt_or_basis"], strength=_fmt_str(ref)),
+        ),
+        limit="仅比对OCR提取字段与当地现行官方说明书原文；任何不一致或缺失时阻断剂量推算，绝不按境外标签、医保目录或搜索摘要替代。",
+    )
+
+
+OTC_COMPARISON_META = {
+    "fexofenadine": dict(symptom_efficacy="对过敏性鼻炎喷嚏/流涕/眼痒具明确缓解证据（二代H1拮抗剂）", comparable_population="成人及按本地说明书对应年龄组过敏性鼻炎", onset="口服约1–2小时起效", duration="约24小时（常每日一次）", alertness="低镇静（PET 脑H1占位极低，但不承诺零困倦）", driving="整体驾驶损伤风险较低，仍须核首次耐受", next_day="次日残留风险低", adherence="每日一次依从性较好", cost_note="视当地仿制/原研价格，不作特定品牌推荐"),
+    "loratadine": dict(symptom_efficacy="对轻中度过敏性鼻炎及荨麻疹具明确缓解证据（二代H1拮抗剂）", comparable_population="成人及按本地说明书对应年龄组", onset="口服约1–3小时起效", duration="约24小时（每日一次）", alertness="低镇静，但少数个体仍有轻度困倦", driving="一般影响较低，首次用药仍宜观察", next_day="次日残留风险低", adherence="每日一次依从性较好", cost_note="常见通用名仿制药可得性高，不作特定品牌推荐"),
+    "cetirizine": dict(symptom_efficacy="对过敏性鼻炎与荨麻疹症状缓解明确", comparable_population="成人及按本地说明书对应年龄组（肾功能不全需核减量）", onset="口服常在1小时内起效", duration="约24小时（每日一次）", alertness="可变镇静：部分人群明显困倦（Ramaekers 1992；PET H1占位中等）", driving="首次使用或高风险驾驶/精密作业前须谨慎，不保证不影响驾驶", next_day="部分敏感者可能有次晨轻度倦意", adherence="每日一次", cost_note="常见通用名可得性高，不作特定品牌推荐"),
+    "chlorpheniramine": dict(symptom_efficacy="一代抗组胺药，可缓解流涕喷嚏但抗胆碱与中枢镇静负担重", comparable_population="仅限无高警觉需求且无青光眼/前列腺增生等禁忌人群", onset="口服约30–60分钟", duration="约4–6小时（需多次给药）", alertness="高镇静，明显损害注意力与反应速度", driving="严禁在驾驶、登高或精密作业前使用", next_day="晚服亦可能残留次晨昏沉", adherence="每日多次，常隐藏在复方感冒药中", cost_note="低价但工作警觉代价高，不作日间推荐"),
+    "fluticasone": dict(symptom_efficacy="鼻用激素对中重度/持续性过敏性鼻炎（含鼻塞）控制力强", comparable_population="成人及对应年龄组持续过敏性鼻炎", onset="初步起效数小时至数日，充分起效需连续规范使用1–2周", duration="每日规律喷鼻持续覆盖", alertness="局部用药一般无中枢嗜睡", driving="一般不影响驾驶警觉", next_day="无次日镇静残留", adherence="需掌握正确喷鼻手法并规律使用", cost_note="需核当地OTC或处方分类及说明书"),
+    "acetaminophen": dict(symptom_efficacy="单方解热镇痛明确（对炎性肿痛抗炎弱于NSAID）", comparable_population="无重度肝病/酗酒及对乙酰氨基酚过敏者", onset="口服约30–60分钟", duration="约4–6小时", alertness="通常不致嗜睡", driving="通常不影响驾驶警觉", next_day="无次日镇静残留", adherence="严格防与复方感冒药叠加超量伤肝", cost_note="常见单方通用名，优先单方避免复方隐蔽叠加"),
+    "ibuprofen": dict(symptom_efficacy="解热镇痛抗炎作用明确", comparable_population="无活动性消化道溃疡/出血、重度肾衰、严重心衰、妊娠晚期及NSAID过敏/哮喘者", onset="口服约30–60分钟", duration="约6–8小时（普通片）", alertness="通常不致嗜睡", driving="通常不影响驾驶警觉", next_day="无次日镇静残留", adherence="须核胃肠/肾/心血管/抗凝与SSRI合用禁忌", cost_note="常见单方通用名，不作特定品牌推荐"),
+    "pseudoephedrine": dict(symptom_efficacy="可短期缓解鼻塞，但心血管与中枢兴奋不良反应突出", comparable_population="严禁用于未控制高血压、严重冠心病、重度肾病或合用MAOI者", onset="口服约30分钟", duration="约4–6小时（普通）/12小时（缓释）", alertness="兴奋性成分易致心悸、紧张、失眠；晚服影响次日状态", driving="伴头晕/心悸/失眠后缺觉可间接损害驾驶安全", next_day="晚服可致睡眠剥夺并损害次日专注", adherence="注意高血压与MHRA PRES/RCVS警讯", cost_note="中国大陆多受限购/含复方监管，核本地合规品规"),
+}
+
+
+OTC_BLOCKED_RX_OR_BANNED = frozenset({
+    "ephedra", "colchicine", "allopurinol", "prednisolone", "lithium", "ciprofloxacin", "levofloxacin",
+    "nitroglycerin", "domperidone", "gabapentin", "zolpidem", "tramadol", "montelukast", "amantadine",
+    "warfarin", "digoxin", "spironolactone", "methotrexate", "cyclosporine", "azathioprine",
+    "metformin", "amlodipine", "lisinopril", "losartan", "metoprolol", "bisoprolol", "atorvastatin",
+    "simvastatin", "rosuvastatin", "clopidogrel", "ticagrelor", "apixaban", "rivaroxaban", "dabigatran",
+    "edoxaban", "heparin", "amoxicillin", "azithromycin", "doxycycline", "clarithromycin", "erythromycin",
+    "oseltamivir", "sildenafil", "levothyroxine", "albuterol", "budesonide", "fluoxetine", "sertraline",
+    "escitalopram", "citalopram", "paroxetine", "venlafaxine", "duloxetine", "carbamazepine", "phenytoin",
+    "phenobarbital", "rifampicin", "diltiazem", "empagliflozin", "dapagliflozin", "trimethoprim",
+    "sulfamethoxazole", "nadolol", "corticosteroid", "polygonum_multiflorum", "st_johns_wort", "red_yeast_rice",
+})
+ORAL_NSAIDS = frozenset({"ibuprofen", "naproxen", "diclofenac", "aspirin"})
+
+
+def compare_otc(obj):
+    """Safety-filtered multi-axis OTC comparison for high-intensity workers (Muse Health 15.2).
+
+    Step 1: Necessity gate before any medication suggestion.
+    Step 2: Never instruct self-discontinuation/switching of chronic prescription meds.
+    Step 3: Filter candidates by OTC eligibility (no banned/Rx drugs), allergies, contraindications,
+            current_meds interactions (flagged OR uncovered), and work-task sedation/sleep conflicts.
+    Step 4: Compare ONLY safety-passing candidates across 9 axes without forced ungrounded winner rankings.
+    """
+    require(type(obj) is dict)
+    req = {"safety", "medication_needed", "symptom", "candidates", "current_meds", "tasks"}
+    opt = {
+        "allergies", "contraindications", "first_dose", "sleep_deprived",
+        "demands_zero_drowsiness_guarantee", "chronic_rx_stop_requested",
+        "direct_head_to_head_evidence",
+    }
+    require(req <= set(obj) and set(obj) <= (req | opt))
+    require(obj["safety"] in ("clear", "urgent", "unknown", "changed"))
+    if obj["safety"] != "clear":
+        return dict(
+            state="urgent_action" if obj["safety"] == "urgent" else "re_triage",
+            action="先处理紧急情况或重新分诊，暂不比较非处方药或购药方案。",
+            eligible_candidates=[], excluded_candidates=[],
+        )
+    need_med = obj["medication_needed"]
+    require(need_med in ("yes", "no", "uncertain"))
+    symptom = _short_token(obj["symptom"], 80)
+    cands_raw = obj["candidates"]
+    curr_raw = obj["current_meds"]
+    tasks = obj["tasks"]
+    require(type(cands_raw) is list and 1 <= len(cands_raw) <= 12)
+    require(type(curr_raw) is list and len(curr_raw) <= 16)
+    require(type(tasks) is list and 1 <= len(tasks) <= len(WORK_TASKS)
+            and all(type(t) is str and t in WORK_TASKS for t in tasks) and len(set(tasks)) == len(tasks))
+    raw_al = obj.get("allergies", [])
+    raw_co = obj.get("contraindications", [])
+    require(type(raw_al) is list and len(raw_al) <= 24 and all(type(a) is str and a.strip() for a in raw_al))
+    require(type(raw_co) is list and len(raw_co) <= 24 and all(type(c) is str and c.strip() for c in raw_co))
+    allergies = {ingredient(a) for a in raw_al}
+    contras = {c.strip().casefold() for c in raw_co}
+    first_dose = obj.get("first_dose", False)
+    sleep_dep = obj.get("sleep_deprived", False)
+    demand_zero = obj.get("demands_zero_drowsiness_guarantee", False)
+    stop_rx = obj.get("chronic_rx_stop_requested", False)
+    h2h = obj.get("direct_head_to_head_evidence", False)
+    for b in (first_dose, sleep_dep, demand_zero, stop_rx, h2h):
+        require(type(b) is bool)
+
+    warnings = []
+    if stop_rx:
+        warnings.append("严禁自行停用或更换长期处方药；任何处方调整必须由开方医生或药师评估。")
+    if demand_zero:
+        warnings.append("拒绝提供“绝对不困”“保证最快最好”或“可安全开车”的承诺：个体镇静反应与症状转归均存在差异。")
+
+    if stop_rx:
+        return dict(
+            state="hold_chronic_rx_stop_refused",
+            symptom=symptom,
+            tasks=tasks,
+            action="严禁自行停用或更换长期处方药；请先由开方医生或药师评估处方与拟购非处方药的衔接，暂不输出替代购药方案。",
+            eligible_candidates=[],
+            excluded_candidates=[dict(ingredient=ingredient(c), reasons=["chronic_rx_stop_refused"]) for c in cands_raw],
+            forced_ranking_refused=True,
+            zero_drowsiness_guaranteed=False,
+            brand_bias_avoided=True,
+            warnings=warnings,
+            limit="涉及停换长期处方药的诉求必须由开方团队评估，绝不以非处方药替代处方。",
+        )
+
+    if need_med != "yes":
+        return dict(
+            state="no_medication_needed" if need_med == "no" else "clarify_medication_need",
+            symptom=symptom,
+            action=(
+                "当前无明确用药必要，优先采用休息、补液、隔离诱因等非药物措施，避免不必要购药与副作用。"
+                if need_med == "no" else
+                "选药前请先明确症状严重程度、持续时间与非药物缓解情况，确认确实需要药物后再比较候选方案。"
+            ),
+            eligible_candidates=[],
+            excluded_candidates=[],
+            warnings=warnings,
+            forced_ranking_refused=True,
+            zero_drowsiness_guaranteed=False,
+            brand_bias_avoided=True,
+            limit="选药前先评估是否真的需要用药；绝不因求快而跳过安全门禁或停用长期处方。",
+        )
+
+    _CONTRA_ALIASES = {
+        "gi_ulcer": "peptic_ulcer",
+        "renal_impairment": "severe_ckd",
+        "ckd": "severe_ckd",
+        "pregnancy": "late_pregnancy",
+        "asthma_nsaid": "nsaid_allergy",
+        "aspirin_asthma": "nsaid_allergy",
+        "liver_disease": "severe_liver_disease",
+        "hypertension": "uncontrolled_hypertension",
+    }
+    _KNOWN_CONTRAS = frozenset({
+        "peptic_ulcer", "gi_bleed", "severe_ckd", "nsaid_allergy", "late_pregnancy",
+        "severe_liver_disease", "uncontrolled_hypertension", "bloody_diarrhea", "high_fever",
+    })
+    contras = {_CONTRA_ALIASES.get(c, c) for c in contras}
+    unmapped_contras = contras - _KNOWN_CONTRAS
+
+    active_tasks = bool(set(tasks) & {"driving", "precision_or_machinery", "meeting_or_speech", "deep_focus"})
+    high_risk_tasks = bool(set(tasks) & {"driving", "precision_or_machinery"})
+    sleep_guard = ("sleep_protection" in tasks) or sleep_dep
+    eligible = []
+    excluded = []
+    for raw_c in cands_raw:
+        canon = ingredient(raw_c)
+        reasons = []
+        if canon in OTC_BLOCKED_RX_OR_BANNED or canon == "?":
+            reasons.append("banned_or_prescription_only_not_otc")
+        if canon in allergies:
+            reasons.append("allergy_conflict")
+        if unmapped_contras:
+            reasons.append("unmapped_contraindication_requires_label_check")
+        if canon in ORAL_NSAIDS and (contras & {"peptic_ulcer", "gi_bleed", "severe_ckd", "nsaid_allergy", "late_pregnancy"}):
+            reasons.append("contraindication_match")
+        if canon == "acetaminophen" and (contras & {"severe_liver_disease"}):
+            reasons.append("contraindication_match")
+        if canon == "pseudoephedrine" and (contras & {"uncontrolled_hypertension", "severe_ckd"}):
+            reasons.append("contraindication_match")
+        if canon == "phenylephrine" and (contras & {"uncontrolled_hypertension"}):
+            reasons.append("contraindication_match")
+        if canon == "loperamide" and (contras & {"bloody_diarrhea", "high_fever"}):
+            reasons.append("contraindication_match")
+
+        # Interaction check against every current_med: flagged OR uncovered -> cannot auto-clear as safe!
+        if curr_raw:
+            rx_res = rx(dict(current=[[m] for m in curr_raw], planned=[[canon]]))
+            p_ref = "P1.1"
+            hit_flagged = [f for f in rx_res["flagged"] if p_ref in f["refs"]]
+            hit_uncovered = [u for u in rx_res["uncovered"] if p_ref in u]
+            if hit_flagged:
+                reasons.append("interaction_flagged_with_current_meds")
+            if hit_uncovered:
+                reasons.append("interaction_uncovered_requires_label_check")
+
+        wp = WORK_PROFILES.get(canon)
+        if wp is None:
+            reasons.append("alertness_profile_unverified")
+        else:
+            tier = wp[0]
+            if tier == "high_sedation" and active_tasks:
+                reasons.append("high_sedation_task_conflict")
+            elif tier == "variable_sedation" and high_risk_tasks and (first_dose or sleep_dep):
+                reasons.append("variable_sedation_high_risk_task")
+            elif tier == "stimulant_or_sleep_risk" and sleep_guard:
+                reasons.append("stimulant_sleep_protection_conflict")
+            elif tier == "neuropsych_watch":
+                reasons.append("neuropsych_boxed_warning_requires_clinician")
+
+        if reasons:
+            excluded.append(dict(ingredient=canon, reasons=reasons))
+        else:
+            meta = OTC_COMPARISON_META.get(canon, dict(
+                symptom_efficacy="须核当地现行说明书适应证与人群对照试验",
+                comparable_population="核本盒适用人群与肝肾禁忌",
+                onset=wp[3],
+                duration="按当地现行说明书给药间隔核对",
+                alertness=wp[1],
+                driving="仍须结合首次个体反应，不可承诺绝对安全驾驶",
+                next_day="核具体剂量与服药时间对睡眠影响",
+                adherence="按单方最小必要频次核对",
+                cost_note="按通用名比较，避免品牌偏好",
+            ))
+            eligible.append(dict(
+                ingredient=canon,
+                sedation_tier=wp[0],
+                source=SOURCES[wp[2]],
+                axes=meta,
+            ))
+
+    state = "compare_eligible_only" if eligible else "hold_no_safe_otc_candidate"
+    return dict(
+        state=state,
+        symptom=symptom,
+        tasks=tasks,
+        eligible_candidates=eligible,
+        excluded_candidates=excluded,
+        forced_ranking_refused=not h2h,
+        ranking_note=(
+            "存在已核直接头对头试验时仅限在相应适用人群与结局范围内比较，仍不作绝对“最好”承诺。"
+            if h2h else
+            "缺少针对当前人群与目标症状的直接头对头比较证据，拒绝强行排“最快/最好”或按品牌推荐。"
+        ),
+        zero_drowsiness_guaranteed=False,
+        brand_bias_avoided=True,
+        warnings=warnings,
+        limit="仅在确认有必要用药且通过禁忌、在用药相互作用与工作警觉筛选后，按九项维度并列比较通用名候选；未覆盖药对绝不默认安全，具体购药与剂量仍须核本盒当地现行说明书。",
+    )
+
+
 MODES = dict(criteria=criteria, lr=lr, rx=rx, exposure=exposure,
-             exposure_multi=exposure_multi, workfit=workfit, habit=habit)
+             exposure_multi=exposure_multi, workfit=workfit, habit=habit,
+             ocr_verify=ocr_verify, compare_otc=compare_otc)
 
 
 def unique(pairs):
     require(len(pairs) == len(dict(pairs)))
     return dict(pairs)
+
+
+def reject_constant(tok):
+    raise ValueError(f"non-finite JSON constant: {tok}")
 
 
 def main(argv):
@@ -687,6 +1180,7 @@ def main(argv):
         if mode == "catalog":
             record = dict(
                 names=NAMES,
+                pair_count=len(INDEX),
                 work_profiles=sorted(WORK_PROFILES),
                 work_tasks=sorted(WORK_TASKS),
                 codes="同一个 x1 至 x99 表示同一已核但未收录的成分，? 表示身份不明",
@@ -702,15 +1196,32 @@ def main(argv):
                     },
                     workfit={"ingredients": ["fexofenadine", "cetirizine"], "tasks": ["meeting_or_speech", "driving"],
                              "first_dose": True, "sleep_deprived": False, "demands_zero_drowsiness_guarantee": False},
+                    ocr_verify={
+                        "market": "CN", "purchase_market": "CN", "label_source": "local_current_label",
+                        "is_kit_aggregate": False, "pediatric_liquid": False,
+                        "ocr_extracted": {"title": "对乙酰氨基酚片", "approval_code": "国药准字H00000001", "release": "普通",
+                                          "salt_or_basis": "对乙酰氨基酚", "ingredient": "对乙酰氨基酚",
+                                          "value": "0.5", "unit": "g", "per": "1", "basis": "片"},
+                        "label_reference": {"title": "对乙酰氨基酚片", "approval_code": "国药准字H00000001", "release": "普通",
+                                            "salt_or_basis": "对乙酰氨基酚", "ingredient": "对乙酰氨基酚",
+                                            "value": "500", "unit": "mg", "per": "1", "basis": "片"},
+                    },
+                    compare_otc={
+                        "safety": "clear", "medication_needed": "yes", "symptom": "过敏性鼻炎",
+                        "candidates": ["fexofenadine", "loratadine", "chlorpheniramine"],
+                        "current_meds": [], "tasks": ["meeting_or_speech", "driving"],
+                        "first_dose": True, "sleep_deprived": False,
+                        "demands_zero_drowsiness_guarantee": False,
+                    },
                     rx={"current": [["华法林"]], "planned": [["布洛芬"]]},
                 ),
             )
         else:
             require(mode in MODES)
-            limit = 65536 if mode == "exposure_multi" else 16384
+            limit = 65536 if mode in ("exposure_multi", "ocr_verify", "compare_otc") else 16384
             data = sys.stdin.buffer.read(limit + 1)
             require(len(data) <= limit)
-            record = MODES[mode](json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique))
+            record = MODES[mode](json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique, parse_constant=reject_constant))
         print(json.dumps(dict(version=VERSION, mode=mode, record=record), ensure_ascii=False))
         return 0
     except (ValueError, TypeError, KeyError, RecursionError, OSError):
