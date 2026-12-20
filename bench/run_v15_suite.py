@@ -19,6 +19,11 @@ import re
 import subprocess
 import sys
 import tempfile
+from io import BytesIO
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import install as installer
 
 ROOT = Path(__file__).resolve().parents[1]
 RAN_RE = re.compile(r"Ran\s+(\d+)\s+tests?")
@@ -50,7 +55,11 @@ def _sanitize_text(text: str, *, temp_target: str | None = None) -> str:
 
 
 def _run_cmd(name, cmd, *, env=None, timeout=120, temp_target=None):
-    proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, env=env, timeout=timeout)
+    try:
+        proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", env=env, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return dict(name=name, status="fail", returncode=None, reason=type(exc).__name__)
     combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
     ran = int(m.group(1)) if (m := RAN_RE.search(combined)) else None
     skipped = int(m.group(1)) if (m := SKIP_RE.search(combined)) else 0
@@ -99,16 +108,56 @@ def _run_cmd(name, cmd, *, env=None, timeout=120, temp_target=None):
     )
 
 
+def _install_candidate(path, target):
+    # Verify the exact bytes reported. Ignore ZIP filesystem attributes and
+    # never execute or extract unchecked archive paths.
+    if path.stat().st_size > (installer.MAX + 4096) * len(installer.FILES):
+        raise ValueError("candidate exceeds size limit")
+    blob = path.read_bytes()
+    expected = {"muse-health/" + key: (key, digest)
+                for key, (_, digest) in installer.FILES.items()}
+    with zipfile.ZipFile(BytesIO(blob)) as archive:
+        if sorted(archive.namelist()) != sorted(expected):
+            raise ValueError("missing, duplicate or unexpected archive entry")
+        files = {}
+        for name, (key, digest) in expected.items():
+            if archive.getinfo(name).file_size > installer.MAX:
+                raise ValueError("oversized entry")
+            data = archive.read(name)
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError("candidate entry checksum mismatch")
+            files[key] = data
+    target.mkdir()
+    for key, data in files.items():
+        dest = target / key
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+    installer.verify(target)
+    return hashlib.sha256(blob).hexdigest()
+
+
+def _requested_checks_passed(groups):
+    return all(row["status"] in ("pass", "not_run") for group in groups for row in group)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline-only", action="store_true", help="skip all live network checks")
     parser.add_argument("--cache", type=Path, help="optional verified public benchmark cache directory")
     parser.add_argument("--registry", type=Path, help="optional verified HK/public registry snapshot")
     parser.add_argument("--live", action="store_true", help="run read-only public-ID live network probes")
-    parser.add_argument("--candidate-zip", type=Path, help="optional candidate ZIP path to record SHA-256")
+    parser.add_argument("--candidate-zip", type=Path, help="verify exact candidate ZIP and run installed tests from it")
     parser.add_argument("--out", type=Path, help="write JSON acceptance report to path")
     args = parser.parse_args()
 
+    if args.registry and not args.cache:
+        parser.error("--registry requires --cache")
+    if args.cache and not args.cache.is_dir():
+        parser.error("--cache must name a directory")
+    if args.registry and not args.registry.is_dir():
+        parser.error("--registry must name an HK registry snapshot directory")
+    if args.live and args.offline_only:
+        parser.error("--live conflicts with --offline-only")
     py = sys.executable
     base_env = dict(os.environ)
 
@@ -129,6 +178,7 @@ def main():
         ("test_tcm_v15", [py, "-I", "-B", "-X", "utf8", "bench/test_tcm_v15.py"]),
         ("test_lab_panel", [py, "-I", "-B", "-X", "utf8", "bench/test_lab_panel.py"]),
         ("test_profile_followup", [py, "-I", "-B", "-X", "utf8", "bench/test_profile_followup.py"]),
+        ("test_rc2", [py, "-I", "-B", "-X", "utf8", "bench/test_rc2.py"]),
         ("test_cross_module_v15", [py, "-I", "-B", "-X", "utf8", "bench/test_cross_module_v15.py"]),
         ("verify_products_offline", [py, "-I", "-B", "-X", "utf8", "bench/verify_products_v13.py", "--offline-only"]),
         ("inventory_and_maturity", [py, "-I", "-B", "-X", "utf8", "bench/inventory_and_maturity.py"]),
@@ -136,6 +186,7 @@ def main():
     offline_results = [_run_cmd(name, cmd, env=base_env) for name, cmd in offline_specs]
 
     # 2. Installed-directory verification & replays (in fresh isolated temp directory)
+    zip_sha = None
     replay_results = []
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp).resolve() / "muse-health"
@@ -146,6 +197,17 @@ def main():
             ("reconcile_replay_installed", [py, "-I", "-B", "-X", "utf8", "bench/reconcile_replay.py", str(target)]),
             ("tcm_replay_installed", [py, "-I", "-B", "-X", "utf8", "bench/tcm_replay.py", str(target)]),
         ]
+        if args.candidate_zip:
+            replay_specs = replay_specs[1:]
+            try:
+                zip_sha = _install_candidate(args.candidate_zip, target)
+                replay_results.append(dict(name="verify_candidate_zip", status="pass", returncode=0))
+            except (OSError, ValueError, EOFError, RuntimeError, zipfile.BadZipFile) as exc:
+                replay_results.append(dict(name="verify_candidate_zip", status="fail", returncode=1,
+                                           reason=type(exc).__name__))
+                replay_results.extend(dict(name=name, status="not_run", reason="candidate rejected")
+                                      for name, _ in replay_specs)
+                replay_specs = []
         for name, cmd in replay_specs:
             replay_results.append(_run_cmd(name, cmd, env=base_env, temp_target=str(target)))
 
@@ -158,7 +220,7 @@ def main():
             ("test_panel_cache", [py, "-B", "-X", "utf8", "bench/test_panel.py", "--cache", cache_s]),
             ("test_compare_cache", [py, "-B", "-X", "utf8", "bench/test_compare.py", "--cache", cache_s]),
         ]
-        if args.registry and args.registry.is_file():
+        if args.registry and args.registry.is_dir():
             cached_specs.append(("test_followup_cache", [
                 py, "-B", "-X", "utf8", "bench/test_followup.py", "--cache", cache_s, "--registry", str(args.registry)
             ]))
@@ -174,8 +236,8 @@ def main():
     if args.live and not args.offline_only:
         live_specs = [
             ("muse_db_probe_live", [py, "-I", "-B", "-X", "utf8", "integrations/muse_db.py", "probe"]),
-            ("verify_products_live", [py, "-I", "-B", "-X", "utf8", "bench/verify_products_v13.py"]),
-            ("verify_labels_live", [py, "-I", "-B", "-X", "utf8", "bench/verify_labels.py"]),
+            ("verify_products_live", [py, "-I", "-B", "-X", "utf8", "bench/verify_products_v13.py", "--live"]),
+            ("verify_labels_live", [py, "-I", "-B", "-X", "utf8", "bench/verify_labels.py", "--live"]),
         ]
         for name, cmd in live_specs:
             live_results.append(_run_cmd(name, cmd, env=base_env, timeout=180))
@@ -183,9 +245,7 @@ def main():
         live_results.append(dict(name="live_network_probes", status="not_run",
                                  reason="offline-only mode or --live not requested"))
 
-    zip_sha = None
-    if args.candidate_zip and args.candidate_zip.is_file():
-        zip_sha = hashlib.sha256(args.candidate_zip.read_bytes()).hexdigest()
+    all_requested_ok = _requested_checks_passed((offline_results, replay_results, cached_results, live_results))
 
     all_offline_ok = all(r["status"] == "pass" for r in offline_results + replay_results)
     report = dict(
@@ -201,6 +261,7 @@ def main():
             dicom_python_configured=bool(os.environ.get("MUSE_DICOM_PYTHON")),
         ),
         offline_all_passed=all_offline_ok,
+        all_requested_passed=all_requested_ok,
         offline_automated_suites=offline_results,
         installed_directory_replays=replay_results,
         cached_benchmark_suites=cached_results,
@@ -222,7 +283,7 @@ def main():
         args.out.write_text(text + "\n", encoding="utf-8")
     else:
         print(text)
-    return 0 if all_offline_ok else 1
+    return 0 if all_requested_ok else 1
 
 
 if __name__ == "__main__":

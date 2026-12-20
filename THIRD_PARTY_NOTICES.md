@@ -1,8 +1,8 @@
-# Third-Party Notices & Open-Source Adaptation Register (Muse Health 14.0 / 15.0.0-rc1)
+# Third-Party Notices & Open-Source Adaptation Register (Muse Health 14.0 / 15.0.0-rc2)
 
-本文件记录 Muse Health 14.0 及 15.0.0-rc1 实际核查、获取并适配的开源项目、权威公开来源、固定提交号/发行版、文件 SHA-256、许可证条款、复用方式与修改边界。严格区分“参考流程”“改编复用源代码”“调用隔离安装库”与“未接入/未运行”。
+本文件记录 Muse Health 14.0 及 15.0.0-rc2 实际核查、获取并适配的开源项目、权威公开来源、固定提交号/发行版、文件 SHA-256、许可证条款、复用方式与修改边界。严格区分“参考流程”“改编复用源代码”“调用隔离安装库”与“未接入/未运行”。
 
-## 0. v15.0.0-rc1 新增公开医学来源与刻意未引入项（2026-12-19 实测核验）
+## 0. v15.0.0-rc2 新增公开医学来源与刻意未引入项（2026-12-19 实测核验）
 
 - **新增零第三方依赖核心脚本**：`integrations/evidence_ledger.py`、`triage_dx.py`、`lab_panel.py`、`profile_followup.py` 及 `bench/source_update_diff.py`、`inventory_and_maturity.py`、`run_v15_suite.py` 均为本项目原创纯 Python 3.10+ 标准库实现，未复制第三方闭源/受限题库或未授权代码。
 - **公开权威来源（均经实测访问并登记于 `integrations/evidence_ledger.py`，共 65 条）**：

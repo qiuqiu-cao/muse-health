@@ -4,9 +4,11 @@
 
 升级和回滚测试使用 Git 历史快照。完整公开克隆包含 v12 与 v14，缺少本地开发候选提交或使用浅克隆时，对应子测试会明确标记跳过。
 
-## 15.0（候选版 `15.0.0-rc1`）统一离线测试入口、能力盘点与跨模块验收
+RC2 验收可加 `--candidate-zip <ZIP>`。程序对照本次源代码安装清单检查每个条目，再从核实后的临时目录执行回放。未指定时从本地源码安装。可选 `--cache <目录> --registry <登记快照目录>`。指定的核验失败时退出码非零，按组检查 fail、not_run 与 skipped_count。
 
-v15 新增统一测试调度器 `bench/run_v15_suite.py`、自动代码内省盘点工具 `bench/inventory_and_maturity.py`、公开资料差异降级回滚工具 `bench/source_update_diff.py` 以及 7 套新增专项测试（全部纯合成匿名输入，零真实病历）：
+## 15.0（候选版 `15.0.0-rc2`）统一离线测试入口、能力盘点与跨模块验收
+
+v15 新增统一测试调度器 `bench/run_v15_suite.py`、自动代码内省盘点工具 `bench/inventory_and_maturity.py`、公开资料差异降级回滚工具 `bench/source_update_diff.py` 以及 8 套新增专项测试（全部纯合成匿名输入，零真实病历）：
 
 ```sh
 python3 -I -B -X utf8 bench/run_v15_suite.py --offline-only
@@ -18,6 +20,7 @@ python3 -I -B -X utf8 bench/test_tcm_v15.py
 python3 -I -B -X utf8 bench/test_lab_panel.py
 python3 -I -B -X utf8 bench/test_profile_followup.py
 python3 -I -B -X utf8 bench/test_cross_module_v15.py
+python3 -I -B -X utf8 bench/test_rc2.py
 ```
 
 - `bench/run_v15_suite.py`：一键串联全部 18 项离线测试/压力/盘点检查与 5 项独立安装目录回放，严格分表记录离线、缓存（`--cache`）、实时联网（`--live`）、真实 Muse（恒为「未验证」）与专业临床盲审（恒为「未验证」）；GitHub 手动工作流见 `.github/workflows/offline-checks.yml`（仅 `workflow_dispatch`，只读权限）。

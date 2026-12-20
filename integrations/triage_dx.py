@@ -5,9 +5,10 @@ Covers 20 core chief complaints, 12 cross-specialty referral boundaries, and 8 s
 Never generates calibrated-looking probabilities, confidence scores, or hit-count disease rankings.
 """
 import json
+import re
 import sys
 
-VERSION = "15.0.0-rc1"
+VERSION = "15.0.0-rc2"
 LIMIT_BYTES = 65536
 
 SAFETIES = ("clear", "urgent", "unknown", "changed")
@@ -675,7 +676,37 @@ def catalog() -> dict:
     )
 
 
+# Standalone scripts share this contract via bench/test_rc2.py.
+def _unknown_text(value):
+    token = value.strip().rstrip("。.,，!！;；:：?？").strip().casefold()
+    return token in {
+        "", "-", "—", "n/a", "na", "null", "unknown", "none provided", "not sure",
+        "not known", "not asked", "unsure", "unspecified", "missing", "not provided",
+        "未知", "未问", "未询问", "未提供", "未提及", "未说明", "未确认", "未核实",
+        "未报告", "未标注", "未注明", "未填写", "待核实", "待确认", "待补充", "缺失",
+        "不明", "不详", "不确定", "不清楚", "暂不清楚", "不知道", "忘了", "记不清", "不记得",
+    } or bool(re.fullmatch(r"x[1-9][0-9]?", token))
+
+
+def _answered(value):
+    return not _unknown_text(value) if isinstance(value, str) else value is not None
+
+
 def assess(data: dict) -> dict:
+    try:
+        return _assess(data)
+    except (ValueError, TypeError, KeyError):
+        # Preserve a recognized urgent signal even when routine history is malformed.
+        alerts = _scan_urgent_triage(data, suppress_echo=True)
+        if not alerts:
+            raise
+        return dict(state="urgent_action", care_level="immediate_er", next_questions=[],
+                    diagnostic_certainty="deferred_for_emergency", invalid_input=True,
+                    urgent_triggers=[dict(code=code, action=msg) for code, _, msg in alerts],
+                    limit="已识别紧急信号，部分字段无效，不等待补齐资料。")
+
+
+def _assess(data: dict) -> dict:
     """Assess one primary care presentation using already-given facts first; zero fabricated probabilities."""
     _need(type(data) is dict)
     req = {"safety", "chief_complaint"}
@@ -805,7 +836,7 @@ def assess(data: dict) -> dict:
     # 4. Use ALREADY-GIVEN facts first; select at most 1-3 highest-value unanswered differentiating questions
     answered_keys = {
         k for k, v in known_facts.items()
-        if v is not None and (not isinstance(v, str) or (v.strip() != "" and v.strip().casefold() != "unknown"))
+        if _answered(v)
     }
     cc_q_keys = {q["fact_key"] for q in cc["discriminating_questions"]}
     discriminating_answered = answered_keys & cc_q_keys

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sys
 
-VERSION = "15.0.0-rc1"
+VERSION = "15.0.0-rc2"
 HERE = Path(__file__).resolve().parent
 
 
@@ -35,13 +35,13 @@ def companion(name, digest):
     return module
 
 
-cl = companion("clinical", "0f5bbf4eb02a8debb7be3189d930e92dcce9fc71b7b0ea3eb5548cc015dceaa2")
-tcm = companion("tcm", "753bb9eca489419f678ad2a32e6460c8f889fc3b58ab877791a6b006eaffe6c9")
-im = companion("imaging", "6361362d1ff2eb4ebca6329ebc525e2be72d85a416dc2b78e119044661c41e39")
-evl = companion("evidence_ledger", "1d9996bb56be1c7218ef3e7fcef04062965b2849a29edae9ed120d9fad660454")
-tdx = companion("triage_dx", "0416784a42be39057eca2066e795bc8e79297aaaa1b95d3ba77f55bba9681db9")
-lp = companion("lab_panel", "d3342c7b61a1d9faaac51fdc10296c543a4be28b369482966665150ab2b3007d")
-pf = companion("profile_followup", "7c5b8c3f17bd5c8f434a46c71eb32acdbbe6091e3fcc1d81e1ce04665a704354")
+cl = companion("clinical", "c0a79ad9c5d8d9b2ed34f2feec1914f3a9ccd9c3cefce3dd7bc2bf9ff3ebddd5")
+tcm = companion("tcm", "dc6c051a56f9128da04c7c97199a077f9187916aa88207cc239ef95b83b8c60d")
+im = companion("imaging", "2cace626917afb18c288ba848e705a118cdb29eaa0b2395fe2f74bf2a0f6f447")
+evl = companion("evidence_ledger", "7f72d58c98c28b22950ff458b89ad489c29275929f5947e2dd356c54f28e687f")
+tdx = companion("triage_dx", "cf9ed93032ad120aef0aff6abd09644dc201580e71379882fa93accd29413dac")
+lp = companion("lab_panel", "3920771b3a2f043d2a303de40102d5addd7777339ec7100c960e2c21eada9763")
+pf = companion("profile_followup", "e3d84588e9e639eefce785a02feca4616a22e9cb53ad0e7db3e3dd19bb9bbedd")
 
 
 def need(ok):
@@ -650,7 +650,7 @@ def _audit_optional_fields_for_urgent(data, facts_by_id, facts_valid):
 
     def _chk_triage_dx(obj):
         need(type(obj) is dict and obj.get("safety") in ("clear", "urgent", "unknown", "changed"))
-        tdx.assess({**obj, "safety": "clear"})
+        tdx._assess({**obj, "safety": "clear"})
 
     def _chk_lab_panel(obj):
         need(type(obj) is dict and type(obj.get("consult")) is dict)
@@ -703,7 +703,72 @@ def _audit_optional_fields_for_urgent(data, facts_by_id, facts_valid):
     return invalid
 
 
+def _private_result(result):
+    """Publish only status and decision codes, never arbitrary IDs, payloads or module text."""
+    result["consult"] = dict(result["consult"], subject="redacted", episode="redacted")
+    result["reported_tools_run"] = []
+    result["preserved_claims"] = ["redacted" for _ in result["preserved_claims"]]
+    for claim in result["revoked_claims"]:
+        claim["claim_id"] = "redacted"
+        if claim.get("invalidated_facts"):
+            claim["invalidated_facts"] = ["redacted"]
+    for gap in result["unresolved"]:
+        code = gap["code"]
+        safe_items = []
+        if code == "invalid_optional_field":
+            allowed = ALLOWED_TOP | {"consult.privacy", "consult.runtime", "imaging.consult.privacy",
+                                     "lab_panel.consult.suppress_chat_echo"}
+            safe_items = [item if item in allowed else "redacted" for item in gap["items"]]
+        elif gap.get("items"):
+            safe_items = ["redacted"]
+        gap.update(items=safe_items, fact_ids=[])
+        gap.pop("detail", None)
+        if result["state"] == "urgent_action":
+            gap["question"] = "存在紧急信号，请立即求助或急诊评估，不等资料补齐。"
+        elif result["state"] == "re_triage":
+            gap["question"] = "请先重新核实当前紧迫性。"
+        else:
+            gap["question"] = "存在待核实信息，已按隐私要求隐藏详情。"
+    statuses = {}
+    for name, value in result["checks"].items():
+        if name == "evidence":
+            statuses[name] = [dict(verified=entry["verified"]) for entry in value]
+        elif type(value) is dict and type(value.get("state")) is str:
+            statuses[name] = dict(state=value["state"])
+        else:
+            statuses[name] = dict(redacted=True)
+    result["checks"] = statuses
+    return result
+
+
 def reconcile(data):
+    try:
+        result = _reconcile(data)
+    except (ValueError, TypeError, KeyError):
+        # Broken metadata must not suppress an already unambiguous alert.
+        # The fallback has no reliable identity, so it discloses no payload.
+        if type(data) is not dict:
+            raise
+        c = data.get("consult")
+        if not ((type(c) is dict and c.get("safety") == "urgent")
+                or _scan_reliable_danger_facts(data.get("facts"))
+                or _detect_subcheck_urgent(data, suppress_echo=True)):
+            raise
+        return dict(state="urgent_action", invalid_input=True, consult=None,
+                    unresolved=[dict(code="urgent_with_invalid_input", items=[], fact_ids=[],
+                                     question="已识别紧急信号，请立即求助或急诊评估，不等资料补齐。")],
+                    privacy_directive=dict(suppress_chat_echo=True, save_verified=False),
+                    runtime_status=evl.build_runtime_status(dict(
+                        script_present=True, loadable=True, invoked_ok=False, full_text_read=False,
+                        applicable_to_patient=False, professional_reviewed=False, real_muse_verified=False)),
+                    checks={}, revoked_claims=[], preserved_claims=[], reported_tools_run=[],
+                    limit="已暂停常规核查，请优先处理紧急情况。")
+    if result["privacy_directive"]["suppress_chat_echo"]:
+        return _private_result(result)
+    return result
+
+
+def _reconcile(data):
     """Single-source-of-truth cross-module reconciliation engine (offline, stateless)."""
     need(type(data) is dict and "consult" in data)
 
@@ -751,8 +816,15 @@ def reconcile(data):
     if img_priv_malformed:
         pre_invalid_fields.append("imaging.consult.privacy")
 
+    # Lab and imaging share the same consult.privacy contract.
+    lp_priv, lp_save_failed, lp_priv_malformed = im._peek_privacy(data.get("lab_panel"))
+    privacy_directive["suppress_chat_echo"] |= lp_priv["suppress_chat_echo"]
+    privacy_directive["save_verified"] &= lp_priv["save_verified"]
+    privacy_save_failed |= lp_save_failed
+    if lp_priv_malformed:
+        pre_invalid_fields.append("lab_panel.consult.privacy")
     # Peek profile, lab_panel & fact-level privacy BEFORE urgent detection
-    if type(data.get("profile")) is dict and data["profile"].get("suppress_chat_echo") is True:
+    if type(data.get("profile")) is dict and data["profile"].get("suppress_chat_echo", False) is not False:
         privacy_directive["suppress_chat_echo"] = True
     if (type(data.get("lab_panel")) is dict
             and type(data["lab_panel"].get("consult")) is dict
@@ -763,7 +835,7 @@ def reconcile(data):
         if type(_lp_sup) is not bool:
             pre_invalid_fields.append("lab_panel.consult.suppress_chat_echo")
     if type(data.get("facts")) is list:
-        for _fr in data["facts"][:64]:
+        for _fr in data["facts"]:
             if type(_fr) is dict and _fr.get("privacy_scope") == "private_no_echo":
                 privacy_directive["suppress_chat_echo"] = True
                 break
@@ -1811,6 +1883,36 @@ def reconcile(data):
         otc_in = data["otc_compare"]
         need(type(otc_in) is dict and otc_in.get("safety") in ("clear", "urgent", "unknown", "changed"))
         otc_out = cl.compare_otc(otc_in)
+        if otc_out["state"] == "compare_eligible_only":
+            # The standalone comparator is a preliminary filter. Reconcile its
+            # input with the current profile before showing any personal shortlist.
+            reasons = ["missing_" + k for k in otc_out["screening_missing"]]
+            if "ocr_verify" in checks and checks["ocr_verify"]["state"] != "verified_match":
+                reasons.append("product_not_verified")
+            if "profile" in checks:
+                if (pf_in.get("subject") != subject or pf_out["memory_status"] == "unavailable"
+                        or pf_out["state"] != "discuss_only"):
+                    reasons.append("profile_needs_confirmation")
+                else:
+                    # Compare only mapped identities. Never guess the meaning of a free-text label.
+                    for section, field in (("allergies", "allergies"), ("chronic_meds", "current_meds"),
+                                           ("recent_actual_intake", "current_meds")):
+                        recorded = {str(it["id"]).strip(): it["label"] for it in pf_in.get(section, [])}
+                        entered = {cl.ingredient(v) for v in otc_in.get(field, [])}
+                        for key in set(recorded).intersection(pf_act_raw):
+                            try:
+                                mapped = cl.ingredient(recorded[key].strip())
+                            except ValueError:
+                                mapped = None
+                            if mapped not in entered:
+                                reasons.append("profile_" + section + "_not_reconciled")
+                                break
+            if reasons:
+                otc_out["excluded_candidates"].extend(
+                    dict(ingredient=row["ingredient"], reasons=list(reasons))
+                    for row in otc_out["eligible_candidates"])
+                otc_out.update(state="hold_no_safe_otc_candidate", eligible_candidates=[],
+                               action="购药资料尚未核齐，请核对过敏、禁忌、当前实服与产品信息。")
         if privacy_directive["suppress_chat_echo"] and "symptom" in otc_out:
             otc_out = dict(otc_out, symptom="redacted")
         checks["otc_compare"] = otc_out

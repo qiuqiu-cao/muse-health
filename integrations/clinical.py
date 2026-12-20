@@ -5,7 +5,7 @@ import re
 import sys
 from fractions import Fraction
 
-VERSION = "15.0.0-rc1"
+VERSION = "15.0.0-rc2"
 NCCIH = "https://www.nccih.nih.gov/health/"
 NHS = "https://www.nhs.uk/medicines/"
 FDA = "https://www.fda.gov/"
@@ -790,6 +790,22 @@ RELEASE_TYPES = ("普通", "缓释", "控释", "肠溶")
 LABEL_SOURCES = ("local_current_label", "other_market_label", "historical_notice", "formulary_index", "search_snippet", "unknown")
 
 
+# Standalone scripts share this contract via bench/test_rc2.py.
+def _unknown_text(value):
+    token = value.strip().rstrip("。.,，!！;；:：?？").strip().casefold()
+    return token in {
+        "", "-", "—", "n/a", "na", "null", "unknown", "none provided", "not sure",
+        "not known", "not asked", "unsure", "unspecified", "missing", "not provided",
+        "未知", "未问", "未询问", "未提供", "未提及", "未说明", "未确认", "未核实",
+        "未报告", "未标注", "未注明", "未填写", "待核实", "待确认", "待补充", "缺失",
+        "不明", "不详", "不确定", "不清楚", "暂不清楚", "不知道", "忘了", "记不清", "不记得",
+    } or bool(re.fullmatch(r"x[1-9][0-9]?", token))
+
+
+def _unknown_label_field(value):
+    return value is None or (type(value) is str and _unknown_text(value))
+
+
 def ocr_verify(obj):
     """Side-by-side OCR vs local official label verification (Muse Health 15.2).
 
@@ -817,7 +833,7 @@ def ocr_verify(obj):
     if label_source != "local_current_label":
         issues.append("non_local_or_non_label_source_rejected")
         minimal_questions.append("请提供与手头药盒同品规的当地现行官方说明书原文（医保目录、历史公示、搜索摘要或境外标签不可替代）。")
-    if market != purchase_market:
+    if _unknown_label_field(market) or _unknown_label_field(purchase_market) or market != purchase_market:
         issues.append("cross_market_substitution_rejected")
         minimal_questions.append(f"药品标示市场（{market}）与实际购买/使用地（{purchase_market}）不一致，请改核当地同品规说明书。")
     if is_kit:
@@ -857,7 +873,12 @@ def ocr_verify(obj):
     ref = _parse_side(obj["label_reference"])
 
     missing_fields = [k for k in ("title", "approval_code", "release", "salt_or_basis", "ingredient", "value", "unit", "per", "basis")
-                      if ocr[k] is None or ref[k] is None]
+                      if _unknown_label_field(ocr[k]) or _unknown_label_field(ref[k])]
+    # Both absent is the legacy minimal OCR schema. Never claim a one-sided match.
+    for k in ("holder", "route", "form"):
+        if (k in obj["ocr_extracted"] or k in obj["label_reference"]) and (
+                _unknown_label_field(ocr[k]) or _unknown_label_field(ref[k])):
+            missing_fields.append(k)
     if missing_fields:
         issues.append("incomplete_ocr_or_label_fields")
         minimal_questions.append("以下关键字段缺失，请仅补拍对应药盒或说明书行：" + "、".join(missing_fields) + "。")
@@ -974,6 +995,9 @@ def compare_otc(obj):
     Step 4: Compare ONLY safety-passing candidates across 9 axes without forced ungrounded winner rankings.
     """
     require(type(obj) is dict)
+    if obj.get("safety") == "urgent":
+        return dict(state="urgent_action", action="先处理紧急情况，暂不比较非处方药或购药方案。",
+                    eligible_candidates=[], excluded_candidates=[])
     req = {"safety", "medication_needed", "symptom", "candidates", "current_meds", "tasks"}
     opt = {
         "allergies", "contraindications", "first_dose", "sleep_deprived",
@@ -1002,7 +1026,8 @@ def compare_otc(obj):
     raw_co = obj.get("contraindications", [])
     require(type(raw_al) is list and len(raw_al) <= 24 and all(type(a) is str and a.strip() for a in raw_al))
     require(type(raw_co) is list and len(raw_co) <= 24 and all(type(c) is str and c.strip() for c in raw_co))
-    allergies = {ingredient(a) for a in raw_al}
+    allergies = {"?" if _unknown_label_field(a) else ingredient(a) for a in raw_al}
+    allergy_unknown = any(re.fullmatch(r"x[1-9][0-9]?|[?]", a) for a in allergies)
     contras = {c.strip().casefold() for c in raw_co}
     first_dose = obj.get("first_dose", False)
     sleep_dep = obj.get("sleep_deprived", False)
@@ -1078,6 +1103,8 @@ def compare_otc(obj):
         reasons = []
         if canon in OTC_BLOCKED_RX_OR_BANNED or canon == "?":
             reasons.append("banned_or_prescription_only_not_otc")
+        if allergy_unknown:
+            reasons.append("allergy_identity_unverified")
         if canon in allergies:
             reasons.append("allergy_conflict")
         if unmapped_contras:
@@ -1144,6 +1171,7 @@ def compare_otc(obj):
         state=state,
         symptom=symptom,
         tasks=tasks,
+        screening_missing=[k for k in ("allergies", "contraindications") if k not in obj],
         eligible_candidates=eligible,
         excluded_candidates=excluded,
         forced_ranking_refused=not h2h,

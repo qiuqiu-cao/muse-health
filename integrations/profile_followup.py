@@ -9,7 +9,7 @@ import json
 import re
 import sys
 
-VERSION = "15.0.0-rc1"
+VERSION = "15.0.0-rc2"
 LIMIT_BYTES = 65536
 
 VERIFICATION_TAGS = ("user_confirmed", "clinician_recorded", "pending_verification", "voided")
@@ -76,6 +76,18 @@ def _validate_current_visit(cv):
     return cv
 
 
+# Standalone scripts share this contract via bench/test_rc2.py.
+def _unknown_text(value):
+    token = value.strip().rstrip("。.,，!！;；:：?？").strip().casefold()
+    return token in {
+        "", "-", "—", "n/a", "na", "null", "unknown", "none provided", "not sure",
+        "not known", "not asked", "unsure", "unspecified", "missing", "not provided",
+        "未知", "未问", "未询问", "未提供", "未提及", "未说明", "未确认", "未核实",
+        "未报告", "未标注", "未注明", "未填写", "待核实", "待确认", "待补充", "缺失",
+        "不明", "不详", "不确定", "不清楚", "暂不清楚", "不知道", "忘了", "记不清", "不记得",
+    } or bool(re.fullmatch(r"x[1-9][0-9]?", token))
+
+
 def _validate_item(it: dict, section: str, subject: str):
     _need(type(it) is dict)
     req = {"id", "label", "source", "recorded_date", "verification_tag", "validity"}
@@ -88,6 +100,8 @@ def _validate_item(it: dict, section: str, subject: str):
     vtag = it["verification_tag"]
     val_st = it["validity"]
     _need(vtag in VERIFICATION_TAGS and val_st in ("current", "stale", "superseded", "voided"))
+    if vtag != "voided" and _unknown_text(it["label"]):
+        vtag = "pending_verification"
     if section == "allergies":
         rt = it.get("reaction_type")
         _need(rt is None or (type(rt) is str and len(rt) <= 120))
@@ -117,6 +131,18 @@ def _validate_item(it: dict, section: str, subject: str):
 
 
 def evaluate_profile(data: dict) -> dict:
+    try:
+        return _evaluate_profile(data)
+    except (ValueError, TypeError, KeyError):
+        cv = data.get("current_visit") if type(data) is dict else None
+        if type(cv) is not dict or cv.get("new_red_flags") is not True:
+            raise
+        return dict(state="urgent_action", invalid_input=True, memory_status="unavailable",
+                    today_priority_prompt="当次有危险信号，请立即求助或急诊评估，不等档案补齐。",
+                    portable_summary_card=None)
+
+
+def _evaluate_profile(data: dict) -> dict:
     """Validate minimal profile, detect staleness & supersedes revocation, classify episode, build follow-up & portable card."""
     _need(type(data) is dict)
     req = {"subject", "as_of_date"}
@@ -257,6 +283,10 @@ def evaluate_profile(data: dict) -> dict:
                     items=[pub_iid],
                     detail="档案条目记录日期晚于当前日期，请先核实准确日期，不自动采信。",
                 ))
+            pending = it["verification_tag"] == "pending_verification"
+            if pending:
+                conflicts.append(dict(code="profile_pending_verification", items=[pub_iid],
+                                      detail="档案条目仍待核实，请先确认，不能作为既定事实使用。"))
             is_stale = (
                 it["validity"] == "stale"
                 or age_days is None
@@ -272,7 +302,8 @@ def evaluate_profile(data: dict) -> dict:
                 recorded_date=pub_rdate,
                 age_days=pub_age,
                 verification_tag=it["verification_tag"],
-                validity="stale" if is_stale else "current",
+                validity=("pending_verification" if pending or (age_days is not None and age_days < 0)
+                          else "stale" if is_stale else "current"),
                 reaction_type=pub_react,
             )
             active_items[sec].append(entry)
@@ -341,7 +372,7 @@ def evaluate_profile(data: dict) -> dict:
 
     # Build portable minimal summary card when persistence is unavailable (respect suppress_chat_echo!)
     portable_card = None
-    if not persist_avail:
+    if not persist_avail or (save_req and not save_ok):
         if suppress_echo:
             portable_card = dict(
                 redacted=True,
@@ -355,12 +386,15 @@ def evaluate_profile(data: dict) -> dict:
                 as_of_date=data["as_of_date"],
                 allergies=[
                     f"{x['label']}（{x['reaction_type'] or '反应待补'}；{x['verification_tag']}）"
-                    for x in active_items["allergies"]
+                    for x in active_items["allergies"] if x["validity"] == "current"
                 ],
-                chronic_meds=[f"{x['label']}（{x['recorded_date']}）" for x in active_items["chronic_meds"]],
-                past_conditions=[x["label"] for x in active_items["past_conditions"]],
+                chronic_meds=[f"{x['label']}（{x['recorded_date']}）" for x in active_items["chronic_meds"] if x["validity"] == "current"],
+                past_conditions=[x["label"] for x in active_items["past_conditions"] if x["validity"] == "current"],
                 unreviewed_results=[x["label"] for x in unreviewed_results],
-                pending_items=[x["label"] for x in active_items["pending_items"]],
+                pending_items=[x["label"] for x in active_items["pending_items"] if x["validity"] == "current"],
+                needs_confirmation=[dict(section=section, label=row["label"], reason=row["validity"])
+                                    for section, rows in active_items.items()
+                                    for row in rows if row["validity"] != "current"],
                 usage_note="本摘要仅在当前回复中生成，未写入磁盘或外部服务；下次新对话可直接粘贴并先确认是否有变更。",
             )
 
@@ -426,7 +460,7 @@ def _bridge_ids(data: dict) -> tuple[list[str], list[str], list[str]]:
         return [], [], []
     active_fresh, revoked, stale_or_future = [], [], []
     for iid, it in all_items.items():
-        if it["subject"] != subject or iid in superseded_by or it["validity"] in ("voided", "superseded") or it["verification_tag"] == "voided":
+        if it["subject"] != subject or iid in superseded_by or it["validity"] in ("voided", "superseded") or it["verification_tag"] in ("voided", "pending_verification"):
             revoked.append(iid)
             continue
         age_days = (as_of - it["recorded_dt"]).days if it["recorded_dt"] is not None else None

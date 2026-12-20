@@ -11,7 +11,7 @@ import json
 import re
 import sys
 
-VERSION = "15.0.0-rc1"
+VERSION = "15.0.0-rc2"
 LIMIT_BYTES = 65536
 
 PANELS = {
@@ -297,6 +297,30 @@ def run_formula(obj: dict) -> dict:
     )
 
 
+# Standalone scripts share this contract via bench/test_rc2.py.
+def _unknown_text(value):
+    token = value.strip().rstrip("。.,，!！;；:：?？").strip().casefold()
+    return token in {
+        "", "-", "—", "n/a", "na", "null", "unknown", "none provided", "not sure",
+        "not known", "not asked", "unsure", "unspecified", "missing", "not provided",
+        "未知", "未问", "未询问", "未提供", "未提及", "未说明", "未确认", "未核实",
+        "未报告", "未标注", "未注明", "未填写", "待核实", "待确认", "待补充", "缺失",
+        "不明", "不详", "不确定", "不清楚", "暂不清楚", "不知道", "忘了", "记不清", "不记得",
+    } or bool(re.fullmatch(r"x[1-9][0-9]?", token))
+
+
+def _reported(value):
+    if value is None or _unknown_text(value) or value.strip().casefold() == "none":
+        return None
+    return value.strip()
+
+
+def _unit_supported(analyte, unit):
+    if analyte == "hba1c":
+        return unit in ("%", "mmol/mol")
+    return analyte in ANALYTE_UNITS and unit in ANALYTE_UNITS[analyte][1]
+
+
 def _validate_reports(reports, consult_subject):
     _need(type(reports) is list and 1 <= len(reports) <= 16)
     rep_map = {}
@@ -316,7 +340,7 @@ def _validate_reports(reports, consult_subject):
         fasting = rep["fasting"]
         method = rep["method"]
         _need(type(spec) is str and spec.strip() != "")
-        _need(fasting in (True, False, "unknown"))
+        _need(type(fasting) is bool or fasting == "unknown")
         _need(method is None or (type(method) is str and len(method) <= 80))
         st = rep.get("status", "active")
         crit = rep.get("critical_notification", "none")
@@ -356,8 +380,8 @@ def _validate_reports(reports, consult_subject):
                 _need(exact_num >= 0, "negative lab value invalid")
             parsed_items[an] = dict(
                 analyte=an, panel=ANALYTE_TO_PANEL[an], raw_value=raw_v.strip(),
-                exact_num=exact_num, is_bound=is_bound, unit=unit.strip() if unit else None,
-                ref_range=rr.strip() if rr else None, abnormal_flag=abn, ocr_uncertain=it_ocr,
+                exact_num=exact_num, is_bound=is_bound, unit=_reported(unit),
+                ref_range=_reported(rr), abnormal_flag=abn, ocr_uncertain=it_ocr,
             )
         rep_map[rid] = dict(
             id=rid, subject=subj, sample_date=rep["sample_date"], sample_dt=sdt,
@@ -392,7 +416,7 @@ def _scan_urgent_lab(data, suppress_echo=False):
         reasons.append(("consult_safety_urgent", ["urgent"], "当前安全状态为紧急，立即按急症指引求助或急诊评估。"))
     reps = data.get("reports")
     if type(reps) is list:
-        for r in reps[:16]:
+        for r in reps:
             if type(r) is not dict or r.get("status", "active") == "retracted":
                 continue
             rid = "redacted" if suppress_echo else str(r.get("id", "report"))
@@ -400,7 +424,7 @@ def _scan_urgent_lab(data, suppress_echo=False):
                 reasons.append(("lab_critical_notification_active", [rid], "检验报告存在仍有效的机构危急值通知，请立即按院方指示处理或直赴急诊，不等趋势对比。"))
             items = r.get("items")
             if type(items) is list:
-                for it in items[:40]:
+                for it in items:
                     if type(it) is dict and it.get("abnormal_flag") in ("critical_high", "critical_low"):
                         tok = "redacted" if suppress_echo else f"{rid}:{it.get('analyte', 'item')}"
                         reasons.append(("lab_item_critical_flag", [tok], "化验项标示危急值异常，请立即联系开单/院方急症处理，切勿自行纠正数值或用药。"))
@@ -408,7 +432,7 @@ def _scan_urgent_lab(data, suppress_echo=False):
 
 
 def _is_missing_or_unknown_method(m):
-    if m is None:
+    if _reported(m) is None:
         return True
     s = m.strip()
     return (not s) or bool(_UNKNOWN_METHOD_RE.fullmatch(s))
@@ -416,12 +440,24 @@ def _is_missing_or_unknown_method(m):
 
 def compare_reports(data: dict, *, suppress_echo: bool = False) -> dict:
     """Validate and longitudinally compare lab reports across all 10 panels with supersedes revocation."""
-    _need(type(data) is dict and "consult" in data)
-    c = data["consult"]
+    _need(type(data) is dict)
+    c = data.get("consult")
+    if type(c) is not dict or not {"subject", "episode", "revision", "safety"} <= set(c) or c.get("safety") not in ("clear", "urgent", "unknown", "changed"):
+        urg = _scan_urgent_lab(data, suppress_echo=True)
+        if urg:
+            return dict(state="urgent_action", invalid_input=True,
+                        urgent_triggers=[dict(code=u[0], items=u[1], detail=u[2]) for u in urg],
+                        comparisons=[], interpretable_reports=[], revoked_reports=[])
+        raise ValueError("invalid consult")
     _need(type(c) is dict and {"subject", "episode", "revision", "safety"} <= set(c))
     _need(c["safety"] in ("clear", "urgent", "unknown", "changed"))
     raw_sup = c.get("suppress_chat_echo", False)
-    eff_suppress = bool(suppress_echo or (raw_sup is not False))
+    priv = c.get("privacy", {})
+    malformed = "privacy" in c and (
+        type(priv) is not dict or set(priv) != {"show_in_chat", "save_requested", "save_succeeded"}
+        or not all(type(v) is bool for v in priv.values()))
+    eff_suppress = bool(suppress_echo or raw_sup is not False or malformed
+                        or priv.get("show_in_chat", True) is not True)
 
     # Urgent short-circuit FIRST (even if reports key is missing or malformed)!
     urg = _scan_urgent_lab(data, suppress_echo=eff_suppress)
@@ -433,11 +469,15 @@ def compare_reports(data: dict, *, suppress_echo: bool = False) -> dict:
             limit="危急值与紧急状态永远优先于检验趋势计算；请立即按院方通知或急诊指引处理。",
         )
 
-    _need(type(raw_sup) is bool)
+    _need(type(raw_sup) is bool and not malformed)
+    _need(all(type(c[k]) is str and c[k].strip() for k in ("subject", "episode")))
+    _need(type(c["revision"]) is int and c["revision"] > 0)
     _need("reports" in data)
     rep_map, superseded_by = _validate_reports(data["reports"], c["subject"])
     superseded_ids = set(superseded_by)
     conflicts = []
+    if priv.get("save_requested") and not priv["save_succeeded"]:
+        conflicts.append(dict(code="privacy_save_failed", items=[], detail="化验资料未确认保存成功。"))
     missing_items = []
     revoked_reports = []
     active_self = []
@@ -487,9 +527,16 @@ def compare_reports(data: dict, *, suppress_echo: bool = False) -> dict:
             pattern_clues.append(dict(report_id=_pub(rid), code="renal_cr_k_co_elevation",
                                       note="肌酐与血钾同时升高风险高，请尽快联系医生评估肾功能及高钾危险，勿用NSAID或高钾盐。"))
         for an, it in its.items():
+            if _reported(it["raw_value"]) is None or (
+                    _unit_supported(an, it["unit"]) and it["exact_num"] is None and not it["is_bound"]):
+                missing_items.append(dict(code="lab_value_unverified", items=[_pub(f"{rid}:{an}")],
+                                          detail="化验数值没有核实，请核原报告。"))
             if it["unit"] is None:
                 missing_items.append(dict(code="lab_unit_missing", items=[_pub(f"{rid}:{an}")],
                                           detail="化验项缺失单位，暂停换算与比较。" if eff_suppress else f"项目 {an} 缺失单位，暂停换算与比较。"))
+            elif (an in ANALYTE_UNITS or an == "hba1c") and not _unit_supported(an, it["unit"]):
+                missing_items.append(dict(code="lab_unit_unverified", items=[_pub(f"{rid}:{an}")],
+                                          detail="项目与单位未能匹配，请核对原报告和计量单位。"))
             if it["ref_range"] is None:
                 missing_items.append(dict(code="lab_ref_range_missing", items=[_pub(f"{rid}:{an}")],
                                           detail="化验项缺失本实验室参考区间，暂停跨次判定。" if eff_suppress else f"项目 {an} 缺失本实验室参考区间，暂停跨次判定。"))
@@ -500,16 +547,21 @@ def compare_reports(data: dict, *, suppress_echo: bool = False) -> dict:
     # Longitudinal comparisons ordered strictly by sample_date
     dated = sorted([r for r in active_self if r["sample_dt"] is not None], key=lambda r: (r["sample_dt"], r["revision"], r["id"]))
     comparisons = []
-    if len(dated) >= 2:
-        for i in range(len(dated) - 1):
-            pr, cr = dated[i], dated[i + 1]
-            common_analytes = sorted(set(pr["items"]) & set(cr["items"]))
-            for an in common_analytes:
+    # Compare consecutive observations of each analyte, never arbitrary report neighbours.
+    # Tied sample dates have no reliable order even relative to an adjacent date.
+    from collections import Counter
+    counts = Counter((r["sample_dt"], a) for r in dated for a in r["items"])
+    previous = {}
+    for cr in dated:
+        for an in sorted(cr["items"]):
+            pr = previous.get(an)
+            previous[an] = cr
+            if pr is not None:
                 pi, ci = pr["items"][an], cr["items"][an]
                 reasons = []
-                if pr["sample_dt"] == cr["sample_dt"]:
+                if counts[pr["sample_dt"], an] > 1 or counts[cr["sample_dt"], an] > 1:
                     reasons.append("same_day_order_ambiguous")
-                if pr["specimen"] != cr["specimen"]:
+                if _reported(pr["specimen"]) is None or pr["specimen"] != cr["specimen"]:
                     reasons.append("specimen_mismatch")
                 if _is_missing_or_unknown_method(pr["method"]) or _is_missing_or_unknown_method(cr["method"]) or pr["method"].strip().casefold() != cr["method"].strip().casefold():
                     reasons.append("method_missing_or_mismatch")
@@ -519,6 +571,8 @@ def compare_reports(data: dict, *, suppress_echo: bool = False) -> dict:
                     reasons.append("fasting_state_mismatch_or_unknown")
                 if pi["unit"] is None or ci["unit"] is None:
                     reasons.append("unit_missing")
+                elif not all(_unit_supported(an, item["unit"]) for item in (pi, ci)):
+                    reasons.append("unit_incompatible_for_analyte")
                 if pi["ref_range"] is None or ci["ref_range"] is None:
                     reasons.append("reference_range_missing")
                 if pi["is_bound"] or ci["is_bound"] or pi["exact_num"] is None or ci["exact_num"] is None:
@@ -628,7 +682,19 @@ def _bridge_ids(data: dict) -> tuple[list[str], list[str]]:
         if rep["subject"] != subj or rid in superseded_by or rep["status"] == "retracted":
             revoked_ids.append(rid)
         else:
-            active_ids.append(rid)
+            # A report-level dependency cannot identify which of its items
+            # was used. Do not clear dependent claims on incomplete data.
+            invalid = (rep["sample_dt"] is None or rep["ocr_uncertain"]
+                       or _reported(rep["specimen"]) is None or _is_missing_or_unknown_method(rep["method"])
+                       or any(it["ocr_uncertain"] or not it["unit"] or not it["ref_range"]
+                              or _reported(it["raw_value"]) is None
+                              or ((an in ANALYTE_UNITS or an == "hba1c") and (
+                                  not _unit_supported(an, it["unit"]) or it["exact_num"] is None))
+                              for an, it in rep["items"].items()))
+            if invalid:
+                revoked_ids.append(rid)
+            else:
+                active_ids.append(rid)
     return active_ids, revoked_ids
 
 

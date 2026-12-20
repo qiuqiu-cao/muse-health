@@ -10,7 +10,7 @@ No layer ever auto-promotes or implies the next layer.
 import json
 import sys
 
-VERSION = "15.0.0-rc1"
+VERSION = "15.0.0-rc2"
 LIMIT_BYTES = 65536
 
 MODULES = ("triage_dx", "pharmacy", "tcm", "lab", "imaging", "governance")
