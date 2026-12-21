@@ -13,8 +13,9 @@ from pathlib import Path
 BASE = "https://raw.githubusercontent.com/qiuqiu-cao/muse-health/"
 ROOT = Path(__file__).resolve().parent
 MAX = 2_500_000
-FILES = {"SKILL.md": ("skills/muse-health/SKILL.md", "2bcb9a8348c50fe83615d3ff2f3b7d146a0cabc4638e6593c6fdec563a20b00f")}
+FILES = {"SKILL.md": ("skills/muse-health/SKILL.md", "485c3d692754750db7459153d357ffd1ab2c5259ed01c63f777a351c20b7a0c8")}
 PREVIOUS = {
+    "2bcb9a8348c50fe83615d3ff2f3b7d146a0cabc4638e6593c6fdec563a20b00f",  # 16.0.0-rc5 online
     "a36e8ab3cca19533c7068428c966254059ade1d1f1a4302246207eeed7b699f5",  # 16.0.0-rc4 online
     "3c1464f239724e1bbd0ac99c1deab89d5666b0f1fb205dab2eb8949a0a7b5c37",  # 16.0.0-rc3 online
     "66cc1c77cc95c8eeef9c726d373a0c26b71bc3829b18716c20b23c2fad8e2852",  # 16.0.0-rc2 online
